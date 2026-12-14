@@ -278,7 +278,7 @@ G={now:0,me:null,uid:null,players:[],others:[],byUid:{},att:[],vis:[],attAll:[],
 const ADMIN='فالح';
 Object.assign(BN,{store:'المخزن',hatch:'المعطن',spen:'شبك الغنم',fpen:'شبك الفرديات'});
 Object.assign(BI,{store:'يزيد سعة المواد ويقلل خسارة النهب',hatch:'تقلل راحة الناقة بعد الولادة وتزيد حظ الفردية',spen:'سعة الغنم داخله',fpen:'يرفع دفاع إبلك المختارة ويتسع لها'});
-const TABS=[['c','الإبل'],['s','الشيخ'],['m','المزاين'],['k','السوق'],['t','الهجوم'],['r','الترتيب'],['l','السجل']];
+const TABS=[['c','الإبل'],['s','الشيخ'],['m','المزاين'],['g','الخريطة'],['k','السوق'],['t','الهجوم'],['r','الترتيب'],['l','السجل']];
 const SHN=['مناحي','سلطان','عايض','دغيم','ركاض','مشعل','نايف','مطلق'],FN=['دانة','شمعة','غزالة','ريم','ظبية','وضحى','عنود','سحابة'],MN=['هجرس','نشمي','بارق','صقر','ضيدان','ركاض','سحاب'],cname=sx=>pick(sx==='f'?FN:MN)+' '+Math.floor(rnd(90)+10);
 function fixNames(p){if(p.nv)return;for(const k of p.camels||[]){const b=String(k.name||'').replace(/\s*\d+\s*$/,'').trim(),ok=(k.sex==='f'?FN:MN).includes(b);if(!ok)k.name=cname(k.sex)}p.nv=1}
 const PURP={ally:'تحالف',truce:'هدنة',peace:'صلح بعد معركة',sabeel:'إضراب فحل منتج',news:'تبادل أخبار',aid:'طلب مدد',gift:'هدية (٣ غنم)',raid:'غزو مشترك'};
@@ -311,7 +311,7 @@ function score(p){let s=p.camels.length*10+Math.round(p.sheep)+p.gold+p.wins*30;
 const prot=p=>G.now<p.protEnd;
 const allowed=(p,x)=>{if(prot(x))return false;if(p.truce[x.name]>G.now)return false;const al=alOf(p);return!(al&&al.terms.includes('peace')&&al.mem.some(m=>m.uid===x.uid))};
 /* ---- المحاكاة (تشتغل على حالة اللاعب نفسه، وتتقدم بالوقت الفعلي) ---- */
-function tickP(p,dt){const L=p.b.past,c=cap(p),pr=prodDay(L)/24*dt;p.water=Math.min(c,p.water+pr);p.rodes=Math.min(c,p.rodes+pr);
+function tickP(p,dt){if(p.mv&&G.now>=p.mv.at){p.x=p.mv.x;p.y=p.mv.y;p.mv=null;log(p,'وصل مخيمك إلى مكانه الجديد')}const L=p.b.past,c=cap(p),pr=prodDay(L)/24*dt;p.water=Math.min(c,p.water+pr);p.rodes=Math.min(c,p.rodes+pr);
  p.gold+=goldDay(p)/24*dt*(1+.05*tradeN(p));
  const cons=(p.camels.length*(p.released?.5:1)+p.sheep*.2)/24*dt;p.water-=cons;p.rodes-=cons;
  if(p.water<0||p.rodes<0){p.water=Math.max(0,p.water);p.rodes=Math.max(0,p.rodes);p.short+=dt}else p.short=0;
@@ -455,6 +455,28 @@ async function resolveDue(){if(G.now>=SEASON||!G.me)return;
  await maybeAuction();await maybeMaz()}
 /* ================= الواجهة الإضافية ================= */
 function ago(ms){const h=(Date.now()-ms)/3.6e6;return h<1?'قبل دقائق':h<48?'قبل '+N(h)+' ساعة':'قبل '+N(h/24)+' يوم'}
+const SHED_H=25,SHED_CD=24,CHEX={'حمر':'#a5502e','شقح':'#e3c59a','شعل':'#b8743a','مجاهيم':'#3b2a22','صفر':'#c9a24a','وضح':'#efe4cc'};
+function shedPlan(me,al){const dx=me.x<al.x?-6:6,x=Math.max(4,Math.min(96,al.x+dx)),y=Math.max(4,Math.min(96,al.y+6)),t=dist(me,{x,y});return{x,y,t,cost:Math.round(SHED_H*t)}}
+function shedWhy(me,al){if(!al||!alliesOf(me).some(a=>a.uid===al.uid))return'الشدّ يكون بجانب حليف فقط.';if(me.mv)return'مخيمك في الطريق أصلاً.';if(me.away>G.now)return'ما تقدر تشد وشيخك مسافر.';const cd=(me.shedAt||-1e9)+SHED_CD-G.now;if(cd>0)return'ما تقدر تشد إلا بعد '+D1(cd)+' ساعة.';const pl=shedPlan(me,al);if(Math.hypot(me.x-pl.x,me.y-pl.y)<4)return'أنت جنبه أصلاً.';if(me.gold<pl.cost)return'ذهبك ما يكفي ('+N(pl.cost)+' ذهب).';return''}
+function doShed(uid){const me=G.me,al=G.byUid[uid],w=shedWhy(me,al);if(w){log(me,w);return false}const pl=shedPlan(me,al);me.gold-=pl.cost;me.mv={x:pl.x,y:pl.y,at:G.now+pl.t};me.away=G.now+pl.t;me.shedAt=G.now;log(me,'شددت جنب '+al.name+': يوصل مخيمك بعد '+D1(pl.t)+' ساعة بتكلفة '+N(pl.cost)+' ذهب')}
+function pG(){const me=G.me,al=alliesOf(me).map(a=>a.uid),f=ui.gf||'all',H=p=>dist(me,p)-1;
+ let l=G.players.filter(p=>p.uid!==me.uid).map(p=>({p,h:dist(me,p),al:al.includes(p.uid)}));
+ if(f==='ally')l=l.filter(r=>r.al);else if(f==='near')l=l.filter(r=>r.h<=2.5);else if(f==='far')l=l.filter(r=>r.h>2.5);
+ l.sort((a,b)=>f==='far'?b.h-a.h:a.h-b.h);
+ const sel=G.byUid[ui.gsel]&&ui.gsel!==me.uid?G.byUid[ui.gsel]:null,show=new Set(l.map(r=>r.p.uid));
+ let s='<svg viewBox="0 0 100 100" style="width:100%;display:block;background:#d79a55;border:2px solid var(--line)" role="img" aria-label="الخريطة">';
+ for(const h of[2,3]){const r=(h-1)*141/4;s+='<circle cx="'+me.x+'" cy="'+me.y+'" r="'+r+'" fill="none" stroke="#5b2a14" stroke-opacity=".4" stroke-width=".4" stroke-dasharray="1.5 2"/><text x="'+Math.min(96,me.x+r*.71)+'" y="'+Math.max(5,me.y-r*.71)+'" font-size="3" fill="#5b2a14">'+N(h)+' س</text>'}
+ for(const p of G.players){if(p.uid===me.uid)continue;const a=al.includes(p.uid);if(a)s+='<line x1="'+me.x+'" y1="'+me.y+'" x2="'+p.x+'" y2="'+p.y+'" stroke="#ffd36a" stroke-width=".5" stroke-dasharray="1 2"/>'}
+ for(const p of G.players){const mine=p.uid===me.uid,a=al.includes(p.uid),on=mine||show.has(p.uid);s+='<g opacity="'+(on?1:.25)+'"><polygon points="'+(p.x-3.5)+','+(p.y+2.5)+' '+p.x+','+(p.y-3)+' '+(p.x+3.5)+','+(p.y+2.5)+'" fill="#2b2118"/><polygon points="'+p.x+','+(p.y-3)+' '+(p.x+3.5)+','+(p.y-4.6)+' '+p.x+','+(p.y-6.2)+'" fill="'+(mine?'#b8392e':CHEX[p.color]||'#c9a24a')+'"/>'+(a?'<circle cx="'+p.x+'" cy="'+p.y+'" r="5.5" fill="none" stroke="#ffd36a" stroke-width=".6" stroke-dasharray="1.5 1"/>':'')+(sel&&sel.uid===p.uid?'<circle cx="'+p.x+'" cy="'+p.y+'" r="7" fill="none" stroke="#fff" stroke-width=".7"/>':'')+'<text x="'+p.x+'" y="'+(p.y+6.5)+'" font-size="3.2" text-anchor="middle" fill="'+(mine?'#fff':'#2a1c10')+'" font-weight="bold">'+(mine?'مخيمك':p.name)+'</text></g>'}
+ if(me.mv)s+='<line x1="'+me.x+'" y1="'+me.y+'" x2="'+me.mv.x+'" y2="'+me.mv.y+'" stroke="#b8392e" stroke-width=".6" stroke-dasharray="1 1"/><circle cx="'+me.mv.x+'" cy="'+me.mv.y+'" r="2" fill="none" stroke="#b8392e" stroke-width=".6"/>';
+ s+='</svg>';
+ let h='<div class="card"><h3><span>الخريطة</span><span class="mut">'+N(G.players.length)+' مخيم</span></h3><div class="row">'+[['all','الكل'],['ally','حلفائي'],['near','الأقرب'],['far','الأبعد']].map(x=>'<button data-act="gf" data-v="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+s+'<div class="mut">الحلقات تبيّن البعد بالساعات. الخط الذهبي حلفاؤك.</div>'+(me.mv?'<div class="mut">مخيمك في الطريق، يوصل بعد '+D1(me.mv.at-G.now)+' ساعة.</div>':'')+'</div>';
+ if(sel){const a=al.includes(sel.uid),pl=shedPlan(me,sel),w=a?shedWhy(me,sel):'';
+  h+='<div class="card"><h3><span>'+sel.name+'</span><span class="mut">'+(a?'حليف':'خارج التحالف')+'</span></h3><div class="mut">بعده '+D1(dist(me,sel))+' ساعة</div>';
+  if(a){if(ui.gconf===sel.uid&&!w)h+='<div>الشدّ جنبه: سفر '+D1(pl.t)+' ساعة وتكلفته '+N(pl.cost)+' ذهب. يقرب الإمداد بينكم، لكنك تقرب من أعدائه. ما تقدر تشد مرة ثانية قبل '+N(SHED_CD)+' ساعة.</div><div class="row"><button class="pri" data-act="shedok" data-v="'+sel.uid+'">أكّد الشدّ</button><button data-act="shedno">إلغاء</button></div>';else h+='<div class="row"><button class="pri" data-act="shed" data-v="'+sel.uid+'"'+(w?' disabled':'')+'>شُدّ جنبه</button></div>'+(w?'<div class="mut">'+w+'</div>':'<div class="mut">تكلفته '+N(pl.cost)+' ذهب وسفر '+D1(pl.t)+' ساعة.</div>')}
+  h+='</div>'}
+ h+='<div class="card"><h3><span>المخيمات</span><span></span></h3>'+(l.length?l.map(r=>'<div class="row"><button data-act="gs" data-v="'+r.p.uid+'" aria-pressed="'+(sel&&sel.uid===r.p.uid)+'" style="flex:1;text-align:right"><span style="display:inline-block;width:12px;height:12px;background:'+(CHEX[r.p.color]||'#c9a24a')+';margin-left:6px"></span>'+r.p.name+(r.al?' · حليف':'')+'</button><b>'+D1(r.h)+' س</b></div>').join(''):'<div class="mut">ما فيه مخيمات بهذا الفلتر.</div>')+'</div>';
+ return h}
 function pR(){const r=G.players.map(p=>({p,s:score(p)})).sort((a,b)=>b.s-a.s);return'<div class="card sc"><table><tr><th>#</th><th>اللاعب</th><th>إبل</th><th>غنم</th><th>جنود</th><th>نقاط</th></tr>'+r.map((x,i)=>'<tr'+(x.p.uid===G.uid?' style="font-weight:800"':'')+'><td>'+N(i+1)+'</td><td>'+x.p.name+(alOf(x.p)?' ⚑':'')+'</td><td>'+N(x.p.camels.length)+'</td><td>'+N(x.p.sheep)+'</td><td>'+N(sum(x.p.sol))+'</td><td>'+N(x.s)+'</td></tr>').join('')+'</table>'+(G.players.length<2?'<div class="mut">أنت أول لاعب. شارك الرابط مع أصحابك.</div>':'')+'</div>'}
 function pAd(){const sc=G.season.scale,all=[G.me,...G.others];const act24=all.filter(p=>Date.now()-p.seen<864e5).length;
  let h='<div class="card"><h3><span>الأداري</span><span class="mut">الموسم '+N(G.season.num)+'</span></h3><div class="mut">لاعبين '+N(all.length)+' · نشطين آخر ٢٤ ساعة '+N(act24)+' · اليوم '+N(Math.min(30,Math.floor(G.now/24)+1))+' من ٣٠</div></div>'+
@@ -477,13 +499,14 @@ function hdr(){const me=G.me,d=Math.floor(G.now/24)+1;document.getElementById('c
  if(G.now>=SEASON)al.push('<div class="alert">انتهى الموسم. الترتيب النهائي في تبويب الترتيب. ننتظر الموسم الجديد.</div>');
  document.getElementById('alerts').innerHTML=al.join('');chipsUI();if(view==='camp')document.getElementById('tag').textContent=me.name+' · خيمة '+N(me.b.tent);
  const tabs=TABS.concat(me.name===ADMIN?[['ad','الأداري']]:[]);document.getElementById('tabs').innerHTML=tabs.map(t=>'<button data-act="tab" data-v="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+'</button>').join('')}
-function panel(){const f={c:pC,s:pS,m:pM,k:pK,t:pT,r:pR,l:pL,ad:pAd}[tab];if(!f)return;const act=document.activeElement,pn=document.getElementById('panel');if(act&&(act.tagName==='SELECT'||act.tagName==='INPUT')&&pn.contains(act))return;pn.innerHTML=f()}
+function panel(){const f={c:pC,s:pS,m:pM,g:pG,k:pK,t:pT,r:pR,l:pL,ad:pAd}[tab];if(!f)return;const act=document.activeElement,pn=document.getElementById('panel');if(act&&(act.tagName==='SELECT'||act.tagName==='INPUT')&&pn.contains(act))return;pn.innerHTML=f()}
 function refresh(){if(!G.me)return;hdr();panel()}
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k||!G.me)return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;if(k==='ann'||k==='rn')return;if(k==='ae'){act(p=>{p.autoEnter=v});return}ui[k]=e.target.type==='checkbox'?(v?1:0):v;panel()});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='ann'||k==='rn')ui[k]=e.target.value});
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b||!G.me)return;const a=b.dataset.act,v=b.dataset.v,me=G.me,find=n=>G.players.find(p=>p.name===n);
  try{
  if(a==='tab')tab=v;else if(a==='view'){view=v;selB=null;selT=null;badgeKey='';document.querySelectorAll('.badge').forEach(x=>x.remove())}else if(a==='selt')selT=selT===v?null:v;else if(a==='sel')selB=selB===v?null:v;else if(a==='pct')selPct=+v;
+ else if(a==='gf'){ui.gf=v}else if(a==='gs'){ui.gsel=v;ui.gconf=''}else if(a==='shed'){ui.gconf=v}else if(a==='shedno'){ui.gconf=''}else if(a==='shedok'){ui.gconf='';await act(p=>doShed(v))}
  else if(a==='ren'){ui.ren=+v;const k=me.camels.find(c=>c.id===+v);ui.rn=k?k.name:''}
  else if(a==='renx')ui.ren=0;
  else if(a==='rens'){const id=ui.ren,nm=cleanName(ui.rn);ui.ren=0;if(nm)await act(p=>{const k=p.camels.find(c=>c.id===id);if(!k)return false;k.name=nm})}
