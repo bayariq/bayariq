@@ -132,6 +132,11 @@ async function decideVisit(vid,h){const v0=G.vis.find(x=>x.id===vid);if(!v0)retu
 async function leaveAl(){const me=G.me,al=alOf(me);if(!me.alId)return;const uids=al?al.mem.map(m=>m.uid):[me.uid];
  await wtxn(uids,['alliances/'+me.alId],(docs,ex,tx)=>{const a=ex['alliances/'+me.alId],p=docs[me.uid];p.alId=null;p.xp=Math.floor(p.xp*.85);log(p,'انسحبت من التحالف (سمعتك نزلت)');
   if(a){a.mem=a.mem.filter(m=>m.uid!==me.uid);if(a.mem.length<2){a.mem.forEach(m=>{if(docs[m.uid])docs[m.uid].alId=null});a.mem=[]}tx.set('alliances/'+a.id,a)}})}
+/* ---- تسمية الإبل ---- */
+const cleanName=v=>String(v||'').replace(/[<>&"'`\\\/]/g,'').replace(/\s+/g,' ').trim().slice(0,20);
+function renCard(){if(!ui.ren)return'';const k=G.me.camels.find(c=>c.id===ui.ren);if(!k)return'';
+ return'<div class="card"><h3><span>تسمية الناقة</span><span class="mut">'+(k.sp?'★ فردية':'')+'</span></h3><div class="row"><input type="text" id="rn" data-k="rn" value="'+cleanName(ui.rn)+'" maxlength="20" placeholder="الاسم الجديد" style="flex:1;min-width:0"><button class="pri" data-act="rens">احفظ</button><button data-act="renx">إلغاء</button></div></div>'}
+function pC(){return renCard()+pC0()}
 /* ---- المزاين ---- */
 function mazCompute(k){const shoots=[],awards=[];for(const [stg,gn] of GRP)for(const sx of['m','f']){const rows=[];
   for(const p of G.players){const cs=p.camels.filter(c=>c.sex===sx&&stg.includes(stage(p,c))).sort((a,b)=>b.q-a.q);const ent=p.autoEnter===false?cs.filter(c=>c.ent):cs.filter((c,i)=>i<3||c.ent);
@@ -198,11 +203,14 @@ function hdr(){const me=G.me,d=Math.floor(G.now/24)+1;document.getElementById('c
  const tabs=TABS.concat(me.name===ADMIN?[['ad','الأداري']]:[]);document.getElementById('tabs').innerHTML=tabs.map(t=>'<button data-act="tab" data-v="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+'</button>').join('')}
 function panel(){const f={c:pC,s:pS,m:pM,k:pK,t:pT,r:pR,l:pL,ad:pAd}[tab];if(!f)return;const act=document.activeElement,pn=document.getElementById('panel');if(act&&(act.tagName==='SELECT'||act.tagName==='INPUT')&&pn.contains(act))return;pn.innerHTML=f()}
 function refresh(){if(!G.me)return;hdr();panel()}
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k||!G.me)return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;if(k==='ae'){act(p=>{p.autoEnter=v});return}ui[k]=e.target.type==='checkbox'?(v?1:0):v;panel()});
-document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='ann')ui.ann=e.target.value});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k||!G.me)return;const v=e.target.type==='checkbox'?e.target.checked:e.target.value;if(k==='ann'||k==='rn')return;if(k==='ae'){act(p=>{p.autoEnter=v});return}ui[k]=e.target.type==='checkbox'?(v?1:0):v;panel()});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='ann'||k==='rn')ui[k]=e.target.value});
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b||!G.me)return;const a=b.dataset.act,v=b.dataset.v,me=G.me,find=n=>G.players.find(p=>p.name===n);
  try{
  if(a==='tab')tab=v;else if(a==='view'){view=v;selB=null;selT=null;badgeKey='';document.querySelectorAll('.badge').forEach(x=>x.remove())}else if(a==='selt')selT=selT===v?null:v;else if(a==='sel')selB=selB===v?null:v;else if(a==='pct')selPct=+v;
+ else if(a==='ren'){ui.ren=+v;const k=me.camels.find(c=>c.id===+v);ui.rn=k?k.name:''}
+ else if(a==='renx')ui.ren=0;
+ else if(a==='rens'){const id=ui.ren,nm=cleanName(ui.rn);ui.ren=0;if(nm)await act(p=>{const k=p.camels.find(c=>c.id===id);if(!k)return false;k.name=nm})}
  else if(a==='help')showHelp();
  else if(a==='logout'){await DB.signOut();location.reload();return}
  else if(a==='up')await act(p=>upgrade(p,v));

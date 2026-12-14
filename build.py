@@ -74,9 +74,12 @@ ui=ui.replace("يا فالح","يا '+me.name+'").replace("'يا '+me.name+'، �
 ui=ui.replace("'فالح · الجيش'","me.name+' · الجيش'")
 ui=ui.replace("(me.al?'<div>'+me.al.mem.map(x=>x.name).join('، ')+'</div><div class=\"mut\">'+me.al.terms.map(t=>TERM[t]).join('، ')","(alOf(me)?'<div>'+alOf(me).mem.map(x=>x.name).join('، ')+'</div><div class=\"mut\">'+alOf(me).terms.map(t=>TERM[t]).join('، ')")
 ui=ui.replace('function pK(){','function pK0(){')
+ui=ui.replace('function pC(){','function pC0(){')
+ui=ui.replace("'<tr><td>'+(k.sp?'★ ':'')+k.name+'</td>","'<tr><td>'+(k.sp?'★ ':'')+k.name+' <button data-act=\"ren\" data-v=\"'+k.id+'\">✎</button></td>",1)
 ui=ui.replace("G.mk.map(","me.mk.map(")
 ui=ui.replace("back=G.att.filter(a=>a.from===me&&a.kind==='back')","back=me.ret")
 ui=ui.replace("back.map(a=>'<div class=\"mut\">جيشك راجع بعد '+D1(a.at-G.now)+'س</div>')","back.map(a=>'<div class=\"mut\">جيشك راجع بعد '+D1(a.at-G.now)+'س</div>')")
 out=head+'\n'+open('src/net.js').read()+'\n'+consts+'\n'+rules+'\n'+scene+'\n'+ui0+'\n'+ui+'\n'+open('src/game.js').read()+'\n</script>\n'
+for a,c in [('ناقة فردية مميزة','ناقة فردية'),('فرديات مميزة','فرديات'),('الفرديات المميزة','الفرديات'),('المميزة','الفردية'),('مميزة','فردية'),('مميزاً','فردياً'),('حظ المميز','حظ الفردية'),('للمميز','للفردية'),('المميز','الفردية')]:out=out.replace(a,c)
 open('index.html','w').write(out)
 print(len(out))
