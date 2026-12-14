@@ -29,7 +29,7 @@ css_extra='''
 #cpick{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}#cpick .box{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--line);background:var(--card);padding:18px}#lcol button,#ccol button{min-width:78px;border-color:rgba(0,0,0,.4)}
 #login h2{margin:0;font-size:1.5rem}
 input[type=text],input[type=password]{font:inherit;padding:9px;border:2px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
-.err{color:var(--bad);font-weight:700}
+.err{color:var(--bad);font-weight:700}.ok{color:var(--ok)!important}
 </style>'''
 head=head.replace('</style>',css_extra,1)
 login='''<div id="login"><div class="box"><h2>البيارق</h2>
@@ -37,6 +37,7 @@ login='''<div id="login"><div class="box"><h2>البيارق</h2>
 <div class="mut">لون إبلك (لازم تختاره عند التسجيل)</div><div class="row" id="lcol"></div>
 <input type="text" id="lname" placeholder="اسمك في اللعبة" autocomplete="username" maxlength="20">
 <input type="password" id="lpw" placeholder="كلمة السر" autocomplete="current-password">
+<input type="password" id="lpw2" placeholder="أعد كلمة السر (للتسجيل الجديد فقط)" autocomplete="new-password">
 <div id="lerr" class="err" hidden></div>
 <div class="row"><button class="pri" id="bin">ادخل</button><button id="bup">سجّل</button></div></div>
 <div id="lblock" hidden class="err">حسابك موقوف. تواصل مع الأداري.</div></div></div>

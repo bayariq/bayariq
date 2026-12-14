@@ -232,12 +232,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  refresh()});
 /* ================= الدخول والجلسة ================= */
 const $=id=>document.getElementById(id);
-function lerr(m){const e=$('lerr');e.hidden=!m;e.textContent=m||''}
+function lerr(m,ok){const e=$('lerr');e.hidden=!m;e.textContent=m||'';e.classList.toggle('ok',!!ok)}
 const ERR={'auth/email-already-in-use':'الاسم مأخوذ، اختر اسماً ثاني.','auth/weak-password':'كلمة السر ٦ خانات على الأقل.','auth/invalid-credential':'الاسم أو كلمة السر غلط.','auth/wrong-password':'الاسم أو كلمة السر غلط.','auth/user-not-found':'الاسم أو كلمة السر غلط.','auth/network-request-failed':'ما فيه اتصال بالإنترنت.','auth/too-many-requests':'محاولات كثيرة، انتظر شوي.'};
 function cred(){const n=$('lname').value.trim().replace(/\s+/g,' '),pw=$('lpw').value;if(n.length<2||n.length>20){lerr('الاسم من ٢ إلى ٢٠ حرف.');return null}if(pw.length<6){lerr('كلمة السر ٦ خانات على الأقل.');return null}return{n,pw}}
 let pendingName=null,pendingColor=null;
 $('bin').onclick=async()=>{const c=cred();if(!c)return;lerr('');try{await DB.signIn(mailOf(c.n),c.pw)}catch(e){lerr(ERR[e.code]||'تعذر الدخول.')}};
-$('bup').onclick=async()=>{const c=cred();if(!c)return;if(!pendingColor){lerr('اختر لون إبلك أولاً.');return}lerr('');pendingName=c.n;try{await DB.signUp(mailOf(c.n),c.pw)}catch(e){pendingName=null;lerr(ERR[e.code]||'تعذر التسجيل.')}};
+$('bup').onclick=async()=>{const c=cred();if(!c)return;if(!pendingColor){lerr('اختر لون إبلك أولاً.');return}if($('lpw2').value!==$('lpw').value){lerr('كلمتا السر مو متطابقتين.');return}lerr('');pendingName=c.n;try{await DB.signUp(mailOf(c.n),c.pw)}catch(e){pendingName=null;lerr(ERR[e.code]||'تعذر التسجيل.')}};
 function showBlocked(){$('login').hidden=false;$('lform').hidden=true;$('lblock').hidden=false}
 const SW=(box,cb)=>{box.innerHTML=COLORS.map(c=>'<button type="button" data-c="'+c+'" style="background:'+FLAGC[c]+';color:'+(['وضح','شقح','صفر'].includes(c)?'#2a1c10':'#fff')+'">'+c+'</button>').join('');box.onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;box.querySelectorAll('button').forEach(x=>x.style.outline='');b.style.outline='3px solid var(--acc)';cb(b.dataset.c)}};
 SW($('lcol'),c=>{pendingColor=c});
@@ -247,6 +247,7 @@ async function startSession(user){if(started)return;started=true;G.uid=user.uid;
  let s=await DB.get('config/season');if(!s){await DB.txn(async tx=>{if(!await tx.get('config/season'))tx.set('config/season',{num:1,t0:Date.now(),g0:0,scale:1,announce:''})});s=await DB.get('config/season')}
  G.season=s;G.now=gnow();
  let me=await DB.get('players/'+user.uid);if(!me||me.season!==s.num){me=mkPlayer(user.uid,name,pendingColor||(me&&me.color)||null);await DB.set('players/'+user.uid,me)}
+ if(pendingName){pendingName=null;started=false;G.uid=null;await DB.signOut();$('lpw').value='';$('lpw2').value='';lerr('تم الحفظ ✔ تقدر الحين تسجّل الدخول باسمك وكلمة السر.',true);return}
  if(me.banned){showBlocked();return}
  G.me=me;advanceTo(G.me,Math.min(G.now,SEASON));rebuild();$('login').hidden=true;
  subs.push(DB.listenDoc('config/season',x=>{if(!x)return;const ch=x.num!==G.season.num;G.season=x;if(ch&&G.me.season!==x.num){const nm=G.me.name;G.me=mkPlayer(G.uid,nm,G.me.color);G.me.ver=0;DB.set('players/'+G.uid,G.me);rebuild()}}));
