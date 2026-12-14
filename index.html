@@ -53,6 +53,7 @@ select{font:inherit;padding:6px;background:var(--card);color:var(--fg);border:2p
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
 #login .box{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--line);background:var(--card);padding:18px}
 #cpick{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}#cpick .box{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--line);background:var(--card);padding:18px}#lcol button,#ccol button{min-width:78px;border-color:rgba(0,0,0,.4)}
+#sheikh{position:fixed;left:0;right:0;bottom:0;z-index:55;padding:12px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center}#sheikh .box{width:100%;max-width:560px;background:#2a1c10;color:#f5e3bd;border:2px solid #f5e3bd;box-shadow:3px 3px 0 rgba(0,0,0,.45);padding:12px;display:flex;flex-direction:column;gap:8px}#shm{white-space:pre-line;line-height:1.7}#sheikh button{background:#f5e3bd;color:#2a1c10;border-color:#f5e3bd}
 #login h2{margin:0;font-size:1.5rem}
 input[type=text],input[type=password]{font:inherit;padding:9px;border:2px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
 .err{color:var(--bad);font-weight:700}.ok{color:var(--ok)!important}
@@ -70,14 +71,15 @@ input[type=text],input[type=password]{font:inherit;padding:9px;border:2px solid 
 </div>
 <div id="login"><div class="box"><h2>البيارق</h2>
 <div id="lform" style="display:flex;flex-direction:column;gap:10px"><div class="mut">لعبة استراتيجية للشباب، موسمها ٣٠ يوماً. اكتب اسمك في اللعبة وكلمة سر (٦ خانات فأكثر). للتسجيل الجديد اختر «سجّل».</div>
-<div class="mut">لون إبلك (لازم تختاره عند التسجيل)</div><div class="row" id="lcol"></div>
+<div class="mut">لون إبلك (لازم تختاره عند التسجيل). الألوان للشكل فقط وما تغيّر القوة.</div><div class="row" id="lcol"></div>
 <input type="text" id="lname" placeholder="اسمك في اللعبة" autocomplete="username" maxlength="20">
 <input type="password" id="lpw" placeholder="كلمة السر" autocomplete="current-password">
 <input type="password" id="lpw2" placeholder="أعد كلمة السر (للتسجيل الجديد فقط)" autocomplete="new-password">
 <div id="lerr" class="err" hidden></div>
 <div class="row"><button class="pri" id="bin">ادخل</button><button id="bup">سجّل</button></div></div>
 <div id="lblock" hidden class="err">حسابك موقوف. تواصل مع الأداري.</div></div></div>
-<div id="cpick" hidden><div class="box"><h2>اختر لون إبلك</h2><div class="mut">تبدأ كل إبلك بهذا اللون، وباقي الألوان تجيك بالنهب أو الشراء من السوق. تقدر تختار مرة وحدة.</div><div class="row" id="ccol"></div></div></div>
+<div id="sheikh" hidden><div class="box"><b id="shn"></b><div id="shm"></div><div class="row"><button class="pri" id="shnext">التالي</button><button id="shskip">تخطّى</button></div></div></div>
+<div id="cpick" hidden><div class="box"><h2>اختر لون إبلك</h2><div class="mut">تبدأ كل إبلك بهذا اللون، وباقي الألوان تجيك بالنهب أو الشراء من السوق. الألوان للشكل فقط وما تغيّر القوة. تختار مرة وحدة.</div><div class="row" id="ccol"></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -455,7 +457,7 @@ function pAd(){const sc=G.season.scale,all=[G.me,...G.others];const act24=all.fi
 async function adminSeason(fn){await DB.txn(async tx=>{const s=await tx.get('config/season');const n=fn(s,gnow());tx.set('config/season',n)})}
 async function adminPlayer(uid,fn){await wtxn([uid],[],(docs)=>{const p=docs[uid];if(!p)return false;return fn(p)})}
 function hdr(){const me=G.me,d=Math.floor(G.now/24)+1;document.getElementById('clock').textContent='اليوم '+N(Math.min(d,30))+' من ٣٠ · الساعة '+N(G.now%24);
- document.getElementById('speed').innerHTML='<span class="mut">الموسم '+N(G.season.num)+(G.season.scale!==1?' · سرعة ×'+N(G.season.scale):'')+' · '+me.name+'</span><button data-act="logout">خروج</button>';
+ document.getElementById('speed').innerHTML='<span class="mut">الموسم '+N(G.season.num)+(G.season.scale!==1?' · سرعة ×'+N(G.season.scale):'')+' · '+me.name+'</span><span class="row"><button data-act="help" class="pri">ساعدني يا شيخ</button><button data-act="logout">خروج</button></span>';
  const low=me.water<cap(me)*.25||me.rodes<cap(me)*.25;
  document.getElementById('res').innerHTML=[['الذهب',me.gold,0],['الماء',me.water,low],['الرودس',me.rodes,low],['الإبل',me.camels.length,0]].map(r=>'<div'+(r[2]?' class="low"':'')+'><b>'+N(r[1])+'</b>'+r[0]+'</div>').join('');
  const a=advice(me),al=[];al.push('<div class="alert" style="border-color:var(--line);color:var(--fg)"><b>الشيخ '+a.sh.name+' ('+a.sh.type+'):</b> '+a.t+'</div>');
@@ -474,6 +476,7 @@ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b||!G.me)return;const a=b.dataset.act,v=b.dataset.v,me=G.me,find=n=>G.players.find(p=>p.name===n);
  try{
  if(a==='tab')tab=v;else if(a==='view'){view=v;selB=null;selT=null;badgeKey='';document.querySelectorAll('.badge').forEach(x=>x.remove())}else if(a==='selt')selT=selT===v?null:v;else if(a==='sel')selB=selB===v?null:v;else if(a==='pct')selPct=+v;
+ else if(a==='help')showHelp();
  else if(a==='logout'){await DB.signOut();location.reload();return}
  else if(a==='up')await act(p=>upgrade(p,v));
  else if(a==='tr')await act(p=>train(p,v,+b.dataset.n));
@@ -512,7 +515,18 @@ $('bup').onclick=async()=>{const c=cred();if(!c)return;if(!pendingColor){lerr('�
 function showBlocked(){$('login').hidden=false;$('lform').hidden=true;$('lblock').hidden=false}
 const SW=(box,cb)=>{box.innerHTML=COLORS.map(c=>'<button type="button" data-c="'+c+'" style="background:'+FLAGC[c]+';color:'+(['وضح','شقح','صفر'].includes(c)?'#2a1c10':'#fff')+'">'+c+'</button>').join('');box.onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;box.querySelectorAll('button').forEach(x=>x.style.outline='');b.style.outline='3px solid var(--acc)';cb(b.dataset.c)}};
 SW($('lcol'),c=>{pendingColor=c});
-function askColor(){$('cpick').hidden=false;SW($('ccol'),async c=>{$('cpick').hidden=true;await act(p=>{p.color=c;p.chosen=true;p.camels.forEach(k=>{k.color=c})})})}
+function askColor(){$('cpick').hidden=false;SW($('ccol'),async c=>{$('cpick').hidden=true;await act(p=>{p.color=c;p.chosen=true;p.camels.forEach(k=>{k.color=c})});if(!G.me.tourDone)startTour()})}
+const TOUR=['حيّاك الله يا {name}. أنا الشيخ {shn}. خلني أوريك البداية بسرعة.','هذا مخيمك. عندك ٣٠ ناقة و٢٠ غنم. الإبل تاكل ماء ورودس، لا تخلّيها تجوع.','المرعى يجيب الماء والرودس. رقّه أول شي: اضغط «المرعى» في الصورة وارفعه.','الذهب تصرفه على الترقية والجنود. الترقية تاخذ وقتها وتكمل وانت برا اللعبة.','إبلك تتكاثر بالإضراب لحالها. المميزة غالية، اعتنِ فيها.','حمايتك ٣ أيام وما أحد يهجم عليك. جهّز جيشك من «الجيش» قبل لا تخلص. وإن احتجت شي اضغط «ساعدني يا شيخ».'];
+const HELP={c:'الإبل: هذا قطيعك. «شبك» يحمي أفضل إبلك، «يدوي» يستثنيها من الإضراب التلقائي، «مزاين» تدخلها المزاين.',s:'الشيخ: «سير على فلان» تزور لاعب: تحالف، هدنة، إضراب فحل، أو هدية. التحالف حتى ٣.',m:'المزاين: كل ١٠ أيام، ٨ أشواط. الأول ١٠٠ ذهب والثاني ٣٠.',k:'السوق: تشتري إبل بالذهب أو تبيع بيع سريع. وكل ٣ أيام مزاد فرديات مميزة، زايد قبل لا يخلص.',t:'الهجوم: اختر نسبة جيشك واضغط «هاجم». اكشف دفاعه بالطلائع قبل. المحمي ما ينهجم عليه.',r:'الترتيب: النقاط من الإبل والغنم والذهب والمباني والجنود والانتصارات.',l:'السجل: كل اللي صار لك من هجوم وزيارات وترقيات.',ad:'الأداري: إدارة اللاعبين والموسم والإعلانات.'};
+const HELPG='فوق: «المخيم» تضغط أي مبنى وترقّيه، و«الجيش» تدرّب فيه جنودك.';
+let shMode='',tourI=0;
+function shSay(t){$('shn').textContent='الشيخ '+G.me.shn;$('shm').textContent=t;$('sheikh').hidden=false}
+function showTourStep(){shMode='tour';shSay(TOUR[tourI].replace('{name}',G.me.name).replace('{shn}',G.me.shn));$('shnext').textContent=tourI===TOUR.length-1?'تمام':'التالي';$('shskip').hidden=tourI===TOUR.length-1}
+function startTour(){tourI=0;showTourStep()}
+function endTour(){$('sheikh').hidden=true;shMode='';if(G.me&&!G.me.tourDone)act(p=>{p.tourDone=true})}
+function showHelp(){shMode='help';shSay((HELP[tab]||'')+'\n'+HELPG);$('shnext').textContent='تمام';$('shskip').hidden=true}
+$('shnext').onclick=()=>{if(shMode==='tour'){tourI++;if(tourI>=TOUR.length)endTour();else showTourStep()}else{$('sheikh').hidden=true;shMode=''}};
+$('shskip').onclick=endTour;
 let started=false,subs=[],tickN=0;
 async function startSession(user){if(started)return;started=true;G.uid=user.uid;const name=pendingName||nameOfMail(user.email);
  let s=await DB.get('config/season');if(!s){await DB.txn(async tx=>{if(!await tx.get('config/season'))tx.set('config/season',{num:1,t0:Date.now(),g0:0,scale:1,announce:''})});s=await DB.get('config/season')}
@@ -527,7 +541,7 @@ async function startSession(user){if(started)return;started=true;G.uid=user.uid;
  const ev=(coll,field,key)=>subs.push(DB.listen(coll,[field,'==',user.uid],l=>{G[key]=G[key].filter(x=>x[field]!==user.uid).concat(l);mapEvents()}));
  ev('attacks','to','attAll');ev('attacks','from','attAll');ev('visits','to','visAll');ev('visits','from','visAll');
  subs.push(DB.listen('auctions',null,l=>{G.auc=l.filter(a=>a.season===G.season.num)}));subs.push(DB.listen('alliances',null,l=>{G.alliances=l;rebuild()}));subs.push(DB.listen('maz',null,l=>{G.mazAll=l;mapEvents()}));
- await save();refresh();if(!G.me.chosen)askColor();
+ await save();refresh();if(!G.me.chosen)askColor();else if(!G.me.tourDone)startTour();
  setInterval(()=>{if(!G.me)return;G.now=gnow();G.over=G.now>=SEASON;advanceTo(G.me,Math.min(G.now,SEASON));mapEvents();tickN++;if(tickN%45===0)save();if(tickN%12===0)resolveDue();refresh()},1000);
  setTimeout(resolveDue,1500);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.me){G.now=gnow();advanceTo(G.me,Math.min(G.now,SEASON));resolveDue();save()}})}
