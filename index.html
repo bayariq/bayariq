@@ -54,6 +54,7 @@ select{font:inherit;padding:6px;background:var(--card);color:var(--fg);border:2p
 #login .box{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--line);background:var(--card);padding:18px}
 #cpick{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}#cpick .box{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--line);background:var(--card);padding:18px}#lcol button,#ccol button{min-width:78px;border-color:rgba(0,0,0,.4)}
 #sheikh{position:fixed;left:0;right:0;bottom:0;z-index:55;padding:12px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center}#sheikh .box{width:100%;max-width:560px;background:#2a1c10;color:#f5e3bd;border:2px solid #f5e3bd;box-shadow:3px 3px 0 rgba(0,0,0,.45);padding:12px;display:flex;flex-direction:column;gap:8px}#shm{white-space:pre-line;line-height:1.7}#sheikh button{background:#f5e3bd;color:#2a1c10;border-color:#f5e3bd}
+#spotblock{position:fixed;inset:0;z-index:52}#spot{position:fixed;z-index:53;border:3px solid #ffd36a;box-shadow:0 0 0 100vmax rgba(0,0,0,.6);pointer-events:none;animation:pls 1s ease-in-out infinite}@keyframes pls{50%{border-color:#fff}}#sheikh .srow{display:flex;gap:10px;align-items:flex-start;flex:none;min-height:114px}#sheikh .box>*{flex:none}#shimg{position:static!important;inset:auto!important;width:72px!important;height:114px!important;image-rendering:pixelated;flex:none}#sheikh .scol{display:flex;flex-direction:column;gap:6px;min-width:0}#shopts{display:flex;flex-wrap:wrap;gap:6px}
 #login h2{margin:0;font-size:1.5rem}
 input[type=text],input[type=password]{font:inherit;padding:9px;border:2px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
 .err{color:var(--bad);font-weight:700}.ok{color:var(--ok)!important}
@@ -78,7 +79,8 @@ input[type=text],input[type=password]{font:inherit;padding:9px;border:2px solid 
 <div id="lerr" class="err" hidden></div>
 <div class="row"><button class="pri" id="bin">ادخل</button><button id="bup">سجّل</button></div></div>
 <div id="lblock" hidden class="err">حسابك موقوف. تواصل مع الأداري.</div></div></div>
-<div id="sheikh" hidden><div class="box"><b id="shn"></b><div id="shm"></div><div class="row"><button class="pri" id="shnext">التالي</button><button id="shskip">تخطّى</button></div></div></div>
+<div id="spotblock" hidden></div><div id="spot" hidden></div>
+<div id="sheikh" hidden><div class="box"><div class="srow"><canvas id="shimg" width="24" height="38"></canvas><div class="scol"><b id="shn"></b><div id="shm"></div></div></div><div id="shopts"></div><div class="row"><button class="pri" id="shnext">التالي</button><button id="shskip">تخطّى</button></div></div></div>
 <div id="cpick" hidden><div class="box"><h2>اختر لون إبلك</h2><div class="mut">تبدأ كل إبلك بهذا اللون، وباقي الألوان تجيك بالنهب أو الشراء من السوق. الألوان للشكل فقط وما تغيّر القوة. تختار مرة وحدة.</div><div class="row" id="ccol"></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -516,17 +518,55 @@ function showBlocked(){$('login').hidden=false;$('lform').hidden=true;$('lblock'
 const SW=(box,cb)=>{box.innerHTML=COLORS.map(c=>'<button type="button" data-c="'+c+'" style="background:'+FLAGC[c]+';color:'+(['وضح','شقح','صفر'].includes(c)?'#2a1c10':'#fff')+'">'+c+'</button>').join('');box.onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;box.querySelectorAll('button').forEach(x=>x.style.outline='');b.style.outline='3px solid var(--acc)';cb(b.dataset.c)}};
 SW($('lcol'),c=>{pendingColor=c});
 function askColor(){$('cpick').hidden=false;SW($('ccol'),async c=>{$('cpick').hidden=true;await act(p=>{p.color=c;p.chosen=true;p.camels.forEach(k=>{k.color=c})});if(!G.me.tourDone)startTour()})}
-const TOUR=['حيّاك الله يا {name}. أنا الشيخ {shn}. خلني أوريك البداية بسرعة.','أنا شيخ مخيمك. أخذت نوعي من أكثر جنودك قوة، وإذا بدّلت جيشك يتبدّل نوعي. الحين أنا شيخ {type}.','وانتبه: لو فشل هجومك، ممكن أموت بالمعركة. إذا متّ يتولى شيخ غيري مكاني ويكمل معك، وخبرتك ما تروح.','هذا مخيمك. عندك ٣٠ ناقة و٢٠ غنم. الإبل تاكل ماء ورودس، لا تخلّيها تجوع.','المرعى يجيب الماء والرودس. رقّه أول شي: اضغط «المرعى» في الصورة وارفعه.','الذهب تصرفه على الترقية والجنود. الترقية تاخذ وقتها وتكمل وانت برا اللعبة.','إبلك تتكاثر بالإضراب لحالها. المميزة غالية، اعتنِ فيها.','حمايتك ٣ أيام وما أحد يهجم عليك. جهّز جيشك من «الجيش» قبل لا تخلص. وإن احتجت شي اضغط «ساعدني يا شيخ».'];
-const HELP={c:'الإبل: هذا قطيعك. «شبك» يحمي أفضل إبلك، «يدوي» يستثنيها من الإضراب التلقائي، «مزاين» تدخلها المزاين.',s:'الشيخ: أنا شيخك، ونوعي من أقوى جنودك. لو فشل هجومك يمكن أموت ويتولى غيري. «سير على فلان» تزور لاعب: تحالف، هدنة، إضراب فحل، أو هدية. التحالف حتى ٣.',m:'المزاين: كل ١٠ أيام، ٨ أشواط. الأول ١٠٠ ذهب والثاني ٣٠.',k:'السوق: تشتري إبل بالذهب أو تبيع بيع سريع. وكل ٣ أيام مزاد فرديات مميزة، زايد قبل لا يخلص.',t:'الهجوم: اختر نسبة جيشك واضغط «هاجم». اكشف دفاعه بالطلائع قبل. المحمي ما ينهجم عليه.',r:'الترتيب: النقاط من الإبل والغنم والذهب والمباني والجنود والانتصارات.',l:'السجل: كل اللي صار لك من هجوم وزيارات وترقيات.',ad:'الأداري: إدارة اللاعبين والموسم والإعلانات.'};
-const HELPG='فوق: «المخيم» تضغط أي مبنى وترقّيه، و«الجيش» تدرّب فيه جنودك.';
-let shMode='',tourI=0;
+/* ---- الشيخ: صورة، جولة بعلامات، قائمة مساعدة ---- */
+function drawSheikh(){const c=$('shimg').getContext('2d');c.imageSmoothingEnabled=false;
+ const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)},W='#f4efe4',SH='#cfc6b0',SK='#c98f5f',BD='#2a1c10',BR='#5b3a1e',GD='#c9a24a';
+ R(7,2,10,3,W);R(6,4,12,9,W);R(6,4,1,9,SH);R(17,4,1,9,SH);R(7,4,10,1,'#1a1208');R(7,5,10,1,'#1a1208');R(9,6,6,5,SK);R(9,10,6,3,BD);R(10,8,1,1,'#1a1208');R(13,8,1,1,'#1a1208');R(11,11,2,1,SK);
+ R(7,13,10,22,W);R(15,13,2,22,SH);R(5,14,3,20,BR);R(16,14,3,20,BR);R(5,14,1,20,GD);R(18,14,1,20,GD);R(11,14,2,3,SH);
+ R(20,10,3,2,GD);R(21,12,1,26,'#6b4a2a');R(19,22,3,3,SK);R(8,35,4,2,'#3a2414');R(13,35,4,2,'#3a2414')}
+drawSheikh();
+const tgBtn=v=>'#tabs button[data-v="'+v+'"]';
+const setV=v=>{view=v;selB=null;selT=null;badgeKey='';document.querySelectorAll('.badge').forEach(x=>x.remove())};
+const TOURSTEPS=[
+ {t:'حيّاك الله يا {name}. أنا الشيخ {shn}. خلني أوريك البداية بسرعة.'},
+ {t:'أنا شيخ مخيمك. أخذت نوعي من أكثر جنودك قوة، وإذا بدّلت جيشك يتبدّل نوعي. الحين أنا شيخ {type}.',tg:tgBtn('s'),pre:()=>{tab='c'}},
+ {t:'وانتبه: لو فشل هجومك، ممكن أموت بالمعركة. إذا متّ يتولى شيخ غيري مكاني ويكمل معك، وخبرتك ما تروح.'},
+ {t:'هذي موارد مخيمك: الذهب والماء والرودس وعدد الإبل. عندك ٣٠ ناقة و٢٠ غنم، وهي تاكل ماء ورودس، لا تخلّيها تجوع.',tg:'#res',pre:()=>{setV('camp');tab='c'}},
+ {t:'المرعى يجيب الماء والرودس. اضغط على «المرعى» في الصورة، وبعدها زر «رقّه» يرفعه.',tg:'#chips button[data-v="past"]',pre:()=>{setV('camp');tab='c'}},
+ {t:'هذا زر «رقّه». يصرف ذهب ويأخذ وقته وانت برا اللعبة. ترقية وحدة بنفس الوقت.',tg:'#bcard button[data-act="up"]',pre:()=>{setV('camp');selB='past'}},
+ {t:'هنا قطيعك. الإبل تتكاثر بالإضراب لحالها. المميزة غالية، اعتنِ فيها.',tg:'#panel .card',pre:()=>{setV('camp');tab='c'}},
+ {t:'هذا «الجيش». تدرّب جنودك من هنا.',tg:'#views button[data-v="army"]',pre:()=>{setV('camp');tab='c'}},
+ {t:'اضغط زر «درّب». الجنود بالذهب ويأخذون وقت. الدفاع بيحميك والهجوم ينهب.',tg:'#bcard button[data-act="tr"]',pre:()=>{setV('army');selT='mush'}},
+ {t:'من «الهجوم» تهاجم غيرك. حمايتك ٣ أيام وما أحد يهجم عليك، لو هاجمت تنتهي. جهّز جيشك قبلها.',tg:tgBtn('t'),pre:()=>{setV('camp');tab='c'}},
+ {t:'وإن احتجت شي، اضغط «ساعدني يا شيخ». أنا معك.',tg:'button[data-act="help"]',pre:()=>{setV('camp');tab='c'}}];
+const HELPT=[['start','كيف أبدأ؟'],['build','المباني والترقية'],['army','الجنود والهجوم'],['camels','الإبل والإضراب'],['visit','الزيارة والتحالف'],['market','السوق والمزاد'],['maz','المزاين']];
+const HELPS={
+ build:[{t:'المباني: اضغط أي مبنى في الصورة يطلع كرته، والخيمة تفتح باقي المباني.',tg:'#chips',pre:()=>{setV('camp');tab='c';selB='tent'}},{t:'«رقّه» يصرف ذهب ويأخذ وقت. ترقية وحدة بنفس الوقت، فاختر بعقل.',tg:'#bcard button[data-act="up"]'}],
+ army:[{t:'اضغط «الجيش» ثم نوع الجنود لتدرّبهم بالذهب. الفرسان لهم حد حسب الثكنة، والهجّانة يحتاجون ناقة لكل واحد.',tg:'#views button[data-v="army"]',pre:()=>{setV('army');selT='mush'}},{t:'«درّب» يصرف ذهب ويأخذ وقت.',tg:'#bcard button[data-act="tr"]'},{t:'الهجوم: اختر نسبة جيشك واضغط «هاجم». اكشف دفاعه بالطلائع قبل. المحمي ما ينهجم عليه.',tg:tgBtn('t'),pre:()=>{setV('camp');tab='t'}}],
+ camels:[{t:'الإبل: هذا قطيعك. تتكاثر بالإضراب لحالها، والحمل ٤٨ ساعة.',tg:'#panel .card',pre:()=>{setV('camp');tab='c'}},{t:'«شبك» يحمي أفضل إبلك، «يدوي» يستثنيها من الإضراب التلقائي، «مزاين» تدخلها المزاين.',tg:'#panel table'}],
+ visit:[{t:'«سير على فلان» تزور لاعب: تحالف، هدنة، إضراب فحل منتج، أخبار، أو هدية. والتحالف حتى ٣ لاعبين.',tg:'#panel .card',pre:()=>{setV('camp');tab='s'}}],
+ market:[{t:'السوق: تشتري إبل بالذهب أو تبيع بيع سريع. وكل ٣ أيام مزاد فرديات مميزة، زايد قبل لا يخلص.',tg:'#panel .card',pre:()=>{setV('camp');tab='k'}}],
+ maz:[{t:'المزاين: كل ١٠ أيام، ٨ أشواط. الأول ١٠٠ ذهب والثاني ٣٠. وتدخل إبلك من تبويب الإبل بزر «مزاين».',tg:'#panel .card',pre:()=>{setV('camp');tab='m'}}]};
+let shMode='',stepsList=[],stepI=0,stepEnd=null,spotSel=null,spotOn=false;
+const fillT=t=>t.replace('{name}',G.me.name).replace('{shn}',G.me.shn).replace('{type}',sheikhOf(G.me).type);
 function shSay(t){$('shn').textContent='الشيخ '+G.me.shn;$('shm').textContent=t;$('sheikh').hidden=false}
-function showTourStep(){shMode='tour';shSay(TOUR[tourI].replace('{name}',G.me.name).replace('{shn}',G.me.shn).replace('{type}',sheikhOf(G.me).type));$('shnext').textContent=tourI===TOUR.length-1?'تمام':'التالي';$('shskip').hidden=tourI===TOUR.length-1}
-function startTour(){tourI=0;showTourStep()}
-function endTour(){$('sheikh').hidden=true;shMode='';if(G.me&&!G.me.tourDone)act(p=>{p.tourDone=true})}
-function showHelp(){shMode='help';shSay((HELP[tab]||'')+'\n'+HELPG);$('shnext').textContent='تمام';$('shskip').hidden=true}
-$('shnext').onclick=()=>{if(shMode==='tour'){tourI++;if(tourI>=TOUR.length)endTour();else showTourStep()}else{$('sheikh').hidden=true;shMode=''}};
-$('shskip').onclick=endTour;
+function spotLoop(){const r=$('spot');if(!spotSel){r.hidden=true;$('spotblock').hidden=true;spotOn=false;return}$('spotblock').hidden=false;const e=document.querySelector(spotSel);
+ if(e){const b=e.getBoundingClientRect();r.hidden=false;r.style.left=b.left-6+'px';r.style.top=b.top-6+'px';r.style.width=b.width+12+'px';r.style.height=b.height+12+'px'}else r.hidden=true;requestAnimationFrame(spotLoop)}
+function focusEl(sel){const e=document.querySelector(sel);if(!e)return;const b=e.getBoundingClientRect();if(b.top<70||b.bottom>innerHeight-280)window.scrollBy({top:b.top-130,behavior:'smooth'})}
+function showStep(){const st=stepsList[stepI];if(st.pre)st.pre();refresh();shMode='steps';shSay(fillT(st.t));$('shopts').innerHTML='';$('shnext').hidden=false;
+ $('shnext').textContent=stepI===stepsList.length-1?'تمام':'التالي';$('shskip').hidden=stepI===stepsList.length-1;$('shskip').textContent='تخطّى';
+ spotSel=st.tg||null;if(st.tg)setTimeout(()=>focusEl(st.tg),200);if(!spotOn){spotOn=true;spotLoop()}}
+function runSteps(list,onEnd){stepsList=list;stepI=0;stepEnd=onEnd;showStep()}
+function stopSpot(){spotSel=null;$('spot').hidden=true;$('spotblock').hidden=true}
+function finishSteps(skipped){stopSpot();$('sheikh').hidden=true;shMode='';const f=stepEnd;stepEnd=null;if(f)f(skipped)}
+function startTour(){runSteps(TOURSTEPS,()=>endTour())}
+function endTour(){stopSpot();$('sheikh').hidden=true;shMode='';setV('camp');tab='c';refresh();if(G.me&&!G.me.tourDone)act(p=>{p.tourDone=true})}
+function showMenu(){stopSpot();shMode='menu';shSay('وش تبي أساعدك فيه يا '+G.me.name+'؟');$('shnext').hidden=true;$('shskip').hidden=false;$('shskip').textContent='إغلاق';
+ $('shopts').innerHTML=HELPT.map(h=>'<button data-h="'+h[0]+'">'+h[1]+'</button>').join('')}
+const showHelp=showMenu;
+$('shopts').onclick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;const k=b.dataset.h;$('shopts').innerHTML='';if(k==='start')runSteps(TOURSTEPS,()=>{endTour()});else runSteps(HELPS[k],sk=>{if(!sk)showMenu()})};
+$('shnext').onclick=()=>{if(shMode!=='steps')return;stepI++;if(stepI>=stepsList.length)finishSteps(false);else showStep()};
+$('shskip').onclick=()=>{if(shMode==='steps')finishSteps(true);else{stopSpot();$('sheikh').hidden=true;shMode=''}};
 let started=false,subs=[],tickN=0;
 async function startSession(user){if(started)return;started=true;G.uid=user.uid;const name=pendingName||nameOfMail(user.email);
  let s=await DB.get('config/season');if(!s){await DB.txn(async tx=>{if(!await tx.get('config/season'))tx.set('config/season',{num:1,t0:Date.now(),g0:0,scale:1,announce:''})});s=await DB.get('config/season')}

@@ -28,6 +28,7 @@ css_extra='''
 #login .box{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--line);background:var(--card);padding:18px}
 #cpick{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}#cpick .box{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--line);background:var(--card);padding:18px}#lcol button,#ccol button{min-width:78px;border-color:rgba(0,0,0,.4)}
 #sheikh{position:fixed;left:0;right:0;bottom:0;z-index:55;padding:12px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center}#sheikh .box{width:100%;max-width:560px;background:#2a1c10;color:#f5e3bd;border:2px solid #f5e3bd;box-shadow:3px 3px 0 rgba(0,0,0,.45);padding:12px;display:flex;flex-direction:column;gap:8px}#shm{white-space:pre-line;line-height:1.7}#sheikh button{background:#f5e3bd;color:#2a1c10;border-color:#f5e3bd}
+#spotblock{position:fixed;inset:0;z-index:52}#spot{position:fixed;z-index:53;border:3px solid #ffd36a;box-shadow:0 0 0 100vmax rgba(0,0,0,.6);pointer-events:none;animation:pls 1s ease-in-out infinite}@keyframes pls{50%{border-color:#fff}}#sheikh .srow{display:flex;gap:10px;align-items:flex-start;flex:none;min-height:114px}#sheikh .box>*{flex:none}#shimg{position:static!important;inset:auto!important;width:72px!important;height:114px!important;image-rendering:pixelated;flex:none}#sheikh .scol{display:flex;flex-direction:column;gap:6px;min-width:0}#shopts{display:flex;flex-wrap:wrap;gap:6px}
 #login h2{margin:0;font-size:1.5rem}
 input[type=text],input[type=password]{font:inherit;padding:9px;border:2px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
 .err{color:var(--bad);font-weight:700}.ok{color:var(--ok)!important}
@@ -42,7 +43,8 @@ login='''<div id="login"><div class="box"><h2>البيارق</h2>
 <div id="lerr" class="err" hidden></div>
 <div class="row"><button class="pri" id="bin">ادخل</button><button id="bup">سجّل</button></div></div>
 <div id="lblock" hidden class="err">حسابك موقوف. تواصل مع الأداري.</div></div></div>
-<div id="sheikh" hidden><div class="box"><b id="shn"></b><div id="shm"></div><div class="row"><button class="pri" id="shnext">التالي</button><button id="shskip">تخطّى</button></div></div></div>
+<div id="spotblock" hidden></div><div id="spot" hidden></div>
+<div id="sheikh" hidden><div class="box"><div class="srow"><canvas id="shimg" width="24" height="38"></canvas><div class="scol"><b id="shn"></b><div id="shm"></div></div></div><div id="shopts"></div><div class="row"><button class="pri" id="shnext">التالي</button><button id="shskip">تخطّى</button></div></div></div>
 <div id="cpick" hidden><div class="box"><h2>اختر لون إبلك</h2><div class="mut">تبدأ كل إبلك بهذا اللون، وباقي الألوان تجيك بالنهب أو الشراء من السوق. الألوان للشكل فقط وما تغيّر القوة. تختار مرة وحدة.</div><div class="row" id="ccol"></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
