@@ -19,9 +19,9 @@ function canUp(p,b){const n=p.b[b]+1;if(n>10)return'أقصى مستوى';if(p.q)
 function upgrade(p,b){if(canUp(p,b))return false;const n=p.b[b]+1,c=cost(n,b);p.gold-=c.g;p.q={b,n,end:G.now+(b==='fpen'&&n===1?.5:dur(n))};log(p,'بدأت '+(b==='fpen'&&n===1?'شراء ':'ترقية ')+BN[b]+(n>1?' إلى '+N(n):''));return true}
 function mkCamel(p,st,sex){const sp=Math.random()<.06;return{id:nid(),sex:sex||(Math.random()<.35?'f':'m'),color:Math.random()<.6?p.color:pick(COLORS),born:G.now-(st*10+rnd(9))*24,preg:0,cd:0,sp,hold:sp,ent:false,fp:false,pr:0,q:Math.round(40+rnd(30)+(sp?18:0)),rate:sp?Math.round(10+rnd(60)):0,name:pick(CNAMES)+' '+Math.floor(rnd(90)+10)}}
 const price=c=>Math.round(30+c.q*1.5+Math.min(5,Math.floor((G.now-c.born)/240))*8+(c.sp?60:0));
-function sysCamel(p){const c=mkCamel(p,1+Math.floor(rnd(5)));c.listP=Math.round(price(c)*(1.1+rnd(.2)));return c}
-function mkPlayer(uid,name){const p={uid,name,color:pick(COLORS),x:10+rnd(80),y:10+rnd(80),season:G.season.num,lastG:G.now,ver:0,seen:Date.now(),banned:false,gold:400,water:40,rodes:40,b:{tent:1,past:1,tower:1,barr:1,pen:1,store:1,hatch:1,spen:1,fpen:0},q:null,tq:[],sol:{mush:0,ram:0,haj:0,fur:0,tal:0},camels:[],short:0,dAcc:0,released:false,known:{},log:[],sheep:20,xp:0,hung:0,eatDebt:0,eff:1,aidBonus:0,rel:{},alId:null,truce:{},raidedBy:null,sabeel:0,wins:0,autoEnter:true,protEnd:G.now+72,away:0,shn:pick(SHN),ret:[],mk:[]};
- for(let i=0;i<30;i++)p.camels.push(mkCamel(p,3+Math.floor(rnd(3)),i<10?'f':'m'));for(let i=0;i<6;i++)p.mk.push(sysCamel(p));
+function sysCamel(p){const c=mkCamel(p,1+Math.floor(rnd(5)));c.color=pick(COLORS);c.listP=Math.round(price(c)*(1.1+rnd(.2)));return c}
+function mkPlayer(uid,name,col){const color=col||pick(COLORS);const p={uid,name,color,chosen:!!col,x:10+rnd(80),y:10+rnd(80),season:G.season.num,lastG:G.now,ver:0,seen:Date.now(),banned:false,gold:400,water:40,rodes:40,b:{tent:1,past:1,tower:1,barr:1,pen:1,store:1,hatch:1,spen:1,fpen:0},q:null,tq:[],sol:{mush:0,ram:0,haj:0,fur:0,tal:0},camels:[],short:0,dAcc:0,released:false,known:{},log:[],sheep:20,xp:0,hung:0,eatDebt:0,eff:1,aidBonus:0,rel:{},alId:null,truce:{},raidedBy:null,sabeel:0,wins:0,autoEnter:true,protEnd:G.now+72,away:0,shn:pick(SHN),ret:[],mk:[]};
+ for(let i=0;i<30;i++){const k=mkCamel(p,3+Math.floor(rnd(3)),i<10?'f':'m');k.color=color;p.camels.push(k)}for(let i=0;i<6;i++)p.mk.push(sysCamel(p));
  log(p,'بدأ موسم جديد. عندك ٣٠ ناقة و٢٠ غنم، وحمايتك ٣ أيام. جهّز المرعى قبل ما ينقص العلف.');return p}
 function ranks(p){const S=sum(p.sol),x=p.xp;return{S,ar:Math.min(Math.floor(S*.1),Math.floor(x/10)),fa:Math.min(Math.floor(S*.05),Math.floor(x/25)),qa:Math.min(3,Math.floor(x/60)),aq:Math.min(3,Math.floor(S/50),Math.floor(x/120)),za:Math.min(2,Math.floor(x/250))}}
 function rankBonus(p){const r=ranks(p);if(!r.S)return 0;return Math.min(.3,(r.ar*.05+r.fa*.1+r.qa*.15+r.aq*.2+r.za*.25)/r.S)}
@@ -41,7 +41,7 @@ function tickP(p,dt){const L=p.b.past,c=cap(p),pr=prodDay(L)/24*dt;p.water=Math.
  if(p.water<0||p.rodes<0){p.water=Math.max(0,p.water);p.rodes=Math.max(0,p.rodes);p.short+=dt}else p.short=0;
  if(p.short>=24){p.dAcc+=dt;if(p.dAcc>=6&&p.camels.length){p.dAcc=0;p.camels.splice(Math.floor(rnd(p.camels.length)),1);log(p,'⚠ ماتت ناقة من العجز')}}else p.dAcc=0;
  for(const k of p.camels)if(k.preg&&G.now>=k.preg){k.preg=0;k.cd=G.now+192*(1-.05*(p.b.hatch-1));const spc=k.pr>0?k.pr:.05+.02*(p.b.hatch-1);k.pr=0;const sp=Math.random()<spc;
-  p.camels.push({id:nid(),sex:Math.random()<.5?'m':'f',color:Math.random()<.6?k.color:pick(COLORS),born:G.now,preg:0,cd:0,sp,hold:sp,ent:false,fp:false,pr:0,q:Math.round(40+rnd(30)+(sp?18:0)),rate:sp?Math.round(10+rnd(60)):0,name:pick(CNAMES)+' '+Math.floor(rnd(90)+10)});log(p,sp?'ولدت ناقتك مولوداً مميزاً!':'ولدت ناقة حوار جديد')}
+  p.camels.push({id:nid(),sex:Math.random()<.5?'m':'f',color:k.color,born:G.now,preg:0,cd:0,sp,hold:sp,ent:false,fp:false,pr:0,q:Math.round(40+rnd(30)+(sp?18:0)),rate:sp?Math.round(10+rnd(60)):0,name:pick(CNAMES)+' '+Math.floor(rnd(90)+10)});log(p,sp?'ولدت ناقتك مولوداً مميزاً!':'ولدت ناقة حوار جديد')}
  const pregN=p.camels.filter(k=>k.preg).length;let room=prodDay(L)-p.camels.length-pregN-p.sheep*.2;
  if(room>0){const fem=p.camels.filter(k=>k.sex==='f'&&!k.preg&&!k.hold&&G.now>=k.cd&&stage(p,k)>=3),mal=p.camels.filter(k=>k.sex==='m'&&!k.hold&&stage(p,k)>=3&&G.now>=(k.cd||0));
   for(const f of fem){if(room<=0||!mal.length)break;const m=mal.pop();f.preg=G.now+48;m.cd=G.now+12;room--}}
@@ -235,24 +235,27 @@ const $=id=>document.getElementById(id);
 function lerr(m){const e=$('lerr');e.hidden=!m;e.textContent=m||''}
 const ERR={'auth/email-already-in-use':'الاسم مأخوذ، اختر اسماً ثاني.','auth/weak-password':'كلمة السر ٦ خانات على الأقل.','auth/invalid-credential':'الاسم أو كلمة السر غلط.','auth/wrong-password':'الاسم أو كلمة السر غلط.','auth/user-not-found':'الاسم أو كلمة السر غلط.','auth/network-request-failed':'ما فيه اتصال بالإنترنت.','auth/too-many-requests':'محاولات كثيرة، انتظر شوي.'};
 function cred(){const n=$('lname').value.trim().replace(/\s+/g,' '),pw=$('lpw').value;if(n.length<2||n.length>20){lerr('الاسم من ٢ إلى ٢٠ حرف.');return null}if(pw.length<6){lerr('كلمة السر ٦ خانات على الأقل.');return null}return{n,pw}}
-let pendingName=null;
+let pendingName=null,pendingColor=null;
 $('bin').onclick=async()=>{const c=cred();if(!c)return;lerr('');try{await DB.signIn(mailOf(c.n),c.pw)}catch(e){lerr(ERR[e.code]||'تعذر الدخول.')}};
-$('bup').onclick=async()=>{const c=cred();if(!c)return;lerr('');pendingName=c.n;try{await DB.signUp(mailOf(c.n),c.pw)}catch(e){pendingName=null;lerr(ERR[e.code]||'تعذر التسجيل.')}};
+$('bup').onclick=async()=>{const c=cred();if(!c)return;if(!pendingColor){lerr('اختر لون إبلك أولاً.');return}lerr('');pendingName=c.n;try{await DB.signUp(mailOf(c.n),c.pw)}catch(e){pendingName=null;lerr(ERR[e.code]||'تعذر التسجيل.')}};
 function showBlocked(){$('login').hidden=false;$('lform').hidden=true;$('lblock').hidden=false}
+const SW=(box,cb)=>{box.innerHTML=COLORS.map(c=>'<button type="button" data-c="'+c+'" style="background:'+FLAGC[c]+';color:'+(['وضح','شقح','صفر'].includes(c)?'#2a1c10':'#fff')+'">'+c+'</button>').join('');box.onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;box.querySelectorAll('button').forEach(x=>x.style.outline='');b.style.outline='3px solid var(--acc)';cb(b.dataset.c)}};
+SW($('lcol'),c=>{pendingColor=c});
+function askColor(){$('cpick').hidden=false;SW($('ccol'),async c=>{$('cpick').hidden=true;await act(p=>{p.color=c;p.chosen=true;p.camels.forEach(k=>{k.color=c})})})}
 let started=false,subs=[],tickN=0;
 async function startSession(user){if(started)return;started=true;G.uid=user.uid;const name=pendingName||nameOfMail(user.email);
  let s=await DB.get('config/season');if(!s){await DB.txn(async tx=>{if(!await tx.get('config/season'))tx.set('config/season',{num:1,t0:Date.now(),g0:0,scale:1,announce:''})});s=await DB.get('config/season')}
  G.season=s;G.now=gnow();
- let me=await DB.get('players/'+user.uid);if(!me||me.season!==s.num){me=mkPlayer(user.uid,name);await DB.set('players/'+user.uid,me)}
+ let me=await DB.get('players/'+user.uid);if(!me||me.season!==s.num){me=mkPlayer(user.uid,name,pendingColor||(me&&me.color)||null);await DB.set('players/'+user.uid,me)}
  if(me.banned){showBlocked();return}
  G.me=me;advanceTo(G.me,Math.min(G.now,SEASON));rebuild();$('login').hidden=true;
- subs.push(DB.listenDoc('config/season',x=>{if(!x)return;const ch=x.num!==G.season.num;G.season=x;if(ch&&G.me.season!==x.num){const nm=G.me.name;G.me=mkPlayer(G.uid,nm);G.me.ver=0;DB.set('players/'+G.uid,G.me);rebuild()}}));
+ subs.push(DB.listenDoc('config/season',x=>{if(!x)return;const ch=x.num!==G.season.num;G.season=x;if(ch&&G.me.season!==x.num){const nm=G.me.name;G.me=mkPlayer(G.uid,nm,G.me.color);G.me.ver=0;DB.set('players/'+G.uid,G.me);rebuild()}}));
  subs.push(DB.listen('players',null,l=>{G.others=l.filter(p=>p.uid!==G.uid);rebuild()}));
- subs.push(DB.listenDoc('players/'+user.uid,d=>{if(!d){if(G.me&&!saving){const nm=G.me.name;G.me=mkPlayer(G.uid,nm);DB.set('players/'+G.uid,G.me);rebuild()}return}if(d.banned){showBlocked();return}if(G.me&&d.ver>G.me.ver){adoptMe(d);advanceTo(G.me,Math.min(G.now,SEASON))}}));
+ subs.push(DB.listenDoc('players/'+user.uid,d=>{if(!d){if(G.me&&!saving){const nm=G.me.name;G.me=mkPlayer(G.uid,nm,G.me.color);DB.set('players/'+G.uid,G.me);rebuild()}return}if(d.banned){showBlocked();return}if(G.me&&d.ver>G.me.ver){adoptMe(d);advanceTo(G.me,Math.min(G.now,SEASON))}}));
  const ev=(coll,field,key)=>subs.push(DB.listen(coll,[field,'==',user.uid],l=>{G[key]=G[key].filter(x=>x[field]!==user.uid).concat(l);mapEvents()}));
  ev('attacks','to','attAll');ev('attacks','from','attAll');ev('visits','to','visAll');ev('visits','from','visAll');
  subs.push(DB.listen('auctions',null,l=>{G.auc=l.filter(a=>a.season===G.season.num)}));subs.push(DB.listen('alliances',null,l=>{G.alliances=l;rebuild()}));subs.push(DB.listen('maz',null,l=>{G.mazAll=l;mapEvents()}));
- await save();refresh();
+ await save();refresh();if(!G.me.chosen)askColor();
  setInterval(()=>{if(!G.me)return;G.now=gnow();G.over=G.now>=SEASON;advanceTo(G.me,Math.min(G.now,SEASON));mapEvents();tickN++;if(tickN%45===0)save();if(tickN%12===0)resolveDue();refresh()},1000);
  setTimeout(resolveDue,1500);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.me){G.now=gnow();advanceTo(G.me,Math.min(G.now,SEASON));resolveDue();save()}})}
