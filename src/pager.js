@@ -9,6 +9,7 @@ const PG={cur:0,pages:[],pb:{},nav:null,pager:null};
  +'.pager{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}'
  +'.pager::-webkit-scrollbar{display:none}'
  +'.pg{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:24px}'
+ +'.pg>*,.pb>*{flex-shrink:0}'
  +'.pg>.sec,.pb>.sec{display:flex;flex-direction:column;gap:10px}'
  +'.gd{border:2px solid var(--line);background:var(--card)}.gd details{border-bottom:1px solid var(--line)}.gd details:last-child{border:0}'
  +'.gd summary{cursor:pointer;padding:10px 12px;font-weight:700;list-style:none;display:flex;justify-content:space-between}'
