@@ -1,4 +1,13 @@
 import re,sys
+TAGS='''<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f2a5a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="البيارق">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+'''
 SRC='/tmp/claude-0/-home-claude/a685eb53-235b-5933-bbd1-43b8316a4461/scratchpad/bay2/index.html'
 L=open(SRC).read().split('\n')
 def ln(a,b=None):  # 1-based inclusive
@@ -9,7 +18,7 @@ def fn_last(name):
     m=re.search(r'\n(?=function |const |let |/\*|document\.|newGame)',s[i+5:])
     return s[i:i+5+m.start()] if m else s[i:]
 head='\n'.join(L[0:57])
-head=head.replace('<title>البيارق المرحلة الأولى</title>','<title>البيارق</title>')
+head=head.replace('<title>البيارق المرحلة الأولى</title>','<title>البيارق</title>\n'+TAGS)
 head=re.sub(r'<meta name="claude:[^>]*>\n','',head)
 head=head.replace('<h1>البيارق · المرحلة الأولى</h1>','<h1>البيارق</h1>')
 head=head.replace('<div class="row" id="speed"></div>','<div class="row" id="speed" style="justify-content:space-between"></div>')
