@@ -51,7 +51,7 @@ function sheepDraw(){shadow(0,0,7,1.6);[-3.5,-1.5,2.5,4].forEach(x=>Ln('#3a2a22'
 /* ---- الناس ---- */
 function man(o){const w=o.f?1.6:0;shadow(0,0,5.5,1.5);if(o.sit){E(o.robe,0,-3.2,5.4,3.6);E(mix('#f3efe6',.25,'#8a7a60'),2.5,-1.6,4,1.8)}else{Ln('#5b3a1e',1.6,[-1.8,-4],[-1.8-w*.6,-.6]);Ln('#5b3a1e',1.6,[1.8,-4],[1.8+w*.6,-.6]);P(o.robe,[[-3,-14],[3,-14],[4.6,-3],[-4.6,-3]]);P('rgba(90,60,20,.18)',[[1,-14],[3,-14],[4.6,-3],[2,-3]])}
  const y=o.sit?-6.5:-14;if(o.belt&&!o.sit)B(o.belt,-3.7,-9.4,7.4,1.6);if(o.bisht){P(o.bisht,[[-3.2,-14],[-1,-14],[-2,-3],[-5.4,-3]]);P(o.bisht,[[3.2,-14],[1,-14],[2,-3],[5.4,-3]]);Ln('#d9b24a',.7,[-1,-14],[-2,-3]);Ln('#d9b24a',.7,[1,-14],[2,-3])}
- E('#c98f5f',0,y-2.6,2.5,2.7);P('#2a1c10',[[-1.9,y-1.8],[0,y+1.2,1.9,y-1.8]]);P(o.head,[[-3.4,y+.6],[-3.6,y-6.4,0,y-6.4],[3.6,y-6.4,3.4,y+.6],[2.2,y-3.6],[-2.2,y-3.6]]);B('#1a120b',-2.9,y-5,5.8,1.1,.5);
+ E(o.face||'#c98f5f',0,y-2.6,2.5,2.7);P('#2a1c10',[[-1.9,y-1.8],[0,y+1.2,1.9,y-1.8]]);P(o.head,[[-3.4,y+.6],[-3.6,y-6.4,0,y-6.4],[3.6,y-6.4,3.4,y+.6],[2.2,y-3.6],[-2.2,y-3.6]]);B('#1a120b',-2.9,y-5,5.8,1.1,.5);
  if(o.it==='spear'){Ln('#5b3a1e',1.2,[6,-1],[6,-22]);P('#dfe3e6',[[4.8,-21],[7.2,-21],[6,-26]])}
  if(o.it==='bow'){g.lineWidth=1.3;P('#5b3a1e',[[5,-17],[10,-10,5,-3]],false);Ln('#efe6d2',.5,[5,-17],[5,-3])}
  if(o.it==='stick'){Ln('#6b4a2a',1.3,[6,0],[6,-15]);E('#c9a24a',6,-15.5,1.4,1.2)}
@@ -154,7 +154,9 @@ function campScene(t,me,dt,own){const bl=buildings(me),l=bl.l,fc=FLAGC[me.color]
  if(me.thalul&&!tripInfo(me)&&!(me.away>G.now))add(176,()=>put(thalulSp(-1,0),292,176,.82,true));
  items.sort((a,b)=>a.y-b.y).forEach(o=>o.f());return l.H}
 function sheikhWalk(t,me,add){if(me.away>G.now||tripInfo(me))return;const c=Math.cos(t*.22),w=Math.abs(c)>.25;add(186,()=>put(sheikhSp(w?Math.floor(t*4)%2:0),205+Math.sin(t*.22)*52,186,1.45,c<0))}
-const sheikhSp=f=>manSp('sheikh',{robe:'#f7f3ea',head:'#fbf8f0',bisht:'#5b3a1e',it:'stick',f});
+const sheikhSp=(f,mad)=>manSp(mad?'sheikhm':'sheikh',{robe:'#f7f3ea',head:'#fbf8f0',bisht:'#5b3a1e',it:'stick',f,face:mad?'#d2452f':0});
+/* معصب: دخان من راسه وعلامة غضب */
+function anger(x,y,k,t){for(let i=0;i<4;i++){const a=(t*1.3+i/4)%1,d=i%2?1:-1;E('rgba(255,255,255,'+(.85*(1-a))+')',x+d*(5+a*9)*k,y-a*9*k,(1.6+a*3)*k,(1.4+a*2.6)*k)}const s=1+.18*Math.sin(t*9);g.save();g.translate(x+9*k,y-9*k);g.scale(k*s,k*s);g.lineWidth=2.1;for(let i=0;i<4;i++){g.rotate(Math.PI/2);P('#d4211a',[[1.6,-6],[1.8,-1.8,6,-1.6]],false)}g.restore()}
 /* الذلول: أنحف وأعلى، وعليها شداد وخرج */
 const thalulArt=(fr,ride)=>{g.save();g.scale(.95,1.04);drawCamel('شقح',false,5,false,fr<0?'stand':'walk',Math.max(0,fr));g.restore();P('#1f4f7a',[[-9,-37],[1,-41],[11,-36],[12,-24],[0,-21],[-10,-24]]);P('#e9b93b',[[-9.6,-27],[0,-24],[12,-27],[12,-24],[0,-21],[-10,-24]]);for(let i=-8;i<11;i+=3.6)Ln('#e9b93b',1,[i,-23],[i,-18]);Ln('#6b4a2a',2,[-4,-40],[-5,-47]);Ln('#6b4a2a',2,[6,-39],[7,-46]);if(ride){g.save();g.translate(1,-30);g.beginPath();g.rect(-20,-40,44,36);g.clip();man({robe:'#f7f3ea',head:'#fbf8f0',bisht:'#5b3a1e',it:'stick'});g.restore()}};
 const thalulSp=(fr,ride)=>sprite('th'+fr+ride,80,86,34,78,()=>thalulArt(fr,ride));
@@ -185,7 +187,7 @@ function camelCard(id){const me=G.me,k=me.camels.find(c=>c.id===id);if(!k){selC=
  '<div class="big'+(k.sp?' sp':'')+'"><b>💎 الجمال</b>'+bar(k.q,100)+'<b style="text-align:end">'+N(k.q)+'٪</b></div>'+
  '<div class="big"><b>🎂 السن</b>'+bar(st<5?yr:1,1)+'<b style="text-align:end">'+stName(k,st)+'</b></div><div class="mut">عمرها '+N(days)+' يوم'+(st<5?' · تصير '+stName(k,st+1)+' بعد '+N(Math.max(1,(st+1)*10-days))+' يوم':' · كبيرة')+'</div>'+
  '<div class="mut">'+(k.preg?'🤰 '+pregStage(k)+'، تولد بعد '+T(Math.max(0,k.preg-G.now)):k.sex==='f'&&G.now<k.cd?'ترتاح بعد الولادة '+T(k.cd-G.now):k.sex==='f'&&st>=3?'جاهزة للإضراب':st<3?'صغيرة على الإضراب':'')+(vip(k)?' · حظ إنتاج الفردية '+N(k.rate)+'٪':'')+' · قيمتها '+N(price(k))+' ذهب</div>'+
- (ui.ren===k.id?renCard():'')+'<div class="row"><button data-act="ren" data-v="'+k.id+'">✎ سمّها</button>'+(vip(k)?'<button data-act="fpt" data-v="'+k.id+'" aria-pressed="'+k.fp+'" '+(!k.fp&&fpn>=fpc?'disabled':'')+'>شبك الفرديات</button>':'')+'<button data-act="hold" data-v="'+k.id+'" aria-pressed="'+k.hold+'">إضراب يدوي</button><button data-act="ent" data-v="'+k.id+'" aria-pressed="'+k.ent+'">مزاين</button></div></div>'}
+ (ui.ren===k.id?renCard():'')+'<div class="row"><button data-act="ren" data-v="'+k.id+'">✎ سمّها</button>'+(vip(k)?'<button data-act="fpt" data-v="'+k.id+'" aria-pressed="'+k.fp+'" '+(!k.fp&&fpn>=fpc?'disabled':'')+'>شبك الفرديات</button>':'')+'<button data-act="hold" data-v="'+k.id+'" aria-pressed="'+k.hold+'">إضراب يدوي</button><button data-act="ent" data-v="'+k.id+'" aria-pressed="'+k.ent+'">مزاين</button><button data-act="osell" data-v="'+k.id+'">🤝 اعرضها للبيع</button></div></div>'}
 /* ---- اللوحات فوق المباني ---- */
 const _tCard=tCard;tCard=function(t){if(t==='barr'){const S=sum(G.me.sol);return bCard('barr')+'<div class="card"><h3><span>العشاء</span><span class="mut">الساعة ٨ الليل</span></h3><div class="mut">'+(S?(dinnerOn()?(G.me.eatDebt>.01?'الصحون فاضية، ما فيه غنم تكفي.':'الجنود على العشاء الحين.'):'العشاء الجاي بعد '+T(dinnerIn())+'.')+' '+N(S)+' جندي على '+N(Math.ceil(S/10))+' صحن'+(S>SHOWN*10?' (تشوف '+N(SHOWN)+' والباقي يتعشون داخل الخيام)':'')+'، ويحتاجون '+D1(S/10)+' خروف. عندك '+N(G.me.sheep)+'.':'ما عندك جنود للحين.')+'</div></div>'}return _tCard(t)};
 const CHIPS=[]; // مكان كل لوحة على أرض المخيم، ويحركها الرسم مع الخريطة

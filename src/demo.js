@@ -11,8 +11,11 @@
  pendingColor='حمر';await DB.signUp(mailOf('فالح'),'123456');await DB.signIn(mailOf('فالح'),'123456').catch(()=>{});
  for(let i=0;i<50&&!G.me;i++)await new Promise(r=>setTimeout(r,100));
  await act(p=>{p.x=49;p.y=58;deal(p,{b:{tent:5,mine:3,past:4,tower:3,pen:2,store:2,barr:3,fpen:1,spen:2},gold:3000,n:42,c:1,sol:{mush:34,ram:22,haj:8,fur:7,tal:6},sheep:24});p.tourDone=true});endTour();
+ /* التاجر يمر بعد دقيقة، وفيه عروض جاهزة من اللاعبين */
+ const cdx=Math.floor((G.now+trOff())/24);TRAT[cdx]=G.now+1;TRAT[cdx+1]=G.now+9;
+ for(const i of[0,2,3]){const p=await DB.get('players/B'+i),c=p.camels.splice(i===2?p.camels.findIndex(k=>k.sp):i+3,1)[0];p.ver++;await DB.set('players/B'+i,p);await DB.set('offers/d'+i,{id:'d'+i,season:1,uid:p.uid,name:p.name,camel:c,price:Math.round(price(c)*(1.1+i*.1)),state:'open'})}
  /* شيوخ يتزاورون: مرة غنم ومرة ناقة */
- let k=0;const go=async()=>{const f=k%bots.length,to=k%3===0?G.uid:'B'+((f+1+k%4)%bots.length);k++;const A=G.byUid['B'+f],T1=G.byUid[to];if(!A||!T1||to==='B'+f||tripInfo(A))return;const pu=['gift','sabeel','truce'][k%3],t=dist(A,T1),p=await DB.get('players/B'+f),cm=p.camels.find(c=>c.sp)||p.camels[1],id='v'+nid();
+ let k=0;const go=async()=>{const f=k%bots.length,to=k%3===0?G.uid:'B'+((f+1+k%4)%bots.length);k++;const A=G.byUid['B'+f],T1=G.byUid[to];if(!A||!T1||to==='B'+f||tripInfo(A))return;const pu=to===G.uid?(k%2?'truce':'gift'):['gift','sabeel','truce'][k%3],t=dist(A,T1),p=await DB.get('players/B'+f),cm=p.camels.find(c=>c.sp)||p.camels[1],id='v'+nid();
   p.trip={id,to,s:1,dep:G.now,at:G.now+t,dur:t,back:to===G.uid?0:G.now+t,cargo:pu==='gift'?'sheep':pu==='sabeel'?'camel':'',cam:pu==='sabeel'?cm.id:0,pu};p.away=G.now+2*t;p.ver=(p.ver||0)+1;await DB.set('players/B'+f,p);
-  if(to===G.uid)await DB.set('visits/'+id,{id,season:1,from:'B'+f,to,fromName:A.name,toName:T1.name,purpose:pu==='sabeel'?'truce':pu,opt:{paid:1},at:G.now+t,state:'go'})};
+  if(to===G.uid)await DB.set('visits/'+id,{id,season:1,from:'B'+f,to,fromName:A.name,toName:T1.name,purpose:pu,opt:{paid:1},at:G.now+t,state:'go'})};
  await go();await go();await go();setInterval(()=>go().catch(()=>{}),16000)})();
