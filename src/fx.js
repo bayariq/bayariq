@@ -43,7 +43,7 @@ function fxCheck(){const me=G.me;if(!me)return;
  }
  const cp=me.cap?me.cap.at:0,rbd=me.trip&&me.trip.rob?me.trip.id:'';if(FX.b!==null&&(cp&&cp!==FX.cp||rbd&&rbd!==FX.rbd)){SFX.alarm();fxVib([300,100,300])}FX.cp=cp;FX.rbd=rbd;
  FX.b=bs;FX.gold=me.gold;FX.sp=sp;FX.rb=rb;
- const A=(G.att||[]).filter(a=>a.to===me&&a.kind==='go'&&seenAtt(a)).sort((a,b)=>a.at-b.at),V=(G.vis||[]).filter(v=>v.to===me&&!v.pre).sort((a,b)=>a.at-b.at);
+ const A=(G.att||[]).filter(a=>a.to===me&&a.kind==='go'&&seenAtt(a)).sort((a,b)=>a.at-b.at),V=(G.vis||[]).filter(v=>v.to===me&&!v.pre&&!v.opt.mj).sort((a,b)=>a.at-b.at);
  let fireA=false,fireV=false;A.forEach(a=>{if(!FX.seenA[a.id]){FX.seenA[a.id]=1;fireA=true}});V.forEach(v=>{if(!FX.seenV[v.id]){FX.seenV[v.id]=1;fireV=true}});
  if(fireA){SFX.alarm();fxVib([400,150,400,150,400])}else if(fireV){SFX.chime();fxVib([200,100,200])}
  const w=document.getElementById('fxwarn');let h='';

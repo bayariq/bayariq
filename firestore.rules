@@ -35,9 +35,9 @@ service cloud.firestore {
     }
     // أحداث اللعب: إضافة وتحديث للمسجلين، والحذف للأداري فقط
     match /{coll}/{id} {
-      allow read: if signed() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader'];
-      allow create, update: if signed() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader'];
-      allow delete: if admin() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader'];
+      allow read: if signed() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader', 'majlis'];
+      allow create, update: if signed() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader', 'majlis'];
+      allow delete: if admin() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader', 'majlis'];
     }
   }
 }

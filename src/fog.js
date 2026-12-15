@@ -16,7 +16,7 @@ const hidN=()=>G.players.filter(p=>!knowP(p)).length;
 /* الجيش الجاي: ما نشوفه ولا نتحذر منه إلا داخل مدى البرج */
 function seenAtt(a){if(a.from===G.me)return true;const s=gateA(a.from.uid),e=field(a.to.uid,a.from.uid);if(!s||!e)return true;const f=Math.max(0,Math.min(1,(G.now-a.dep)/(a.at-a.dep)));return f>=1||inView(s.x+(e.x-s.x)*f,s.y+(e.y-s.y)*f)}
 /* الشيخ: شيخك واللي جاي لك يبانون دايم، وغيرهم داخل المدى بس */
-function seenTrip(p,i){if(p===G.me||tripTo(p)===G.uid)return true;const q=tripAt(p,i);return!!q&&inView(q.x,q.y)}
+function seenTrip(p,i){if(p===G.me||tripTo(p)===G.uid||i.ph==='wait'&&tripTo(p)==='MJ')return true;const q=tripAt(p,i);return!!q&&inView(q.x,q.y)}
 /* ---- الرسم ---- */
 const FCV=document.createElement('canvas');let FTL=null;
 function fogTile(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');for(let i=0;i<46;i++){const r=26+hash(i,71)*52,cx=hash(i,72)*256,cy=hash(i,73)*256,w=i%3?'255,246,226':'150,122,88',a=i%3?.2:.15;for(const ox of[-256,0,256])for(const oy of[-256,0,256]){const X=cx+ox,Y=cy+oy;if(X<-r||X>256+r||Y<-r||Y>256+r)continue;const q=x.createRadialGradient(X,Y,0,X,Y,r);q.addColorStop(0,'rgba('+w+','+a+')');q.addColorStop(1,'rgba('+w+',0)');x.fillStyle=q;x.fillRect(X-r,Y-r,2*r,2*r)}}return c}
@@ -26,7 +26,7 @@ function drawFog(t){const me=G.me,z=cam.z,R=viewR(me.b.tower);if(me.b.tower>=10)
  for(const[e,al]of[[b,1-fr],[b+1,fr]]){const W=Math.pow(2,e),s=W*z/q/256,dr=still?0:t*5/q,pt=c.createPattern(FTL,'repeat');pt.setTransform(new DOMMatrix([s,0,0,s,(ox/q+dr)%(W*z/q),(oy/q+dr*.35)%(W*z/q)]));c.globalAlpha=al;c.fillStyle=pt;c.fillRect(0,0,w,h)}
  c.globalAlpha=1;c.globalCompositeOperation='destination-out';
  const hole=(x,y,r0,r1,a=1)=>{const[sx,sy]=scr(x,y),X=sx/q,Y=sy/q,A=r0*z/q,Z=r1*z/q;if(X+Z<0||Y+Z<0||X-Z>w||Y-Z>h)return;const gr=c.createRadialGradient(X,Y,0,X,Y,Z);gr.addColorStop(0,'rgba(0,0,0,'+a+')');gr.addColorStop(Math.min(.98,A/Z),'rgba(0,0,0,'+a+')');gr.addColorStop(Math.min(.99,(A/Z+1)/2),'rgba(0,0,0,'+a*.45+')');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(X-Z,Y-Z,2*Z,2*Z)},px=n=>n/z;
- const H=home(G.uid);hole(H.x,H.y,R,R+6*U);hole(MK.x,MK.y,3.4*U,6.5*U);
+ const H=home(G.uid);hole(H.x,H.y,R,R+6*U);hole(MK.x,MK.y,3.4*U,6.5*U);hole(MJ.x,MJ.y,3*U,6*U);
  for(const p of G.players){const s=fogOf(p),k=home(p.uid);if(p===me||!k)continue;if(s===2)hole(k.x,k.y,4.5*U,8*U);else if(s===1)hole(k.x,k.y,2*U,5.5*U,.35);const i=tripInfo(p);if(i&&tripTo(p)===G.uid&&i.ph!=='back'){const a=tripAt(p,i);if(a)hole(a.x,a.y,Math.max(1.3*U,px(20)),Math.max(3.5*U,px(46)),.8)}}
  const mi=tripInfo(me);if(mi){const a=tripAt(me,mi);if(a)hole(a.x,a.y,Math.max(1.3*U,px(20)),Math.max(3.5*U,px(46)),.85)}
  for(const m of marches())if(m.own){const a=gateA(m.a),b=field(m.b,m.a);if(a&&b)hole(a.x+(b.x-a.x)*m.f,a.y+(b.y-a.y)*m.f,Math.max(1.6*U,px(24)),Math.max(4*U,px(54)),.85)}
