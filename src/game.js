@@ -9,7 +9,7 @@ const SHN=['مناحي','سلطان','عايض','دغيم','ركاض','مشعل'
 function migrate(p){if(!p.b)return;for(const l of[p.camels,p.mk,...(p.ret||[]).map(r=>r.camels)])for(const k of l||[]){if(k.sp&&k.sex==='m'){k.sp=false;k.pd=true}if(k.fp&&!k.sp&&!k.pd)k.fp=false}if(!p.b.mine)p.b.mine=1;if(!p.qs){p.qs=p.q?[p.q]:[];p.q=null}
  if(p.b.hatch!==undefined)delete p.b.hatch;const i=p.qs.findIndex(q=>q.b==='hatch');if(i>=0)p.gold+=cost(p.qs.splice(i,1)[0].n,'hatch').g}
 function fixNames(p){migrate(p);if(p.nv)return;for(const k of p.camels||[]){const b=String(k.name||'').replace(/\s*\d+\s*$/,'').trim(),ok=(k.sex==='f'?FN:MN).includes(b);if(!ok)k.name=cname(k.sex)}p.nv=1}
-const PURP={ally:'تحالف',truce:'هدنة',peace:'صلح بعد معركة',sabeel:'إضراب فحل منتج',news:'تبادل أخبار',aid:'طلب مدد',gift:'هدية (٣ غنم)',raid:'غزو مشترك'};
+const PURP={ally:'تحالف',truce:'هدنة',peace:'صلح بعد معركة',sabeel:'إضراب فحل منتج',news:'تبادل أخبار',aid:'طلب مدد',gift:'عطا (٣ غنم)',raid:'غزو مشترك'};
 const TERM={peace:'عدم اعتداء',aid:'نجدة',trade:'تجارة'};
 const GRP=[[[0,1],'صغار'],[[2,3],'حقايق'],[[4],'جذاع'],[[5],'كبار']];
 const ui={tgt:'',purp:'ally',t3:'',tp:1,ta:0,tt:0,fsel:'',msel:'',ssel:'',stud:'',fem:'',ann:'',delc:'',newc:0};
@@ -150,7 +150,7 @@ async function decideVisit(vid,h){const v0=G.vis.find(x=>x.id===vid);if(!v0)retu
  await wtxn(ids,[...new Set(paths)],(docs,ex,tx)=>{const v=ex['visits/'+vid];if(!v||v.state!=='go'||!inSeason(v))return false;v.state='done';tx.set('visits/'+vid,v);const from=docs[v.from],to=docs[v.to];if(from&&from.trip&&from.trip.id===vid){from.trip.back=G.now;from.away=G.now+from.trip.dur}if(!from||!to)return;
   const un=()=>{const f=from.camels.find(c=>c.id===+v.opt.fem);if(f)f.cd=G.now};if(v.purpose==='sabeel')un();
   const addRel=(x,y,n)=>{x.rel[y.name]=(x.rel[y.name]||0)+n};
-  if(v.purpose==='gift'){if(!v.opt.paid)from.sheep-=3;to.sheep+=3;addRel(to,from,6);addRel(from,to,6);log(from,'قبل '+to.name+' هديتك (٣ غنم)');log(to,'أهداك '+from.name+' ٣ غنم');return}
+  if(v.purpose==='gift'){if(!v.opt.paid)from.sheep-=3;to.sheep+=3;addRel(to,from,6);addRel(from,to,6);log(from,'قبل '+to.name+' عطاك (٣ غنم)');log(to,'أعطاك '+from.name+' ٣ غنم');return}
   if(h.refuse){log(from,to.name+' رفض استقبال شيخك');log(to,'رفضت استقبال '+from.name);return}
   const hs=Math.min(h.sheep||0,Math.floor(to.sheep));let hc=h.camel||0;to.sheep-=hs;if(hc){const i=to.camels.findIndex(k=>!vip(k)&&!k.fp);if(i>=0)to.camels.splice(i,1);else hc=0}
   const hon=hs+5*hc;addRel(to,from,2+hon);addRel(from,to,2+hon);const pr=Math.min(.95,.25+(to.rel[from.name]||0)/12+hon/8);
@@ -325,7 +325,7 @@ const HELPS={
  build:[{t:'المباني: اضغط أي مبنى في الصورة يطلع كرته، والخيمة تفتح باقي المباني.',tg:'#chips button[data-v="tent"]',pre:()=>setV('camp')},{t:'«رقّه» يصرف ذهب ويأخذ وقت. وتقدر ترقّي أكثر من مبنى مع بعض ما دام عندك ذهب.',tg:'#bcard button[data-act="up"]',pre:()=>openB('tent')}],
  army:[{t:'قرّب على مخيم الجنود واضغط النوع اللي تبي تدرّبه بالذهب. الفرسان لهم حد حسب الخيام، والهجّانة يحتاجون ناقة لكل واحد.',tg:'#chips button[data-v="mush"]',pre:()=>setV('army')},{t:'«درّب» يصرف ذهب ويأخذ وقت.',tg:'#bcard button[data-act="tr"]',pre:()=>openT('mush')},{t:'الهجوم: اختر نسبة جيشك واضغط «هاجم». اكشف دفاعه بالطلائع قبل. المحمي ما ينهجم عليه.',tg:'#panel .card',pre:()=>{setV('camp');openTab('t')}}],
  camels:[{t:'الإبل: هذا قطيعك. تتكاثر بالإضراب لحالها، والحمل ٤٨ ساعة.',tg:'#panel .card',pre:()=>{setV('camp');openTab('c')}},{t:'«شبك» يحمي أفضل إبلك، «يدوي» يستثنيها من الإضراب التلقائي، «مزاين» تدخلها المزاين.',tg:'#panel table'}],
- visit:[{t:'«سير على فلان» تزور لاعب: تحالف، هدنة، إضراب فحل منتج، أخبار، أو هدية. والتحالف حتى ٣ لاعبين.',tg:'#panel .card',pre:()=>{setV('camp');openTab('s')}}],
+ visit:[{t:'«سير على فلان» تزور لاعب: تحالف، هدنة، إضراب فحل منتج، أخبار، أو عطا. والتحالف حتى ٣ لاعبين.',tg:'#panel .card',pre:()=>{setV('camp');openTab('s')}}],
  market:[{t:'السوق: تشتري إبل بالذهب أو تبيع بيع سريع. وكل ٣ أيام مزاد فرديات مميزة، زايد قبل لا يخلص.',tg:'#panel .card',pre:()=>{setV('camp');openTab('k')}}],
  maz:[{t:'المزاين: كل ١٠ أيام، ٨ أشواط. الأول ١٠٠ ذهب والثاني ٣٠. وتدخل إبلك من تبويب الإبل بزر «مزاين».',tg:'#panel .card',pre:()=>{setV('camp');openTab('m')}}]};
 let shMode='',stepsList=[],stepI=0,stepEnd=null,spotSel=null,spotOn=false;
