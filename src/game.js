@@ -126,18 +126,19 @@ async function doSend(tg){if(!tg)return;if(G.now>=SEASON)return;const me=G.me;le
  const alp=me.alId?['alliances/'+me.alId]:[];
  await wtxn([me.uid,tg.uid],alp,(docs,ex,tx)=>{const p=docs[me.uid],t=docs[tg.uid];if(!t){msg='اللاعب مو موجود';return false}msg=mkAttack(tx,p,t,selPct,alp.length?ex[alp[0]]:null);if(msg)return false});
  if(msg){log(G.me,msg);await save();refresh()}else flyRoute(me.uid,tg.uid)}
-function battleDocs(a,d,army,allies){const A=attPower(army)*(1+rankBonus(a))*a.eff+a.aidBonus;a.aidBonus=0;const Dv=defense(d,allies);
+function battleDocs(a,d,army,allies){const A=attPower(army)*(1+rankBonus(a))*a.eff+a.aidBonus;a.aidBonus=0;const Dv=defense(d,allies),D0={...d.sol},fg={ts:Date.now(),w:0,au:a.uid,du:d.uid,an:a.name,dn:d.name,ac:a.color,dc:d.color,army:{...army},df:D0,na:sum(army),nd:sum(D0),tw:d.b.tower,la:0,ld:0,c:0,g:0};
  if(A>Dv){const lost=Math.min(.9,Dv/A*.3),back={};for(const k in army)back[k]=Math.ceil(army[k]*(1-lost));
   const nC=Math.floor(d.camels.length*(d.released?.2:.1)),strong=A>Dv*(1.2+.1*d.b.fpen),pool=d.camels.filter(c=>strong||!c.fp);
   if(strong)pool.sort((x,y)=>(y.fp?1:0)-(x.fp?1:0)||Math.random()-.5);else pool.sort(()=>Math.random()-.5);
   const ls=pool.slice(0,nC);d.camels=d.camels.filter(c=>!ls.includes(c));ls.forEach(c=>{c.fp=false;c.hold=!!vip(c);c.ent=false});
   const g=Math.floor(d.gold*.1*(1-.05*(d.b.store-1)));d.gold-=g;for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*.7);
-  a.xp+=Math.ceil(Dv/10)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army)}});
+  a.xp+=Math.ceil(Dv/10)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army),f:fg}});fg.w=1;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);fg.c=ls.length;fg.g=g;
   log(a,'انتصرت على '+d.name+' وراح ينهب '+N(ls.length)+' ناقة و'+N(g)+' ذهب');log(d,'⚠ '+a.name+' هجم عليك وانتصر ونهب '+N(ls.length)+' ناقة و'+N(g)+' ذهب'+(ls.some(c=>c.sp)?' (منها مميزة)':''))}
- else{const back={},rp={w:0,nm:d.name,sent:sum(army)};for(const k in army)back[k]=Math.floor(army[k]*.5);a.ret.push({rp,at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:[],gold:0});
-  for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*(1-A/Dv*.2));a.xp=Math.floor(a.xp*.8);d.xp+=5;
+ else{const back={},rp={w:0,nm:d.name,sent:sum(army),f:fg};for(const k in army)back[k]=Math.floor(army[k]*.5);a.ret.push({rp,at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:[],gold:0});
+  for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*(1-A/Dv*.2));a.xp=Math.floor(a.xp*.8);d.xp+=5;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);
   if(Math.random()<.25){const o=a.shn;a.shn=pick(SHN.filter(x=>x!==o));rp.dead=o;log(a,'مات الشيخ '+o+' بالمعركة وتولى الشيخ '+a.shn)}
-  log(a,'فشل هجومك على '+d.name);log(d,'صددت هجوم '+a.name)}}
+  log(a,'فشل هجومك على '+d.name);log(d,'صددت هجوم '+a.name)}
+ d.fights=(d.fights||[]).filter(f=>Date.now()-f.ts<6e5).slice(-2).concat(fg)}
 async function resolveAttack(id){const a0=G.att.find(x=>x.id===id);if(!a0)return;const D0=G.byUid[a0.to.uid],al=D0&&alOf(D0);const extra=al?al.mem.map(m=>m.uid):[];
  await wtxn([a0.from.uid,a0.to.uid,...extra],['attacks/'+id].concat(al?['alliances/'+al.id]:[]),(docs,ex,tx)=>{const a=ex['attacks/'+id];if(!a||a.state!=='go'||!inSeason(a)||gnow()<a.at)return false;a.state='done';tx.set('attacks/'+id,a);
   const A=docs[a.from],D=docs[a.to];if(!A)return;if(!D||D.season!==A.season){A.ret.push({at:G.now,army:a.army,camels:[],gold:0});return}
@@ -245,6 +246,7 @@ function hdr(){const me=G.me,d=Math.floor(G.now/24)+1,hh=Math.floor(hourNow()),r
  if(G.now>=SEASON)al.push('<div class="alert">انتهى الموسم. ننتظر الموسم الجديد.</div>');
  G.att.filter(a=>a.to===me&&a.at-G.now<=me.b.tower).forEach(a=>al.push('<div class="alert bad">هجوم قادم من '+a.from.name+' بعد '+T(Math.max(0,a.at-G.now))+'</div>'));
  if(me.short>0)al.push('<div class="alert bad">عجز علف منذ '+T(me.short)+'. بعد ٢٤ ساعة تبدأ الإبل بالهلاك.</div>');
+ const mf=myFight();if(mf)al.push('<div class="alert bad">⚔️ '+(fSide(mf.f)===1?'جيشك اشتبك مع '+mf.f.dn:mf.f.an+' يهاجم مخيمك الحين')+'! <button data-act="fgt" class="go">شوف المعركة</button></div>');
  const td=trader();if(td)al.push('<div class="alert tr" data-act="trd">🧺 تاجر متجول على الخريطة، باقي '+T(td.left)+' <button data-act="trd" class="go">الحقه</button></div>');
  if(G.season.announce)al.push('<div class="alert">📢 '+G.season.announce+'</div>');
  al.push('<div class="alert n"><b>🧔🏽 الشيخ '+a.sh.name+':</b> '+a.t+'</div>');
@@ -266,6 +268,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='obuy')offErr=await buyOffer(v);
  else if(a==='tbuy')offErr=await buyTrader(v);
  else if(a==='trd')flyTrader();
+ else if(a==='fgt'){const m=myFight();if(m)flyFight(m.f,m.p.uid)}
  else if(a==='osell'){ui.osel=v;ui.opr='';openTab('k');flyMarket()}
  else if(a==='shed'){ui.gconf=v}else if(a==='shedno'){ui.gconf=''}else if(a==='shedok'){ui.gconf='';await act(p=>doShed(v))}
  else if(a==='ren'){ui.ren=+v;const k=me.camels.find(c=>c.id===+v);ui.rn=k?k.name:''}
@@ -358,14 +361,14 @@ function endTour(){stopSpot();$('sheikh').hidden=true;shMode='';setV('camp');ref
 function showMenu(){stopSpot();shMode='menu';shSay('وش تبي أساعدك فيه يا '+G.me.name+'؟');$('shnext').hidden=true;$('shskip').hidden=false;$('shskip').textContent='إغلاق';
  $('shopts').innerHTML=HELPT.map(h=>'<button data-h="'+h[0]+'">'+h[1]+'</button>').join('')}
 const showHelp=showMenu;
-$('shopts').onclick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;const k=b.dataset.h;$('shopts').innerHTML='';if(k==='start')runSteps(TOURSTEPS,()=>{endTour()});else if(k==='guide'){$('sheikh').hidden=true;shMode='';openTab('gd');refresh()}else runSteps(HELPS[k],sk=>{if(!sk)showMenu()})};
+$('shopts').onclick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;const k=b.dataset.h;if(k==='fight'){const f=G.me.reps&&G.me.reps[0]&&G.me.reps[0].f;$('shnext').click();if(f){selP={trip:1,ft:f};sheet='obj';showSheet()}return}$('shopts').innerHTML='';if(k==='start')runSteps(TOURSTEPS,()=>{endTour()});else if(k==='guide'){$('sheikh').hidden=true;shMode='';openTab('gd');refresh()}else runSteps(HELPS[k],sk=>{if(!sk)showMenu()})};
 /* الشيخ يعلّم فالح وش صار بالهجوم أول ما يرجع الجيش */
 const camelsN=n=>n===1?'ناقة':n===2?'ناقتين':N(n)+(n<11?' نياق':' ناقة');
 function repText(r){const me=G.me.name,lost=r.sent-r.back,L=[];
  if(r.w){L.push('أبشر يا '+me+'، كسرت القوم! 💪');L.push(r.c||r.g?'رجع جيشك من '+r.nm+' ومعه '+[r.c?camelsN(r.c)+(r.sp?' (منها '+N(r.sp)+' فردية ★)':''):'',r.g?N(r.g)+' ذهب':''].filter(Boolean).join(' و')+'.':'رجع جيشك من '+r.nm+'، وما لقينا عنده شي ننهبه.')}
  else{L.push('كسروك القوم يا '+me+'. 😔');L.push(r.nm+' صد هجومك ورجعنا بدون غنيمة.')}
  L.push(lost>0?'أرسلت '+N(r.sent)+' جندي، رجع '+N(r.back)+' وراح '+N(lost)+'.':'رجعوا كلهم سالمين، '+N(r.back)+' جندي.');if(r.dead)L.push('والشيخ '+r.dead+' مات بالمعركة، وأنا توليت مكانه.');if(!r.w)L.push('اكشف دفاعه بالطلائع قبل ما ترجع له.');return L.join('\n')}
-function checkReps(){const me=G.me;if(!me||shMode||!$('sheikh').hidden||!me.reps||!me.reps.length||!me.tourDone)return;const r=me.reps[0];closeSheet();shMode='rep';shSay(repText(r));$('shopts').innerHTML='';$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(r.w)SFX.star();else fxVib([200])}
+function checkReps(){const me=G.me;if(!me||shMode||!$('sheikh').hidden||!me.reps||!me.reps.length||!me.tourDone)return;const r=me.reps[0];closeSheet();shMode='rep';shSay(repText(r));$('shopts').innerHTML=r.f?'<button data-h="fight">⚔️ أحداث المعركة</button>':'';$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(r.w)SFX.star();else fxVib([200])}
 $('shnext').onclick=()=>{if(shMode==='rep'){$('sheikh').hidden=true;shMode='';act(p=>{if(!p.reps||!p.reps.length)return false;p.reps.shift()}).then(checkReps);return}if(shMode!=='steps')return;stepI++;if(stepI>=stepsList.length)finishSteps(false);else showStep()};
 $('shskip').onclick=()=>{if(shMode==='steps')finishSteps(true);else{stopSpot();$('sheikh').hidden=true;shMode=''}};
 let started=false,subs=[],tickN=0;

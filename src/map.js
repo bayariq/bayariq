@@ -46,7 +46,7 @@ function panel(){if(!G.me)return;const s=$('sheet');if(!sheet){for(const i of['b
  const ac=document.activeElement;if(ac&&(ac.tagName==='SELECT'||ac.tagName==='INPUT'&&ac.type!=='checkbox')&&s.contains(ac))return;if(performance.now()-touching<350)return;
  const F={c:pC,s:pS,m:pM,k:pK,t:pT,r:pR,l:pL,ad:pAd,gd:pGuide};
  if(sheet==='tab'){setH('bcard','');setH('panel',F[tab]())}
- else{setH('panel','');const p=selP&&G.byUid[selP.uid];setH('bcard',selT?tCard(selT):selC?camelCard(selC):selB?(selB==='spen'?tCard('sheep'):bCard(selB)):selP&&selP.tr?traderCard():selP&&selP.m?marchCard(selP.m):p?(selP.trip?tripCard(p):playerCard(p)):'')}}
+ else{setH('panel','');const p=selP&&G.byUid[selP.uid];setH('bcard',selT?tCard(selT):selC?camelCard(selC):selB?(selB==='spen'?tCard('sheep'):bCard(selB)):selP&&selP.ft?battleCard(selP.ft):selP&&selP.tr?traderCard():selP&&selP.m?marchCard(selP.m):p?(selP.trip?tripCard(p):playerCard(p)):'')}}
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#sheet'))touching=performance.now()},true);
 document.addEventListener('change',e=>{if(e.target.tagName==='SELECT'){e.target.blur();panel()}});
 HELPT.push(['guide','شرح اللعبة كامل']);
@@ -55,7 +55,7 @@ function tripInfo(p){const r=p.trip;if(!r||r.s!==p.season||!G.byUid[r.to])return
  if(G.now<r.at)return{ph:'go',f:Math.max(0,(G.now-r.dep)/(r.at-r.dep)),cargo:r.cargo};if(!bk)return{ph:'wait',f:1,cargo:r.cargo};const f=(G.now-Math.max(bk,r.at))/r.dur;return f>=1?null:{ph:'back',f:1-f,cargo:r.cargo==='camel'?'camel':'',bs:r.bs||0,bc:r.bc||null,mad:!!r.mad,left:(1-f)*r.dur}}
 const front=u=>{const h=home(u);return h&&{x:h.x-OX+206,y:h.y-OY+196}};
 let TRIPS=[];
-function drawTrips(t){TRIPS=[];const z=cam.z,k=Math.max(1.35,(z<.1?15:21)/(z*26));for(const p of G.players){const i=tripInfo(p);if(!i)continue;const a=front(p.uid),b=front(p.trip.to);if(!a||!b)continue;
+function drawTrips(t){const z=cam.z,k=Math.max(1.35,(z<.1?15:21)/(z*26));for(const p of G.players){const i=tripInfo(p);if(!i)continue;const a=front(p.uid),b=front(p.trip.to);if(!a||!b)continue;
   const bend=(hash(p.trip.at*97|0,2)-.5)*.16,mx=(a.x+b.x)/2-(b.y-a.y)*bend,my=(a.y+b.y)/2+(b.x-a.x)*bend,q=f=>{const u=1-f;return[u*u*a.x+2*u*f*mx+f*f*b.x,u*u*a.y+2*u*f*my+f*f*b.y]};
   g.save();g.setLineDash([10/z,9/z]);g.lineWidth=2.6/z;g.lineCap='round';g.strokeStyle=p.uid===G.uid?'rgba(156,42,30,.75)':'rgba(92,52,20,.5)';g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo(mx,my,b.x,b.y);g.stroke();g.restore();
   const f=i.ph==='wait'?1:i.f,W=i.ph==='wait'?1:0,xy=q(f),x=xy[0]+W*(hash(p.trip.dep*31|0,6)<.5?-1:1)*(46+hash(p.trip.dep*53|0,7)*60),y=xy[1]+W*(6+hash(p.trip.dep*71|0,8)*22),[x2]=q(Math.min(1,f+.01)),[x1]=q(Math.max(0,f-.01)),dir=(x2-x1>=0?1:-1)*(i.ph==='back'?-1:1),mv=i.ph!=='wait',fr=mv?Math.floor(t*5)%4:0;
@@ -69,7 +69,8 @@ function drawTrips(t){TRIPS=[];const z=cam.z,k=Math.max(1.35,(z<.1?15:21)/(z*26)
 function marches(){const me=G.me,l=[];for(const a of G.att)if(a.kind==='go'&&a.dep!==undefined){const own=a.from===me;l.push({id:a.id,own,a:a.from.uid,b:a.to.uid,who:own?a.to.name:a.from.name,ph:'go',f:Math.max(0,Math.min(1,(G.now-a.dep)/(a.at-a.dep))),left:Math.max(0,a.at-G.now),army:a.army,camels:[],gold:0,col:a.from.color})}
  (me.ret||[]).forEach(r=>{const q=r.fr&&G.byUid[r.fr];if(q)l.push({id:'r'+r.dep.toFixed(4)+r.fr,own:true,a:me.uid,b:r.fr,who:q.name,ph:'back',f:1-Math.max(0,Math.min(1,(G.now-r.dep)/(r.at-r.dep))),left:Math.max(0,r.at-G.now),army:r.army,camels:r.camels,gold:r.gold,col:me.color})});return l}
 const gateA=u=>{const h=home(u);return h&&{x:h.x-OX+AX+200,y:h.y-OY+352}};
-function drawMarches(t){const z=cam.z,k=Math.max(1.25,(z<.1?14:20)/(z*26)),few=z<.1;for(const m of marches()){const a=gateA(m.a),b=front(m.b);if(!a||!b)continue;const q=f=>[a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f],back=m.ph==='back',col=m.own?(back?'rgba(47,111,60,.85)':'rgba(184,38,30,.9)'):'rgba(120,10,10,.95)';
+function drawMarches(t){const z=cam.z,k=Math.max(1.25,(z<.1?14:20)/(z*26)),few=z<.1;for(const m of marches()){const a=gateA(m.a),b=field(m.b,m.a);if(m.ph==='back'&&fights().some(q=>q.p.uid===m.b&&q.f.au===m.a&&q.a<FIGHT_S-3))continue; // يرجع بعد ما يهدا الغبار
+  if(!a||!b)continue;const q=f=>[a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f],back=m.ph==='back',col=m.own?(back?'rgba(47,111,60,.85)':'rgba(184,38,30,.9)'):'rgba(120,10,10,.95)';
   g.save();g.lineWidth=3.4/z;g.lineCap='round';g.strokeStyle=col;g.globalAlpha=.45;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.globalAlpha=1;
   const len=Math.hypot(b.x-a.x,b.y-a.y),an=Math.atan2(b.y-a.y,b.x-a.x)+(back?Math.PI:0),st=46/z/len,o=(t*.35%1)*st;g.lineWidth=2.8/z;for(let f=back?1-o:o;f>=0&&f<=1&&st>.004;f+=back?-st:st){const[x,y]=q(f);g.save();g.translate(x,y);g.rotate(an);g.scale(1/z,1/z);g.lineWidth=2.8;g.beginPath();g.moveTo(-5,-5.5);g.lineTo(2,0);g.lineTo(-5,5.5);g.stroke();g.restore()}g.restore();
   const[x,y]=q(m.f),dx=(b.x-a.x)*(back?-1:1),dir=dx>=0?1:-1,fc=FLAGC[m.col],fig=[];for(const tp of['fur','haj','mush','ram','tal']){const n=m.army[tp]||0;for(let i=0;i<Math.min(tp==='fur'||tp==='haj'?2:3,Math.ceil(n/12));i++)if(n)fig.push(tp)}if(!m.own){fig.length=0;fig.push('fur','mush','mush','mush','ram','ram')}if(few)fig.splice(2) // عدد جيش العدو ما ينكشف
@@ -142,7 +143,7 @@ function frame(ms){requestAnimationFrame(frame);if(!G.me||document.hidden)return
  cam.x=Math.max(-6*U,Math.min(106*U,cam.x));cam.y=Math.max(-6*U,Math.min(106*U,cam.y));const a=performance.now();render(t,dt);cost1=cost1*.9+(performance.now()-a)*.1;gap=cost1>24?.12:cost1>13?.066:.03}
 function render(t,dt){const cv=$('cv'),S=cv.S,z=cam.z;g=cv.getContext('2d');g.setTransform(S*z,0,0,S*z,S*(VWp/2-cam.x*z),S*(VHp/2-cam.y*z));
  drawGround();drawScatter(t);const[mx,my]=scr(MK.x,MK.y),mr=420*z;if(mx>-mr&&mx<VWp+mr&&my>-mr&&my<VHp+mr){if(z>.1)drawMarket(t,true);else{put(sprite('mkt',120,92,60,74,()=>{shadow(0,2,50,8);roof(0,0,88,56,5,'#8f2a22',[['#efe6d2',4,.16],['#211a17',4,.3]]);for(let i=0;i<5;i++)Ln('#7a5530',2.4,[-46+i*23,-24],[-46+i*23,2])}),MK.x,MK.y,46/(z*104));ICO.push({k:'mk',b:[mx-24,my-32,48,36]});label('🛒 السوق',MK.x,MK.y+8/z,12,'#9c4a22','#fff',2,'mk',62)}}
- drawCamps(t,dt);drawTrips(t);drawMarches(t);drawTrader(t);flushLabels();placeChips()}
+ drawCamps(t,dt);TRIPS=[];drawBattles(t);drawTrips(t);drawMarches(t);drawTrader(t);flushLabels();placeChips()}
 function placeChips(){const box=$('chips'),z=cam.z,h=home(G.uid),on=!!(z>=.6&&h);if(box.hidden===on)box.hidden=!on;if(!on)return;const k=Math.max(.82,Math.min(1.25,z/.95));CHIPS.forEach((c,i)=>{const el=box.children[i];if(!el)return;const[x,y]=scr(h.x-OX+c[1],h.y-OY+c[2]),off=x<-90||x>VWp+90||y<-40||y>VHp+40;el.style.visibility=off?'hidden':'';if(!off)el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-50%) scale('+k.toFixed(3)+')'})}
 /* ---- الأصابع ---- */
 const ptr=new Map();let tap=null,lastTap=0,hist=[];
@@ -161,7 +162,7 @@ const zoomAt=(sx,sy,z)=>{z=clampZ(z);const[x,y]=wld(sx,sy);cam.z=z;cam.x=x-(sx-V
 /* الضغط على أي شي في الخريطة */
 function tapAt(sx,sy){const me=G.me;if(!me)return;const[x,y]=wld(sx,sy),z=cam.z,now=performance.now(),dbl=now-lastTap<320;lastTap=now;
  const sel=(o,fx,fy,fz)=>{closeSheet();Object.assign(ui,{ren:0,gconf:''});sheet='obj';if(o.b)selB=o.b;if(o.t)selT=o.t;if(o.c)selC=o.c;if(o.p){selP=o.p;if(!o.p.trip){const p=G.byUid[o.p.uid];ui.tgt=p?p.name:''}}refresh();showSheet();if(fx!==undefined)flyTo(fx,fy,fz||cam.z,420)};
- const tr=TRIPS.filter(q=>Math.hypot(q.x-x,q.y-y)<Math.max(q.r,22/z)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(tr){sel({p:tr.tr?{trip:1,tr:1}:tr.m?{trip:1,m:tr.m.id}:{uid:tr.p.uid,trip:1}},tr.x,tr.y);return}
+ const tr=TRIPS.filter(q=>Math.hypot(q.x-x,q.y-y)<Math.max(q.r,22/z)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(tr){sel({p:tr.ft?{trip:1,ft:tr.ft}:tr.tr?{trip:1,tr:1}:tr.m?{trip:1,m:tr.m.id}:{uid:tr.p.uid,trip:1}},tr.x,tr.y);return}
  const pl=places();let hit=null;for(const p of G.players){const h=pl[p.uid],far=z<.14,d=far?Math.hypot(h.x-x,h.y-20/z-y)*z:0;if(far?d<34:x>h.x-OX-20&&x<h.x-OX+AX+400&&y>h.y-OY-50&&y<h.y-OY+campH(p)+10){if(!hit||far&&d<hit.d)hit={p,h,d}}}
  if(hit){const{p,h}=hit;if(p.uid!==G.uid){sel({p:{uid:p.uid}},h.x-OX+(z<.3?400:200),h.y-OY+(z<.3?260:180),z<.3?.44:z);return}
   if(z<.36){closeSheet();flyCamp(x>h.x-OX+AX&&z>.14?'army':'camp');refresh();return}

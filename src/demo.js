@@ -14,6 +14,8 @@
  /* التاجر يمر بعد دقيقة، وفيه عروض جاهزة من اللاعبين */
  const cdx=Math.floor((G.now+trOff())/24);TRAT[cdx]=G.now+1;TRAT[cdx+1]=G.now+9;
  for(const i of[0,2,3]){const p=await DB.get('players/B'+i),c=p.camels.splice(i===2?p.camels.findIndex(k=>k.sp):i+3,1)[0];p.ver++;await DB.set('players/B'+i,p);await DB.set('offers/d'+i,{id:'d'+i,season:1,uid:p.uid,name:p.name,camel:c,price:Math.round(price(c)*(1.1+i*.1)),state:'open'})}
+ /* معركة بين لاعبين وهميين أول ما تفتح */
+ setTimeout(async()=>{const p=await DB.get('players/B1'),q=G.byUid.B4;p.fights=[{ts:Date.now(),w:1,au:'B4',du:'B1',an:q.name,dn:p.name,ac:q.color,dc:p.color,army:{mush:40,ram:15,fur:6},df:{mush:26,ram:12,haj:5},na:61,nd:43,tw:2,la:14,ld:13,c:3,g:50}];p.ver++;await DB.set('players/B1',p)},12000);
  /* شيوخ يتزاورون: مرة غنم ومرة ناقة */
  let k=0;const go=async()=>{const f=k%bots.length,to=k%3===0?G.uid:'B'+((f+1+k%4)%bots.length);k++;const A=G.byUid['B'+f],T1=G.byUid[to];if(!A||!T1||to==='B'+f||tripInfo(A))return;const pu=to===G.uid?(k%2?'truce':'gift'):['gift','sabeel','truce'][k%3],t=dist(A,T1),p=await DB.get('players/B'+f),cm=p.camels.find(c=>c.sp)||p.camels[1],id='v'+nid();
   p.trip={id,to,s:1,dep:G.now,at:G.now+t,dur:t,back:to===G.uid?0:G.now+t,cargo:pu==='gift'?'sheep':pu==='sabeel'?'camel':'',cam:pu==='sabeel'?cm.id:0,pu};p.away=G.now+2*t;p.ver=(p.ver||0)+1;await DB.set('players/B'+f,p);

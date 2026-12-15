@@ -325,18 +325,19 @@ async function doSend(tg){if(!tg)return;if(G.now>=SEASON)return;const me=G.me;le
  const alp=me.alId?['alliances/'+me.alId]:[];
  await wtxn([me.uid,tg.uid],alp,(docs,ex,tx)=>{const p=docs[me.uid],t=docs[tg.uid];if(!t){msg='اللاعب مو موجود';return false}msg=mkAttack(tx,p,t,selPct,alp.length?ex[alp[0]]:null);if(msg)return false});
  if(msg){log(G.me,msg);await save();refresh()}else flyRoute(me.uid,tg.uid)}
-function battleDocs(a,d,army,allies){const A=attPower(army)*(1+rankBonus(a))*a.eff+a.aidBonus;a.aidBonus=0;const Dv=defense(d,allies);
+function battleDocs(a,d,army,allies){const A=attPower(army)*(1+rankBonus(a))*a.eff+a.aidBonus;a.aidBonus=0;const Dv=defense(d,allies),D0={...d.sol},fg={ts:Date.now(),w:0,au:a.uid,du:d.uid,an:a.name,dn:d.name,ac:a.color,dc:d.color,army:{...army},df:D0,na:sum(army),nd:sum(D0),tw:d.b.tower,la:0,ld:0,c:0,g:0};
  if(A>Dv){const lost=Math.min(.9,Dv/A*.3),back={};for(const k in army)back[k]=Math.ceil(army[k]*(1-lost));
   const nC=Math.floor(d.camels.length*(d.released?.2:.1)),strong=A>Dv*(1.2+.1*d.b.fpen),pool=d.camels.filter(c=>strong||!c.fp);
   if(strong)pool.sort((x,y)=>(y.fp?1:0)-(x.fp?1:0)||Math.random()-.5);else pool.sort(()=>Math.random()-.5);
   const ls=pool.slice(0,nC);d.camels=d.camels.filter(c=>!ls.includes(c));ls.forEach(c=>{c.fp=false;c.hold=!!vip(c);c.ent=false});
   const g=Math.floor(d.gold*.1*(1-.05*(d.b.store-1)));d.gold-=g;for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*.7);
-  a.xp+=Math.ceil(Dv/10)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army)}});
+  a.xp+=Math.ceil(Dv/10)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army),f:fg}});fg.w=1;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);fg.c=ls.length;fg.g=g;
   log(a,'انتصرت على '+d.name+' وراح ينهب '+N(ls.length)+' ناقة و'+N(g)+' ذهب');log(d,'⚠ '+a.name+' هجم عليك وانتصر ونهب '+N(ls.length)+' ناقة و'+N(g)+' ذهب'+(ls.some(c=>c.sp)?' (منها فردية)':''))}
- else{const back={},rp={w:0,nm:d.name,sent:sum(army)};for(const k in army)back[k]=Math.floor(army[k]*.5);a.ret.push({rp,at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:[],gold:0});
-  for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*(1-A/Dv*.2));a.xp=Math.floor(a.xp*.8);d.xp+=5;
+ else{const back={},rp={w:0,nm:d.name,sent:sum(army),f:fg};for(const k in army)back[k]=Math.floor(army[k]*.5);a.ret.push({rp,at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:[],gold:0});
+  for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*(1-A/Dv*.2));a.xp=Math.floor(a.xp*.8);d.xp+=5;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);
   if(Math.random()<.25){const o=a.shn;a.shn=pick(SHN.filter(x=>x!==o));rp.dead=o;log(a,'مات الشيخ '+o+' بالمعركة وتولى الشيخ '+a.shn)}
-  log(a,'فشل هجومك على '+d.name);log(d,'صددت هجوم '+a.name)}}
+  log(a,'فشل هجومك على '+d.name);log(d,'صددت هجوم '+a.name)}
+ d.fights=(d.fights||[]).filter(f=>Date.now()-f.ts<6e5).slice(-2).concat(fg)}
 async function resolveAttack(id){const a0=G.att.find(x=>x.id===id);if(!a0)return;const D0=G.byUid[a0.to.uid],al=D0&&alOf(D0);const extra=al?al.mem.map(m=>m.uid):[];
  await wtxn([a0.from.uid,a0.to.uid,...extra],['attacks/'+id].concat(al?['alliances/'+al.id]:[]),(docs,ex,tx)=>{const a=ex['attacks/'+id];if(!a||a.state!=='go'||!inSeason(a)||gnow()<a.at)return false;a.state='done';tx.set('attacks/'+id,a);
   const A=docs[a.from],D=docs[a.to];if(!A)return;if(!D||D.season!==A.season){A.ret.push({at:G.now,army:a.army,camels:[],gold:0});return}
@@ -444,6 +445,7 @@ function hdr(){const me=G.me,d=Math.floor(G.now/24)+1,hh=Math.floor(hourNow()),r
  if(G.now>=SEASON)al.push('<div class="alert">انتهى الموسم. ننتظر الموسم الجديد.</div>');
  G.att.filter(a=>a.to===me&&a.at-G.now<=me.b.tower).forEach(a=>al.push('<div class="alert bad">هجوم قادم من '+a.from.name+' بعد '+T(Math.max(0,a.at-G.now))+'</div>'));
  if(me.short>0)al.push('<div class="alert bad">عجز علف منذ '+T(me.short)+'. بعد ٢٤ ساعة تبدأ الإبل بالهلاك.</div>');
+ const mf=myFight();if(mf)al.push('<div class="alert bad">⚔️ '+(fSide(mf.f)===1?'جيشك اشتبك مع '+mf.f.dn:mf.f.an+' يهاجم مخيمك الحين')+'! <button data-act="fgt" class="go">شوف المعركة</button></div>');
  const td=trader();if(td)al.push('<div class="alert tr" data-act="trd">🧺 تاجر متجول على الخريطة، باقي '+T(td.left)+' <button data-act="trd" class="go">الحقه</button></div>');
  if(G.season.announce)al.push('<div class="alert">📢 '+G.season.announce+'</div>');
  al.push('<div class="alert n"><b>🧔🏽 الشيخ '+a.sh.name+':</b> '+a.t+'</div>');
@@ -465,6 +467,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='obuy')offErr=await buyOffer(v);
  else if(a==='tbuy')offErr=await buyTrader(v);
  else if(a==='trd')flyTrader();
+ else if(a==='fgt'){const m=myFight();if(m)flyFight(m.f,m.p.uid)}
  else if(a==='osell'){ui.osel=v;ui.opr='';openTab('k');flyMarket()}
  else if(a==='shed'){ui.gconf=v}else if(a==='shedno'){ui.gconf=''}else if(a==='shedok'){ui.gconf='';await act(p=>doShed(v))}
  else if(a==='ren'){ui.ren=+v;const k=me.camels.find(c=>c.id===+v);ui.rn=k?k.name:''}
@@ -557,14 +560,14 @@ function endTour(){stopSpot();$('sheikh').hidden=true;shMode='';setV('camp');ref
 function showMenu(){stopSpot();shMode='menu';shSay('وش تبي أساعدك فيه يا '+G.me.name+'؟');$('shnext').hidden=true;$('shskip').hidden=false;$('shskip').textContent='إغلاق';
  $('shopts').innerHTML=HELPT.map(h=>'<button data-h="'+h[0]+'">'+h[1]+'</button>').join('')}
 const showHelp=showMenu;
-$('shopts').onclick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;const k=b.dataset.h;$('shopts').innerHTML='';if(k==='start')runSteps(TOURSTEPS,()=>{endTour()});else if(k==='guide'){$('sheikh').hidden=true;shMode='';openTab('gd');refresh()}else runSteps(HELPS[k],sk=>{if(!sk)showMenu()})};
+$('shopts').onclick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;const k=b.dataset.h;if(k==='fight'){const f=G.me.reps&&G.me.reps[0]&&G.me.reps[0].f;$('shnext').click();if(f){selP={trip:1,ft:f};sheet='obj';showSheet()}return}$('shopts').innerHTML='';if(k==='start')runSteps(TOURSTEPS,()=>{endTour()});else if(k==='guide'){$('sheikh').hidden=true;shMode='';openTab('gd');refresh()}else runSteps(HELPS[k],sk=>{if(!sk)showMenu()})};
 /* الشيخ يعلّم فالح وش صار بالهجوم أول ما يرجع الجيش */
 const camelsN=n=>n===1?'ناقة':n===2?'ناقتين':N(n)+(n<11?' نياق':' ناقة');
 function repText(r){const me=G.me.name,lost=r.sent-r.back,L=[];
  if(r.w){L.push('أبشر يا '+me+'، كسرت القوم! 💪');L.push(r.c||r.g?'رجع جيشك من '+r.nm+' ومعه '+[r.c?camelsN(r.c)+(r.sp?' (منها '+N(r.sp)+' فردية ★)':''):'',r.g?N(r.g)+' ذهب':''].filter(Boolean).join(' و')+'.':'رجع جيشك من '+r.nm+'، وما لقينا عنده شي ننهبه.')}
  else{L.push('كسروك القوم يا '+me+'. 😔');L.push(r.nm+' صد هجومك ورجعنا بدون غنيمة.')}
  L.push(lost>0?'أرسلت '+N(r.sent)+' جندي، رجع '+N(r.back)+' وراح '+N(lost)+'.':'رجعوا كلهم سالمين، '+N(r.back)+' جندي.');if(r.dead)L.push('والشيخ '+r.dead+' مات بالمعركة، وأنا توليت مكانه.');if(!r.w)L.push('اكشف دفاعه بالطلائع قبل ما ترجع له.');return L.join('\n')}
-function checkReps(){const me=G.me;if(!me||shMode||!$('sheikh').hidden||!me.reps||!me.reps.length||!me.tourDone)return;const r=me.reps[0];closeSheet();shMode='rep';shSay(repText(r));$('shopts').innerHTML='';$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(r.w)SFX.star();else fxVib([200])}
+function checkReps(){const me=G.me;if(!me||shMode||!$('sheikh').hidden||!me.reps||!me.reps.length||!me.tourDone)return;const r=me.reps[0];closeSheet();shMode='rep';shSay(repText(r));$('shopts').innerHTML=r.f?'<button data-h="fight">⚔️ أحداث المعركة</button>':'';$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(r.w)SFX.star();else fxVib([200])}
 $('shnext').onclick=()=>{if(shMode==='rep'){$('sheikh').hidden=true;shMode='';act(p=>{if(!p.reps||!p.reps.length)return false;p.reps.shift()}).then(checkReps);return}if(shMode!=='steps')return;stepI++;if(stepI>=stepsList.length)finishSteps(false);else showStep()};
 $('shskip').onclick=()=>{if(shMode==='steps')finishSteps(true);else{stopSpot();$('sheikh').hidden=true;shMode=''}};
 let started=false,subs=[],tickN=0;
@@ -891,7 +894,7 @@ function panel(){if(!G.me)return;const s=$('sheet');if(!sheet){for(const i of['b
  const ac=document.activeElement;if(ac&&(ac.tagName==='SELECT'||ac.tagName==='INPUT'&&ac.type!=='checkbox')&&s.contains(ac))return;if(performance.now()-touching<350)return;
  const F={c:pC,s:pS,m:pM,k:pK,t:pT,r:pR,l:pL,ad:pAd,gd:pGuide};
  if(sheet==='tab'){setH('bcard','');setH('panel',F[tab]())}
- else{setH('panel','');const p=selP&&G.byUid[selP.uid];setH('bcard',selT?tCard(selT):selC?camelCard(selC):selB?(selB==='spen'?tCard('sheep'):bCard(selB)):selP&&selP.tr?traderCard():selP&&selP.m?marchCard(selP.m):p?(selP.trip?tripCard(p):playerCard(p)):'')}}
+ else{setH('panel','');const p=selP&&G.byUid[selP.uid];setH('bcard',selT?tCard(selT):selC?camelCard(selC):selB?(selB==='spen'?tCard('sheep'):bCard(selB)):selP&&selP.ft?battleCard(selP.ft):selP&&selP.tr?traderCard():selP&&selP.m?marchCard(selP.m):p?(selP.trip?tripCard(p):playerCard(p)):'')}}
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#sheet'))touching=performance.now()},true);
 document.addEventListener('change',e=>{if(e.target.tagName==='SELECT'){e.target.blur();panel()}});
 HELPT.push(['guide','شرح اللعبة كامل']);
@@ -900,7 +903,7 @@ function tripInfo(p){const r=p.trip;if(!r||r.s!==p.season||!G.byUid[r.to])return
  if(G.now<r.at)return{ph:'go',f:Math.max(0,(G.now-r.dep)/(r.at-r.dep)),cargo:r.cargo};if(!bk)return{ph:'wait',f:1,cargo:r.cargo};const f=(G.now-Math.max(bk,r.at))/r.dur;return f>=1?null:{ph:'back',f:1-f,cargo:r.cargo==='camel'?'camel':'',bs:r.bs||0,bc:r.bc||null,mad:!!r.mad,left:(1-f)*r.dur}}
 const front=u=>{const h=home(u);return h&&{x:h.x-OX+206,y:h.y-OY+196}};
 let TRIPS=[];
-function drawTrips(t){TRIPS=[];const z=cam.z,k=Math.max(1.35,(z<.1?15:21)/(z*26));for(const p of G.players){const i=tripInfo(p);if(!i)continue;const a=front(p.uid),b=front(p.trip.to);if(!a||!b)continue;
+function drawTrips(t){const z=cam.z,k=Math.max(1.35,(z<.1?15:21)/(z*26));for(const p of G.players){const i=tripInfo(p);if(!i)continue;const a=front(p.uid),b=front(p.trip.to);if(!a||!b)continue;
   const bend=(hash(p.trip.at*97|0,2)-.5)*.16,mx=(a.x+b.x)/2-(b.y-a.y)*bend,my=(a.y+b.y)/2+(b.x-a.x)*bend,q=f=>{const u=1-f;return[u*u*a.x+2*u*f*mx+f*f*b.x,u*u*a.y+2*u*f*my+f*f*b.y]};
   g.save();g.setLineDash([10/z,9/z]);g.lineWidth=2.6/z;g.lineCap='round';g.strokeStyle=p.uid===G.uid?'rgba(156,42,30,.75)':'rgba(92,52,20,.5)';g.beginPath();g.moveTo(a.x,a.y);g.quadraticCurveTo(mx,my,b.x,b.y);g.stroke();g.restore();
   const f=i.ph==='wait'?1:i.f,W=i.ph==='wait'?1:0,xy=q(f),x=xy[0]+W*(hash(p.trip.dep*31|0,6)<.5?-1:1)*(46+hash(p.trip.dep*53|0,7)*60),y=xy[1]+W*(6+hash(p.trip.dep*71|0,8)*22),[x2]=q(Math.min(1,f+.01)),[x1]=q(Math.max(0,f-.01)),dir=(x2-x1>=0?1:-1)*(i.ph==='back'?-1:1),mv=i.ph!=='wait',fr=mv?Math.floor(t*5)%4:0;
@@ -914,7 +917,8 @@ function drawTrips(t){TRIPS=[];const z=cam.z,k=Math.max(1.35,(z<.1?15:21)/(z*26)
 function marches(){const me=G.me,l=[];for(const a of G.att)if(a.kind==='go'&&a.dep!==undefined){const own=a.from===me;l.push({id:a.id,own,a:a.from.uid,b:a.to.uid,who:own?a.to.name:a.from.name,ph:'go',f:Math.max(0,Math.min(1,(G.now-a.dep)/(a.at-a.dep))),left:Math.max(0,a.at-G.now),army:a.army,camels:[],gold:0,col:a.from.color})}
  (me.ret||[]).forEach(r=>{const q=r.fr&&G.byUid[r.fr];if(q)l.push({id:'r'+r.dep.toFixed(4)+r.fr,own:true,a:me.uid,b:r.fr,who:q.name,ph:'back',f:1-Math.max(0,Math.min(1,(G.now-r.dep)/(r.at-r.dep))),left:Math.max(0,r.at-G.now),army:r.army,camels:r.camels,gold:r.gold,col:me.color})});return l}
 const gateA=u=>{const h=home(u);return h&&{x:h.x-OX+AX+200,y:h.y-OY+352}};
-function drawMarches(t){const z=cam.z,k=Math.max(1.25,(z<.1?14:20)/(z*26)),few=z<.1;for(const m of marches()){const a=gateA(m.a),b=front(m.b);if(!a||!b)continue;const q=f=>[a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f],back=m.ph==='back',col=m.own?(back?'rgba(47,111,60,.85)':'rgba(184,38,30,.9)'):'rgba(120,10,10,.95)';
+function drawMarches(t){const z=cam.z,k=Math.max(1.25,(z<.1?14:20)/(z*26)),few=z<.1;for(const m of marches()){const a=gateA(m.a),b=field(m.b,m.a);if(m.ph==='back'&&fights().some(q=>q.p.uid===m.b&&q.f.au===m.a&&q.a<FIGHT_S-3))continue; // يرجع بعد ما يهدا الغبار
+  if(!a||!b)continue;const q=f=>[a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f],back=m.ph==='back',col=m.own?(back?'rgba(47,111,60,.85)':'rgba(184,38,30,.9)'):'rgba(120,10,10,.95)';
   g.save();g.lineWidth=3.4/z;g.lineCap='round';g.strokeStyle=col;g.globalAlpha=.45;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.globalAlpha=1;
   const len=Math.hypot(b.x-a.x,b.y-a.y),an=Math.atan2(b.y-a.y,b.x-a.x)+(back?Math.PI:0),st=46/z/len,o=(t*.35%1)*st;g.lineWidth=2.8/z;for(let f=back?1-o:o;f>=0&&f<=1&&st>.004;f+=back?-st:st){const[x,y]=q(f);g.save();g.translate(x,y);g.rotate(an);g.scale(1/z,1/z);g.lineWidth=2.8;g.beginPath();g.moveTo(-5,-5.5);g.lineTo(2,0);g.lineTo(-5,5.5);g.stroke();g.restore()}g.restore();
   const[x,y]=q(m.f),dx=(b.x-a.x)*(back?-1:1),dir=dx>=0?1:-1,fc=FLAGC[m.col],fig=[];for(const tp of['fur','haj','mush','ram','tal']){const n=m.army[tp]||0;for(let i=0;i<Math.min(tp==='fur'||tp==='haj'?2:3,Math.ceil(n/12));i++)if(n)fig.push(tp)}if(!m.own){fig.length=0;fig.push('fur','mush','mush','mush','ram','ram')}if(few)fig.splice(2) // عدد جيش العدو ما ينكشف
@@ -987,7 +991,7 @@ function frame(ms){requestAnimationFrame(frame);if(!G.me||document.hidden)return
  cam.x=Math.max(-6*U,Math.min(106*U,cam.x));cam.y=Math.max(-6*U,Math.min(106*U,cam.y));const a=performance.now();render(t,dt);cost1=cost1*.9+(performance.now()-a)*.1;gap=cost1>24?.12:cost1>13?.066:.03}
 function render(t,dt){const cv=$('cv'),S=cv.S,z=cam.z;g=cv.getContext('2d');g.setTransform(S*z,0,0,S*z,S*(VWp/2-cam.x*z),S*(VHp/2-cam.y*z));
  drawGround();drawScatter(t);const[mx,my]=scr(MK.x,MK.y),mr=420*z;if(mx>-mr&&mx<VWp+mr&&my>-mr&&my<VHp+mr){if(z>.1)drawMarket(t,true);else{put(sprite('mkt',120,92,60,74,()=>{shadow(0,2,50,8);roof(0,0,88,56,5,'#8f2a22',[['#efe6d2',4,.16],['#211a17',4,.3]]);for(let i=0;i<5;i++)Ln('#7a5530',2.4,[-46+i*23,-24],[-46+i*23,2])}),MK.x,MK.y,46/(z*104));ICO.push({k:'mk',b:[mx-24,my-32,48,36]});label('🛒 السوق',MK.x,MK.y+8/z,12,'#9c4a22','#fff',2,'mk',62)}}
- drawCamps(t,dt);drawTrips(t);drawMarches(t);drawTrader(t);flushLabels();placeChips()}
+ drawCamps(t,dt);TRIPS=[];drawBattles(t);drawTrips(t);drawMarches(t);drawTrader(t);flushLabels();placeChips()}
 function placeChips(){const box=$('chips'),z=cam.z,h=home(G.uid),on=!!(z>=.6&&h);if(box.hidden===on)box.hidden=!on;if(!on)return;const k=Math.max(.82,Math.min(1.25,z/.95));CHIPS.forEach((c,i)=>{const el=box.children[i];if(!el)return;const[x,y]=scr(h.x-OX+c[1],h.y-OY+c[2]),off=x<-90||x>VWp+90||y<-40||y>VHp+40;el.style.visibility=off?'hidden':'';if(!off)el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-50%) scale('+k.toFixed(3)+')'})}
 /* ---- الأصابع ---- */
 const ptr=new Map();let tap=null,lastTap=0,hist=[];
@@ -1006,7 +1010,7 @@ const zoomAt=(sx,sy,z)=>{z=clampZ(z);const[x,y]=wld(sx,sy);cam.z=z;cam.x=x-(sx-V
 /* الضغط على أي شي في الخريطة */
 function tapAt(sx,sy){const me=G.me;if(!me)return;const[x,y]=wld(sx,sy),z=cam.z,now=performance.now(),dbl=now-lastTap<320;lastTap=now;
  const sel=(o,fx,fy,fz)=>{closeSheet();Object.assign(ui,{ren:0,gconf:''});sheet='obj';if(o.b)selB=o.b;if(o.t)selT=o.t;if(o.c)selC=o.c;if(o.p){selP=o.p;if(!o.p.trip){const p=G.byUid[o.p.uid];ui.tgt=p?p.name:''}}refresh();showSheet();if(fx!==undefined)flyTo(fx,fy,fz||cam.z,420)};
- const tr=TRIPS.filter(q=>Math.hypot(q.x-x,q.y-y)<Math.max(q.r,22/z)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(tr){sel({p:tr.tr?{trip:1,tr:1}:tr.m?{trip:1,m:tr.m.id}:{uid:tr.p.uid,trip:1}},tr.x,tr.y);return}
+ const tr=TRIPS.filter(q=>Math.hypot(q.x-x,q.y-y)<Math.max(q.r,22/z)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(tr){sel({p:tr.ft?{trip:1,ft:tr.ft}:tr.tr?{trip:1,tr:1}:tr.m?{trip:1,m:tr.m.id}:{uid:tr.p.uid,trip:1}},tr.x,tr.y);return}
  const pl=places();let hit=null;for(const p of G.players){const h=pl[p.uid],far=z<.14,d=far?Math.hypot(h.x-x,h.y-20/z-y)*z:0;if(far?d<34:x>h.x-OX-20&&x<h.x-OX+AX+400&&y>h.y-OY-50&&y<h.y-OY+campH(p)+10){if(!hit||far&&d<hit.d)hit={p,h,d}}}
  if(hit){const{p,h}=hit;if(p.uid!==G.uid){sel({p:{uid:p.uid}},h.x-OX+(z<.3?400:200),h.y-OY+(z<.3?260:180),z<.3?.44:z);return}
   if(z<.36){closeSheet();flyCamp(x>h.x-OX+AX&&z>.14?'army':'camp');refresh();return}
@@ -1054,5 +1058,43 @@ function drawTrader(t){const d=trader();if(!d)return;const p=trPos(d),z=cam.z,k=
 function traderCard(){const d=trader();if(!d)return'<div class="card"><div>راح التاجر. يمر مرة ثانية بكرة بوقت مفاجئ.</div></div>';return'<div class="card"><h3><span>🧺 التاجر المتجول</span><span class="mut">باقي '+T(d.left)+'</span></h3><div class="mut">بضاعته قليلة واللي يسبق ياخذ. لك قطعة وحدة من كل نوع.</div>'+trGoods(d).map(i=>{const w=trWhy(d,i),left=Math.max(0,i.n-trSold(i.k).length);return'<div class="row" style="border-top:1px solid var(--line);padding-top:6px"><div style="flex:1;min-width:0">'+i.t+'<div class="mut">'+(left?'باقي '+N(left):'خلصت')+(w&&w!=='خلصت'?'، '+w:'')+'</div></div><button data-act="tbuy" data-v="'+i.k+'" '+(w?'disabled':'class="pri"')+'>'+N(i.g)+' 💰</button></div>'}).join('')+(offErr?'<div class="err">'+offErr+'</div>':'')+'</div>'}
 function flyTrader(){const d=trader();if(!d)return;const p=trPos(d);closeSheet();selP={trip:1,tr:1};sheet='obj';showSheet();flyTo(p.x,p.y,.7)}
 GUIDE.push(['السوق','مكان وسط الخريطة. تشتري منه الخرفان والذلول والإبل، وتعرض ناقتك للاعبين بالسعر اللي تبيه. وكل يوم يمر تاجر متجول بوقت مفاجئ ومعه بضاعة قليلة، الحقه قبل غيرك.']);
+
+/* ===== المعركة على الخريطة: غيمة غبار وأحداث، ثم اللي طاحوا يبقون كم دقيقة ويختفون ===== */
+const FIGHT_S=25,FALL_S=300; // ثواني الاشتباك، ثم ٥ دقائق
+const manN=n=>n===1?'جندي':n===2?'جنديين':N(n)+(n<11?' جنود':' جندي');
+const fightAge=f=>(Date.now()-f.ts)/1000;
+function fights(){const l=[];for(const p of G.players)for(const f of p.fights||[]){const a=fightAge(f);if(a>=-5&&a<FIGHT_S+FALL_S)l.push({f,p,a:Math.max(0,a)})}return l}
+/* ساحة المعركة برا المخيم من جهة المهاجم */
+function field(v,u,ts){const h=home(v),q=home(u)||{x:h.x-1,y:h.y};if(!h)return null;const a=Math.atan2(q.y-h.y,q.x-h.x)+(ts?(hash(ts%99991,3)-.5)*.35:0);return{x:h.x+Math.cos(a)*600,y:h.y+60+Math.sin(a)*520}}
+const fSide=f=>f.au===G.uid?1:f.du===G.uid?2:0;
+function battleEvents(f){const s=fSide(f),A=s===1?'جيشك':'جيش '+f.an,D=s===2?'مخيمك':'مخيم '+f.dn,h=k=>f.army[k]||0,e=[];
+ e.push('وصل '+A+' '+D+(s?' ('+manN(f.na)+')':'')+'، وثار الغبار.');
+ if(h('ram'))e.push('رماة '+f.an+' رموا من بعيد قبل الاشتباك.');
+ if(h('fur')||h('haj'))e.push((h('fur')?'الفرسان':'الهجّانة')+' هجموا أول، ولحقهم المشاة.');else e.push('المشاة اشتبكوا وجه لوجه.');
+ e.push(f.nd?(f.tw>1?'البرج والمدافعين ردّوا عليهم':'المدافعين ردّوا عليهم')+(s?' ('+manN(f.nd)+')':'')+'.':'ما لقوا بالمخيم جنود يدافعون.');
+ if(f.w){e.push((s===1?'كسرت القوم':s===2?'كسروك القوم':f.an+' كسر القوم')+' وانفتح المخيم.');e.push(f.c||f.g?'الغنيمة: '+[f.c?camelsN(f.c):'',f.g?N(f.g)+' ذهب':''].filter(Boolean).join(' و')+'.':'ما طلعوا بغنيمة.')}
+ else e.push(s===1?'كسروك القوم وانسحب جيشك.':s===2?'كسرت القوم وانسحبوا.':f.dn+' كسر القوم وانسحبوا.');
+ e.push('طاح من '+(s===1?'جيشك':f.an)+' '+N(f.la)+'، ومن '+(s===2?'جيشك':f.dn)+' '+N(f.ld)+'.');return e}
+const deadSp=(tp,fc,v)=>sprite('dd'+tp+fc+v,44,26,22,16,()=>{E('rgba(84,44,14,.24)',0,3,15,4);g.save();g.translate(v?8:-8,2);g.rotate(v?-Math.PI/2+.12:Math.PI/2-.12);g.scale(.95,.95);g.beginPath();g.rect(-12,-30,24,29);g.clip();man({...SO[tp],belt:fc,it:0});g.restore();Ln('#5b3a1e',1.2,[-15,7],[8,9]);if(tp==='mush'||tp==='fur'||tp==='haj')P('#dfe3e6',[[8,7.8],[13,9.3],[8,10.4]])});
+function drawBattles(t){const z=cam.z;for(const{f,p,a}of fights()){const c=field(p.uid,f.au,f.ts);if(!c)continue;const k=Math.max(1,(z<.1?20:30)/(z*100)),sd=f.ts%9973,dust=a<FIGHT_S,ev=fSide(f);
+  // اللي طاحوا: يبانون شوي شوي مع الاشتباك، ويختفون بآخر نص دقيقة
+  const fade=Math.max(0,Math.min(1,(FIGHT_S+FALL_S-a)/30)),sh=Math.min(1,a/FIGHT_S),la=Math.min(16,Math.ceil(f.la/(f.la>60?f.la/16:f.la>16?f.la/16:1))),ld=Math.min(16,Math.ceil(f.ld/(f.ld>16?f.ld/16:1))),ks=Object.keys(f.army).filter(x=>f.army[x]),kd=Object.keys(f.df||{}).filter(x=>f.df[x]);
+  if(z>.05){const b=[];for(let i=0;i<la+ld;i++){const mine=i<la,arr=mine?ks:kd;if(!arr.length||(i%16)/16>sh)continue;const an=hash(sd+i,1)*TAU,rr=Math.sqrt(hash(sd+i,2));b.push({x:c.x+Math.cos(an)*rr*125*k,y:c.y+Math.sin(an)*rr*62*k,tp:arr[i%arr.length],fc:FLAGC[mine?f.ac:f.dc],v:hash(sd+i,3)<.5?1:0})}
+   g.globalAlpha=fade;b.sort((q,w)=>q.y-w.y).forEach(q=>put(deadSp(q.tp,q.fc,q.v),q.x,q.y,1.1*k));g.globalAlpha=1}
+  if(dust){const inn=Math.min(1,a/2),out=Math.min(1,(FIGHT_S-a)/4),al=inn*out;
+   // مقاتلين يدخلون ويطلعون من الغبار
+   for(let i=0;i<10;i++){const mine=i%2,arr=mine?ks:kd.length?kd:ks,tp=arr[i%arr.length],an=i/10*TAU+Math.sin(t*1.7+i)*.4,r=(118+Math.sin(t*3.1+i*1.9)*34)*k,x=c.x+Math.cos(an)*r,y=c.y+Math.sin(an)*r*.52+10*k;g.globalAlpha=al;put(soldierSp(tp,FLAGC[mine?f.ac:f.dc],Math.floor(t*8+i)%2),x,y+Math.abs(Math.sin(t*9+i))*-3*k,1.05*k,Math.cos(an)>0);g.globalAlpha=1}
+   for(let i=0;i<62;i++){const L=2.2+hash(i,4)*1.6,u=((t+hash(i,5)*9)/L)%1,an=hash(i,6)*TAU+t*.25,r=hash(i,7)*118*k*(1+u*.35),x=c.x+Math.cos(an)*r,y=c.y+Math.sin(an)*r*.45-u*46*k-6*k,R0=(22+hash(i,8)*25)*k*(.6+u*.8);E(i%3===0?'rgba(246,222,178,'+(.8*(1-u*u)*al).toFixed(3)+')':i%3===1?'rgba(205,160,104,'+(.78*(1-u*u)*al).toFixed(3)+')':'rgba(168,122,72,'+(.6*(1-u*u)*al).toFixed(3)+')',x,y,R0,R0*.78)}
+   for(let i=0;i<5;i++){const n=Math.floor(t*3.3+i*.37),q=(t*3.3+i*.37)%1;if(q>.45)continue;const x=c.x+(hash(n*7+i,1)-.5)*150*k,y=c.y+(hash(n*7+i,2)-.6)*70*k,s=(7+6*q)*k;g.lineWidth=2*k;for(let j=0;j<4;j++){const an=j*Math.PI/4+.3;P('rgba(255,250,215,'+(al*(1-q*2)).toFixed(2)+')',[[x-Math.cos(an)*s,y-Math.sin(an)*s],[x+Math.cos(an)*s,y+Math.sin(an)*s]],false)}}
+   g.globalAlpha=al;flag(c.x-62*k+Math.sin(t*2)*8*k,c.y+4*k,t,FLAGC[f.ac],58*k);flag(c.x+54*k+Math.sin(t*2.3+2)*8*k,c.y+6*k,t+1,FLAGC[f.dc],58*k);g.globalAlpha=1;
+   const L=battleEvents(f);label('⚔️ '+L[Math.min(L.length-1,Math.floor(a/(FIGHT_S/L.length)))],c.x,c.y+74*k,12,'#7a1a12','#fff',ev?.5:1.8,'f'+f.ts,150*k*z)}
+  else if(z>.16)label('ساحة معركة '+f.an+' و'+f.dn,c.x,c.y+72*k,11,'rgba(70,45,25,.85)','#fff',6,'f'+f.ts,150*k*z);
+  TRIPS.push({ft:f,x:c.x,y:c.y-10*k,r:(dust?115:90)*k})}}
+function battleCard(f){const s=fSide(f),L=battleEvents(f);return'<div class="card"><h3><span>⚔️ معركة '+f.an+' و'+f.dn+'</span><span class="mut">'+(s?(f.w?s===1:s===2)?'كسرت القوم 💪':'كسروك القوم':'')+'</span></h3><div style="display:flex;flex-direction:column;gap:7px">'+L.map((e,i)=>'<div style="display:flex;gap:8px"><b style="color:var(--acc)">'+N(i+1)+'</b><span>'+e+'</span></div>').join('')+'</div></div>'}
+/* معركة تخصني: تنبيه وصوت أول ما تبدأ */
+const HEARD={};
+function myFight(){const m=fights().find(q=>fSide(q.f)&&q.a<FIGHT_S);if(m&&!HEARD[m.f.ts]){HEARD[m.f.ts]=1;for(let i=0;i<7;i++){fxTone(1800+hash(i,1)*1400,.07,'triangle',.07,i*.17);fxTone(90+hash(i,2)*50,.16,'sawtooth',.07,i*.17)}fxVib([80,60,80,60,160])}return m}
+function flyFight(f,p){const c=field(p,f.au,f.ts);if(!c)return;closeSheet();flyTo(c.x,c.y,.95,800)}
+GUIDE.push(['المعركة','أول ما يوصل الجيش تشوف غيمة غبار برا المخيم، وتحتها أحداث المعركة أول بأول. اضغط عليها تقرأ الأحداث كاملة. وبعدها اللي طاحوا يبقون ٥ دقايق ويختفون.']);
 
 </script>
