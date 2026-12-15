@@ -3,8 +3,8 @@
 const FX={b:null,gold:null,sp:null,rb:undefined,seenA:{},seenV:{},ctx:null,sw:null};
 (function(){
  const st=document.createElement('style');
- st.textContent='#fxwarn{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);z-index:45;display:flex;flex-direction:column;gap:4px;padding:6px max(10px,env(safe-area-inset-left,0px));pointer-events:none}'
- +'#fxwarn div{pointer-events:auto;font-weight:700;padding:8px 10px;border:2px solid #fff;color:#fff;box-shadow:3px 3px 0 rgba(0,0,0,.45);line-height:1.6}'
+ st.textContent='#fxwarn{position:fixed;left:0;right:0;top:var(--hud,120px);z-index:9;display:flex;flex-direction:column;gap:4px;padding:0 8px;pointer-events:none}'
+ +'#fxwarn div{max-width:624px;width:100%;margin-inline:auto;font-weight:700;font-size:.82rem;padding:4px 10px;border:1.5px solid #fff;border-radius:9px;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);line-height:1.5}'
  +'#fxwarn .a{background:#a82a2a;animation:fxa 1s steps(2) infinite}#fxwarn .v{background:#8a6a1c}'
  +'@keyframes fxa{50%{background:#d13b3b}}'
  +'#fxflash{position:fixed;inset:0;z-index:44;pointer-events:none;opacity:0}#fxflash.go{animation:fxf .7s ease-out}'
@@ -31,7 +31,7 @@ const SFX={
 function fxVib(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function fxFlash(col){const f=document.getElementById('fxflash');f.style.background='radial-gradient(circle,'+col+' 0%,rgba(0,0,0,0) 70%)';f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
 function fxShake(){document.body.classList.remove('fxshake');void document.body.offsetWidth;document.body.classList.add('fxshake');setTimeout(()=>document.body.classList.remove('fxshake'),600)}
-function fxStars(){const sc=document.getElementById('scene');const r=sc?sc.getBoundingClientRect():{left:innerWidth/2-50,top:innerHeight/3,width:100,height:100};const cx=r.left+r.width/2,cy=r.top+r.height/2;
+function fxStars(){const sc=null;const r=sc?sc.getBoundingClientRect():{left:innerWidth/2-50,top:innerHeight/3,width:100,height:100};const cx=r.left+r.width/2,cy=r.top+r.height/2;
  for(let i=0;i<8;i++){const s=document.createElement('span');s.className='fxstar';s.textContent='★';const a=i/8*Math.PI*2;s.style.left=cx+'px';s.style.top=cy+'px';s.style.setProperty('--dx',Math.round(Math.cos(a)*90)+'px');s.style.setProperty('--dy',Math.round(Math.sin(a)*90)+'px');document.body.appendChild(s);setTimeout(()=>s.remove(),1200)}}
 function fxCheck(){const me=G.me;if(!me)return;
  const bs=Object.values(me.b||{}).reduce((a,b)=>a+b,0),sp=me.camels.filter(k=>k.sp).length,rb=me.raidedBy?me.raidedBy.at:0;
@@ -47,7 +47,7 @@ function fxCheck(){const me=G.me;if(!me)return;
  if(fireA){SFX.alarm();fxVib([400,150,400,150,400])}else if(fireV){SFX.chime();fxVib([200,100,200])}
  const w=document.getElementById('fxwarn');let h='';
  if(A.length)h+='<div class="a">⚠ هجوم قادم من '+A[0].from.name+' يوصل بعد '+D1(Math.max(0,A[0].at-G.now))+' ساعة'+(A.length>1?' (و'+N(A.length-1)+' غيره)':'')+'</div>';
- if(V.length){const v=V[0],PU=PURP[v.purpose]||'زيارة';h+='<div class="v">شيخ '+v.from.name+' جايك'+(v.state==='wait'?' وواقف ينتظر ردّك':' بعد '+D1(Math.max(0,v.at-G.now))+' ساعة')+' · الغرض: '+PU+(V.length>1?' (و'+N(V.length-1)+' غيره)':'')+'</div>'}
+ if(V.length){const v=V[0],PU=PURP[v.purpose]||'زيارة';h+='<div class="v">🧔 شيخ '+v.from.name+' جايك'+(v.state==='wait'?' وواقف ينتظر ردّك':' بعد '+D1(Math.max(0,v.at-G.now))+' ساعة')+'، '+PU+(V.length>1?' (و'+N(V.length-1)+' غيره)':'')+'</div>'}
  if(w.innerHTML!==h)w.innerHTML=h;w.hidden=!h;
  const hb=document.querySelector('#speed .pri');if(hb)hb.style.animationDelay=(-(performance.now()%2400))+'ms';
 }

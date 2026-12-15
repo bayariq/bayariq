@@ -1,0 +1,18 @@
+
+/* ===== نسخة التجربة: لاعبين وهميين، وكل شي في ذاكرة الصفحة وما ينحفظ ===== */
+(async function(){
+ const now=Date.now()/3.6e6+3,sp=60,d=((((19.2-now)%24)+24)%24)/(sp-1),A=40; // نبدأ قبل العشاء بشوي، والساعة في اللعبة دقيقة
+ const st=document.createElement('style');st.textContent='#demo{position:fixed;right:8px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:6;background:rgba(42,28,16,.86);color:#f5e3bd;font-size:.72rem;line-height:1.5;padding:4px 9px;border-radius:9px;max-width:62vw;pointer-events:none}';document.head.appendChild(st);
+ const n=document.createElement('div');n.id='demo';n.textContent='نسخة تجربة: اللاعبين وهميين وما ينحفظ شي. الساعة تمر في دقيقة.';document.body.appendChild(n);
+ await DB.set('config/season',{num:1,t0:Date.now()-d*3.6e6,g0:A-d*sp,scale:sp,announce:'',st:1});G.season=await DB.get('config/season');G.now=gnow();
+ const deal=(p,o)=>{Object.assign(p.b,o.b);p.gold=o.gold;p.camels=[];for(let i=0;i<o.n;i++){const f=i%4!==0,k=mkCamel(p,[5,4,3,5,2,0,4,1][i%8],f?'f':'m');k.color=i%3?p.color:COLORS[(i+o.c)%6];k.sp=f&&i%9===2;k.pd=!f&&i%12===0;k.hold=k.sp||k.pd;if(k.sp)k.q=78+i%17;if(k.sp||k.pd)k.rate=40+i%40;k.fp=false;p.camels.push(k)}if(p.b.fpen)p.camels.filter(k=>k.sp).slice(0,3).forEach(k=>k.fp=true);p.sol={...p.sol,...o.sol};p.sheep=o.sheep;p.water=p.rodes=120;p.tourDone=true;p.chosen=true;p.log=[]};
+ const bots=[['سلطان','وضح',38,40,5],['مشعل','صفر',66,36,4],['عايض','مجاهيم',30,66,6],['نايف','شقح',70,64,3],['ركاض','شعل',50,80,2],['دغيم','حمر',18,30,7]];
+ for(let i=0;i<bots.length;i++){const[nm,cl,x,y,L]=bots[i],p=mkPlayer('B'+i,nm,cl);p.x=x;p.y=y;deal(p,{b:{tent:L,mine:L-1,past:L,tower:Math.max(1,L-2),pen:1+i%3,store:2,barr:L-1,fpen:i%2,spen:2},gold:500,n:24+i*6,c:i,sol:{mush:20+i*6,ram:12,haj:5,fur:3,tal:5},sheep:30});p.protEnd=i%3===2?G.now+60:0;await DB.set('players/B'+i,p)}
+ pendingColor='حمر';await DB.signUp(mailOf('فالح'),'123456');await DB.signIn(mailOf('فالح'),'123456').catch(()=>{});
+ for(let i=0;i<50&&!G.me;i++)await new Promise(r=>setTimeout(r,100));
+ await act(p=>{p.x=49;p.y=58;deal(p,{b:{tent:5,mine:3,past:4,tower:3,pen:2,store:2,barr:3,fpen:1,spen:2},gold:3000,n:42,c:1,sol:{mush:34,ram:22,haj:8,fur:7,tal:6},sheep:24});p.tourDone=true});endTour();
+ /* شيوخ يتزاورون: مرة غنم ومرة ناقة */
+ let k=0;const go=async()=>{const f=k%bots.length,to=k%3===0?G.uid:'B'+((f+1+k%4)%bots.length);k++;const A=G.byUid['B'+f],T1=G.byUid[to];if(!A||!T1||to==='B'+f||tripInfo(A))return;const pu=['gift','sabeel','truce'][k%3],t=dist(A,T1),p=await DB.get('players/B'+f),cm=p.camels.find(c=>c.sp)||p.camels[1],id='v'+nid();
+  p.trip={id,to,s:1,dep:G.now,at:G.now+t,dur:t,back:to===G.uid?0:G.now+t,cargo:pu==='gift'?'sheep':pu==='sabeel'?'camel':'',cam:pu==='sabeel'?cm.id:0,pu};p.away=G.now+2*t;p.ver=(p.ver||0)+1;await DB.set('players/B'+f,p);
+  if(to===G.uid)await DB.set('visits/'+id,{id,season:1,from:'B'+f,to,fromName:A.name,toName:T1.name,purpose:pu==='sabeel'?'truce':pu,opt:{paid:1},at:G.now+t,state:'go'})};
+ await go();await go();await go();setInterval(()=>go().catch(()=>{}),16000)})();

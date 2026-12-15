@@ -1,11 +1,20 @@
 # يجمع اللعبة في ملف واحد: python3 build.py
-import os
+# نسخة التجربة (لاعبين وهميين بدون فايربيس): python3 build.py demo مسار_الملف
+import os,re,sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 out=open('src/page.html').read()
-for n in ('net','game','fx','pager','camp'):
+for n in ('net','game','fx','camp','map'):
     tag='/*@%s*/\n'%n
     assert out.count(tag)==1,n
     out=out.replace(tag,open('src/%s.js'%n).read())
 for a,c in [('ناقة فردية مميزة', 'ناقة فردية'), ('فرديات مميزة', 'فرديات'), ('الفرديات المميزة', 'الفرديات'), ('المميزة', 'الفردية'), ('مميزة', 'فردية'), ('مميزاً', 'فردياً'), ('حظ المميز', 'حظ الفردية'), ('للمميز', 'للفردية'), ('المميز', 'الفردية')]:out=out.replace(a,c)
-open('index.html','w').write(out)
+if len(sys.argv)>2 and sys.argv[1]=='demo':
+    out=re.sub(r'<script src="https://www.gstatic.com[^>]*></script>\n','',out)
+    out=re.sub(r"const DB=location.*","const DB=makeMock();",out)
+    i=out.rindex('</script>'); out=out[:i]+open('src/demo.js').read()+out[i:]
+    out=out.replace('<title>البيارق</title>','<title>البيارق تجربة الخريطة</title>\n<meta name="claude:search" content="لعبة البيارق، نسخة تجربة لخريطة المخيم بالتقريب والتبعيد بإصبعين. فيها مخيم وإبل وجنود وسوق ولاعبين وهميين وشيوخ يمشون بين المخيمات. لعبة استراتيجية بدوية تشبه ترافيان.">')
+    out=re.sub(r'<link rel="(apple-touch-icon|icon|manifest)"[^>]*>\n','',out)
+    open(sys.argv[2],'w').write('<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<meta charset="utf-8">\n'+out)
+else:
+    open('index.html','w').write(out)
 print(len(out))
