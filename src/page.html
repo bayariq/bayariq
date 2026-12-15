@@ -20,7 +20,7 @@ body{background:var(--bg);color:var(--fg);font-family:Tajawal,system-ui,sans-ser
 .clock{font-weight:800}
 .mut{color:var(--mut);font-size:.85rem}
 .res{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-.res small{font-size:.68rem;font-weight:700;color:var(--mut)}.res .em{display:block;font-size:1.15rem;line-height:1.25}.res div{background:var(--card);border:2px solid var(--line);padding:3px 1px;text-align:center;font-size:.7rem;white-space:nowrap;color:var(--mut);min-width:0}
+.res small{font-size:.68rem;font-weight:700;color:var(--mut)}.res b{line-height:1.35}.res .em{display:block;font-size:1.15rem;line-height:1.25}.res div{background:var(--card);border:2px solid var(--line);padding:3px 1px;text-align:center;font-size:.7rem;white-space:nowrap;color:var(--mut);min-width:0}
 .res b{display:block;color:var(--fg);font-size:1rem}
 .res .low b{color:var(--bad)}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -135,7 +135,7 @@ function visitOpts(tg){const me=G.me,others=G.players.filter(p=>p!==me);return (
  (ui.purp==='raid'?'<div class="row"><select data-k="t3">'+selopt(others.filter(p=>p!==tg).map(p=>[p.name,p.name]),ui.t3,'الهدف')+'</select></div>':'')}
 /* الضيف: تعطيه خروف أو خروفين أو ناقة تختارها، ويرجع فيها لمخيمه */
 function guestCard(v){const me=G.me,l=me.camels.slice().sort((a,b)=>(vip(a)?1:0)-(vip(b)?1:0)||a.q-b.q),o=(s,tx)=>'<button class="pri" data-act="hd" data-id="'+v.id+'" data-s="'+s+'" '+(me.sheep<s?'disabled':'')+'>'+tx+'</button>';
- return'<div class="card"><h3><span>🧔 ضيفك: شيخ '+v.from.name+'</span><span class="mut">'+PURP[v.purpose]+'</span></h3><div class="mut">وش تعطيه؟ يرجع فيها لمخيمه، والعطا الأكبر يقرّب بينكم. باقي '+T(Math.max(0,v.wait-G.now))+'.</div><div class="row">'+o(0,'☕ قهوة')+o(1,'🐑 خروف')+o(2,'🐑 خروفين')+o(5,'🐑 ٥ خرفان')+'</div><div class="row"><select data-k="hcam" style="flex:1;min-width:0">'+selopt(l.map(k=>[k.id,(k.sp?'★ ':'')+k.name+'، '+stName(k,stage(me,k))+(k.sex==='f'?' أنثى':' ذكر')+'، جمال '+N(k.q)+'٪'+(k.preg?'، حامل':'')]),ui.hcam,'🐪 اختر الناقة')+'</select><button class="pri" data-act="hd" data-id="'+v.id+'" data-s="0" data-c="1" '+(ui.hcam?'':'disabled')+'>عطه إياها</button></div><button data-act="hd" data-id="'+v.id+'" data-s="-1">اعتذر منه</button></div>'}
+ return'<div class="card"><h3><span>🧔🏽 ضيفك: شيخ '+v.from.name+'</span><span class="mut">'+PURP[v.purpose]+'</span></h3><div class="mut">وش تعطيه؟ يرجع فيها لمخيمه، والعطا الأكبر يقرّب بينكم. باقي '+T(Math.max(0,v.wait-G.now))+'.</div><div class="row">'+o(0,'☕ قهوة')+o(1,'🐑 خروف')+o(2,'🐑 خروفين')+o(5,'🐑 ٥ خرفان')+'</div><div class="row"><select data-k="hcam" style="flex:1;min-width:0">'+selopt(l.map(k=>[k.id,(k.sp?'★ ':'')+k.name+'، '+stName(k,stage(me,k))+(k.sex==='f'?' أنثى':' ذكر')+'، جمال '+N(k.q)+'٪'+(k.preg?'، حامل':'')]),ui.hcam,'🐪 اختر الناقة')+'</select><button class="pri" data-act="hd" data-id="'+v.id+'" data-s="0" data-c="1" '+(ui.hcam?'':'disabled')+'>عطه إياها</button></div><button data-act="hd" data-id="'+v.id+'" data-s="-1">اعتذر منه</button></div>'}
 function pS(){const me=G.me,a=advice(me),pend=G.vis.filter(v=>v.to===me&&v.state==='wait'),others=G.players.filter(p=>p!==me),tg=G.players.find(p=>p.name===ui.tgt);
  let h='<div class="card"><h3><span>الشيخ '+a.sh.name+'</span><span class="mut">'+a.sh.type+' · '+a.sh.rank+'</span></h3><div>'+a.t+'</div><div class="mut">خبرتك '+N(me.xp)+' · قوة الرتب +'+N(rankBonus(me)*100)+'٪</div></div>';
  pend.forEach(v=>{h+=guestCard(v)});
