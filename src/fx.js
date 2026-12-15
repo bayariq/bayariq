@@ -3,7 +3,7 @@
 const FX={b:null,gold:null,sp:null,rb:undefined,seenA:{},seenV:{},ctx:null,sw:null};
 (function(){
  const st=document.createElement('style');
- st.textContent='#fxwarn{position:fixed;left:0;right:0;top:var(--hud,120px);z-index:9;display:flex;flex-direction:column;gap:4px;padding:0 8px;pointer-events:none}'
+ st.textContent='#fxwarn{position:fixed;left:0;right:0;top:var(--hud,120px);z-index:9;display:flex;flex-direction:column;gap:4px;padding:0 8px;pointer-events:none}#fxwarn .v{pointer-events:auto;cursor:pointer}'
  +'#fxwarn div{max-width:624px;width:100%;margin-inline:auto;font-weight:700;font-size:.82rem;padding:4px 10px;border:1.5px solid #fff;border-radius:9px;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);line-height:1.5}'
  +'#fxwarn .a{background:#a82a2a;animation:fxa 1s steps(2) infinite}#fxwarn .v{background:#8a6a1c}'
  +'@keyframes fxa{50%{background:#d13b3b}}'
@@ -42,12 +42,12 @@ function fxCheck(){const me=G.me;if(!me)return;
   if(rb!==FX.rb&&rb){fxShake();SFX.alarm();fxVib([300,120,300])}
  }
  FX.b=bs;FX.gold=me.gold;FX.sp=sp;FX.rb=rb;
- const A=(G.att||[]).filter(a=>a.to===me&&a.kind==='go').sort((a,b)=>a.at-b.at),V=(G.vis||[]).filter(v=>v.to===me).sort((a,b)=>a.at-b.at);
+ const A=(G.att||[]).filter(a=>a.to===me&&a.kind==='go').sort((a,b)=>a.at-b.at),V=(G.vis||[]).filter(v=>v.to===me&&!v.pre).sort((a,b)=>a.at-b.at);
  let fireA=false,fireV=false;A.forEach(a=>{if(!FX.seenA[a.id]){FX.seenA[a.id]=1;fireA=true}});V.forEach(v=>{if(!FX.seenV[v.id]){FX.seenV[v.id]=1;fireV=true}});
  if(fireA){SFX.alarm();fxVib([400,150,400,150,400])}else if(fireV){SFX.chime();fxVib([200,100,200])}
  const w=document.getElementById('fxwarn');let h='';
  if(A.length)h+='<div class="a">⚠ هجوم قادم من '+A[0].from.name+' يوصل بعد '+D1(Math.max(0,A[0].at-G.now))+' ساعة'+(A.length>1?' (و'+N(A.length-1)+' غيره)':'')+'</div>';
- if(V.length){const v=V[0],PU=PURP[v.purpose]||'زيارة';h+='<div class="v">🧔🏽 شيخ '+v.from.name+' جايك'+(v.state==='wait'?' وواقف ينتظر ردّك':' بعد '+D1(Math.max(0,v.at-G.now))+' ساعة')+'، '+PU+(V.length>1?' (و'+N(V.length-1)+' غيره)':'')+'</div>'}
+ if(V.length){const v=V[0],PU=PURP[v.purpose]||'زيارة';h+='<div class="v" data-id="'+v.id+'">🧔🏽 شيخ '+v.from.name+' جايك'+(v.state==='wait'?' وواقف ينتظر ردّك':' بعد '+D1(Math.max(0,v.at-G.now))+' ساعة')+'، '+PU+(V.length>1?' (و'+N(V.length-1)+' غيره)':'')+' <u>رد عليه</u></div>'}
  if(w.innerHTML!==h)w.innerHTML=h;w.hidden=!h;
  const hb=document.querySelector('#speed .pri');if(hb)hb.style.animationDelay=(-(performance.now()%2400))+'ms';
 }

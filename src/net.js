@@ -6,16 +6,17 @@ const unhex=h=>new TextDecoder().decode(new Uint8Array(h.match(/../g).map(x=>par
 const mailOf=n=>'u'+hexName(n)+'@bayariq.game';
 const nameOfMail=m=>unhex(m.split('@')[0].slice(1));
 const nid=()=>Math.floor(Date.now()%1e9)*1000+Math.floor(Math.random()*1000);
+const safe=o=>typeof o==='string'?o.replace(/[<>"'`&]/g,''):Array.isArray(o)?o.map(safe):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[safe(k),safe(v)])):o;
 function makeReal(){
  firebase.initializeApp(CFG);const auth=firebase.auth(),fs=firebase.firestore();
  const ref=p=>{const i=p.indexOf('/');return fs.collection(p.slice(0,i)).doc(p.slice(i+1))};
  return{
-  async get(p){const s=await ref(p).get();return s.exists?s.data():null},
+  async get(p){const s=await ref(p).get();return s.exists?safe(s.data()):null},
   async set(p,d){await ref(p).set(clean(d))},
   async del(p){await ref(p).delete()},
-  async txn(fn){return fs.runTransaction(async t=>{const tx={async get(p){const s=await t.get(ref(p));return s.exists?s.data():null},set(p,d){t.set(ref(p),clean(d))}};return fn(tx)})},
-  listen(coll,w,cb){let q=fs.collection(coll);if(w)q=q.where(w[0],w[1],w[2]);return q.onSnapshot(s=>cb(s.docs.map(d=>d.data())))},
-  listenDoc(p,cb){return ref(p).onSnapshot(s=>cb(s.exists?s.data():null))},
+  async txn(fn){return fs.runTransaction(async t=>{const tx={async get(p){const s=await t.get(ref(p));return s.exists?safe(s.data()):null},set(p,d){t.set(ref(p),clean(d))}};return fn(tx)})},
+  listen(coll,w,cb){let q=fs.collection(coll);if(w)q=q.where(w[0],w[1],w[2]);return q.onSnapshot(s=>cb(s.docs.map(d=>safe(d.data()))))},
+  listenDoc(p,cb){return ref(p).onSnapshot(s=>cb(s.exists?safe(s.data()):null))},
   signUp:(e,pw)=>auth.createUserWithEmailAndPassword(e,pw).then(r=>r.user),
   signIn:(e,pw)=>auth.signInWithEmailAndPassword(e,pw).then(r=>r.user),
   signOut:()=>auth.signOut(),

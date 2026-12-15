@@ -17,7 +17,9 @@
  /* معركة بين لاعبين وهميين أول ما تفتح */
  setTimeout(async()=>{const p=await DB.get('players/B1'),q=G.byUid.B4;p.fights=[{ts:Date.now(),w:1,au:'B4',du:'B1',an:q.name,dn:p.name,ac:q.color,dc:p.color,army:{mush:40,ram:15,fur:6},df:{mush:26,ram:12,haj:5},na:61,nd:43,tw:2,la:14,ld:13,c:3,g:50}];p.ver++;await DB.set('players/B1',p)},12000);
  /* شيوخ يتزاورون: مرة غنم ومرة ناقة */
+ /* اللاعب الوهمي يرد على شيخك بعد ١٢ ثانية: مرتين يوافق ومرة يعتذر */
+ let bn=0;const ans={};setInterval(()=>{for(const v of G.vis)if(v.from.uid===G.uid&&!v.pre&&!ans[v.id]){ans[v.id]=1;setTimeout(()=>{if(!G.vis.some(q=>q.id===v.id))return;const n=bn++%3;decideVisit(v.id,n===2?{refuse:true,rep:'العذر والسموحة، هالأيام مشغولين.'}:{sheep:n+1,rep:n?'حياك الله، وسلّم على ربعك.':'أبشر يا فالح، وهذا خروف للشيخ.'}).catch(()=>{})},12000)}},2000);
  let k=0;const go=async()=>{const f=k%bots.length,to=k%3===0?G.uid:'B'+((f+1+k%4)%bots.length);k++;const A=G.byUid['B'+f],T1=G.byUid[to];if(!A||!T1||to==='B'+f||tripInfo(A))return;const pu=to===G.uid?(k%2?'truce':'gift'):['gift','sabeel','truce'][k%3],t=dist(A,T1),p=await DB.get('players/B'+f),cm=p.camels.find(c=>c.sp)||p.camels[1],id='v'+nid();
   p.trip={id,to,s:1,dep:G.now,at:G.now+t,dur:t,back:to===G.uid?0:G.now+t,cargo:pu==='gift'?'sheep':pu==='sabeel'?'camel':'',cam:pu==='sabeel'?cm.id:0,pu};p.away=G.now+2*t;p.ver=(p.ver||0)+1;await DB.set('players/B'+f,p);
-  if(to===G.uid)await DB.set('visits/'+id,{id,season:1,from:'B'+f,to,fromName:A.name,toName:T1.name,purpose:pu,opt:{paid:1},at:G.now+t,state:'go'})};
+  if(to===G.uid)await DB.set('visits/'+id,{id,season:1,from:'B'+f,to,fromName:A.name,toName:T1.name,purpose:pu,opt:{paid:1},note:pu==='gift'?'هذي من حلال المخيم، تستاهل.':['نبي نهدي اللعب بيننا كم يوم، وش رايك؟','جاري وما بيننا إلا الخير.'][k%2],at:G.now+t,state:'go'})};
  await go();await go();await go();setInterval(()=>go().catch(()=>{}),16000)})();
