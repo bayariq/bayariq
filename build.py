@@ -3,7 +3,7 @@
 import os,re,sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 out=open('src/page.html').read()
-for n in ('net','game','fx','camp','map','market','battle','notes','fair'):
+for n in ('net','game','fx','camp','map','market','battle','notes','fog','cap','fair'):
     tag='/*@%s*/\n'%n
     assert out.count(tag)==1,n
     out=out.replace(tag,open('src/%s.js'%n).read())

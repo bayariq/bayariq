@@ -12,11 +12,11 @@ function battleEvents(f){const s=fSide(f),A=s===1?'جيشك':'جيش '+f.an,D=s=
  if(h('ram'))e.push('رماة '+f.an+' رموا من بعيد قبل الاشتباك.');
  if(h('fur')||h('haj'))e.push((h('fur')?'الفرسان':'الهجّانة')+' هجموا أول، ولحقهم المشاة.');else e.push('المشاة اشتبكوا وجه لوجه.');
  e.push(f.nd?(f.tw>1?'البرج والمدافعين ردّوا عليهم':'المدافعين ردّوا عليهم')+(s?' ('+manN(f.nd)+')':'')+'.':'ما لقوا بالمخيم جنود يدافعون.');
- if(f.w){e.push((s===1?'كسرت القوم':s===2?'كسروك القوم':f.an+' كسر القوم')+' وانفتح المخيم.');e.push(f.c||f.g?'الغنيمة: '+[f.c?camelsN(f.c):'',f.g?N(f.g)+' ذهب':''].filter(Boolean).join(' و')+'.':'ما طلعوا بغنيمة.')}
+ if(f.w){e.push((s===1?'كسرت القوم':s===2?'كسروك القوم':f.an+' كسر القوم')+' وانفتح المخيم.');e.push(f.c||f.g?'الغنيمة: '+[f.c?camelsN(f.c):'',f.g?N(f.g)+' ذهب':''].filter(Boolean).join(' و')+'.':'ما طلعوا بغنيمة.');if(f.fr)e.push('وانفك شيخ '+f.fr+' من الأسر.')}
  else e.push(s===1?'كسروك القوم وانسحب جيشك.':s===2?'كسرت القوم وانسحبوا.':f.dn+' كسر القوم وانسحبوا.');
  e.push('طاح من '+(s===1?'جيشك':f.an)+' '+N(f.la)+'، ومن '+(s===2?'جيشك':f.dn)+' '+N(f.ld)+'.');return e}
 const deadSp=(tp,fc,v)=>sprite('dd'+tp+fc+v,44,26,22,16,()=>{E('rgba(84,44,14,.24)',0,3,15,4);g.save();g.translate(v?8:-8,2);g.rotate(v?-Math.PI/2+.12:Math.PI/2-.12);g.scale(.95,.95);g.beginPath();g.rect(-12,-30,24,29);g.clip();man({...SO[tp],belt:fc,it:0});g.restore();Ln('#5b3a1e',1.2,[-15,7],[8,9]);if(tp==='mush'||tp==='fur'||tp==='haj')P('#dfe3e6',[[8,7.8],[13,9.3],[8,10.4]])});
-function drawBattles(t){const z=cam.z;for(const{f,p,a}of fights()){const c=field(p.uid,f.au,f.ts);if(!c)continue;const k=Math.max(1,(z<.1?20:30)/(z*100)),sd=f.ts%9973,dust=a<FIGHT_S,ev=fSide(f);
+function drawBattles(t){const z=cam.z;for(const{f,p,a}of fights()){const c=field(p.uid,f.au,f.ts);if(!c||!fSide(f)&&!inView(c.x,c.y))continue;const k=Math.max(1,(z<.1?20:30)/(z*100)),sd=f.ts%9973,dust=a<FIGHT_S,ev=fSide(f);
   // اللي طاحوا: يبانون شوي شوي مع الاشتباك، ويختفون بآخر نص دقيقة
   const fade=Math.max(0,Math.min(1,(FIGHT_S+FALL_S-a)/30)),sh=Math.min(1,a/FIGHT_S),la=Math.min(16,Math.ceil(f.la/(f.la>60?f.la/16:f.la>16?f.la/16:1))),ld=Math.min(16,Math.ceil(f.ld/(f.ld>16?f.ld/16:1))),ks=Object.keys(f.army).filter(x=>f.army[x]),kd=Object.keys(f.df||{}).filter(x=>f.df[x]);
   if(z>.05){const b=[];for(let i=0;i<la+ld;i++){const mine=i<la,arr=mine?ks:kd;if(!arr.length||(i%16)/16>sh)continue;const an=hash(sd+i,1)*TAU,rr=Math.sqrt(hash(sd+i,2));b.push({x:c.x+Math.cos(an)*rr*125*k,y:c.y+Math.sin(an)*rr*62*k,tp:arr[i%arr.length],fc:FLAGC[mine?f.ac:f.dc],v:hash(sd+i,3)<.5?1:0})}

@@ -42,7 +42,7 @@ const allowed=(p,x)=>{if(prot(x))return false;if(p.truce[x.name]>G.now)return fa
 /* ساعة اليوم بتوقيت السعودية، محسوبة من وقت الموسم */
 const clockH=h=>G.season.t0/3.6e6+3+h-G.season.g0,dinnerNo=h=>Math.floor((clockH(h)-20)/24),hourNow=()=>((clockH(G.now)%24)+24)%24;
 const dinnerOn=()=>hourNow()>=20&&hourNow()<21,dinnerIn=()=>(20-hourNow()+24)%24;
-function deliver(p){const tr=p.trip;if(!tr||!tr.back||tr.done||G.now<tr.back+(tr.bd||tr.dur)-1e-6)return;tr.done=1;if(tr.bs){p.sheep+=tr.bs;log(p,'رجع شيخك ومعه '+(tr.bs===1?'خروف':tr.bs===2?'خروفين':N(tr.bs)+' خرفان'))}if(tr.bc){p.camels.push(tr.bc);log(p,'رجع شيخك ومعه '+tr.bc.name);tr.bc=null}}
+function deliver(p){const tr=p.trip;if(!tr||!tr.back||tr.done||p.cap||G.now<tr.back+(tr.bd||tr.dur)-1e-6)return;tr.done=1;if(tr.bs){p.sheep+=tr.bs;log(p,'رجع شيخك ومعه '+(tr.bs===1?'خروف':tr.bs===2?'خروفين':N(tr.bs)+' خرفان'))}if(tr.bc){p.camels.push(tr.bc);log(p,'رجع شيخك ومعه '+tr.bc.name);tr.bc=null}}
 /* ---- المحاكاة (تشتغل على حالة اللاعب نفسه، وتتقدم بالوقت الفعلي) ---- */
 function tickP(p,dt){if(p.mv&&G.now>=p.mv.at){p.x=p.mv.x;p.y=p.mv.y;p.mv=null;log(p,'وصل مخيمك إلى مكانه الجديد')}const L=p.b.past,c=cap(p),pr=prodDay(L)/24*dt;p.water=Math.min(c,p.water+pr);p.rodes=Math.min(c,p.rodes+pr);
  p.gold+=goldDay(p)/24*dt*(1+.05*tradeN(p));
@@ -63,12 +63,12 @@ function tickP(p,dt){if(p.mv&&G.now>=p.mv.at){p.x=p.mv.x;p.y=p.mv.y;p.mv=null;lo
  while(p.tq.length&&G.now>=p.tq[0].end){const j=p.tq.shift();p.sol[j.t]+=j.n;log(p,'اكتمل تدريب '+N(j.n)+' '+SN[j.t])}
  for(let i=p.ret.length-1;i>=0;i--){const r=p.ret[i];if(G.now>=r.at){p.ret.splice(i,1);for(const k in r.army)p.sol[k]+=r.army[k];r.camels.forEach(k=>{k.fp=false});p.camels.push(...r.camels);p.gold+=r.gold;log(p,'عاد جيشك'+(r.camels.length||r.gold?' بالغنيمة':''));if(r.rp)p.reps=(p.reps||[]).concat({...r.rp,c:r.camels.length,sp:r.camels.filter(k=>k.sp).length,g:r.gold,back:sum(r.army)}).slice(-5)}}
  /* الشيخ وصل بيته: يسلّم اللي عطاه المضيف */
- deliver(p)}
+ capTick(p);deliver(p)}
 function advanceTo(p,tg){fixNames(p);const save=G.now;const st=Math.max(1/60,(tg-p.lastG)/2500);let n=0;while(p.lastG+st<=tg+1e-9&&n<3000){G.now=p.lastG+st;tickP(p,st);p.lastG=G.now;n++}G.now=save}
 /* مخيم أوقاته متقدمة على وقت الموسم (من تبديل موسم قديم): نرجّع كل أوقاته للوقت الحالي */
 function unfreeze(p){const d=p.lastG-G.now;if(!(d>6))return false;const sh=(o,k)=>{if(o&&o[k])o[k]-=d};
  for(const c of(p.camels||[]).concat(p.mk||[]))['born','preg','cd'].forEach(k=>sh(c,k));
- (p.tq||[]).forEach(q=>sh(q,'end'));(p.ret||[]).forEach(q=>{sh(q,'at');sh(q,'dep')});(p.qs||[]).forEach(q=>sh(q,'end'));sh(p.mv,'at');sh(p.raidedBy,'at');['away','shedAt','protEnd'].forEach(k=>sh(p,k));['dep','at','back'].forEach(k=>sh(p.trip,k));
+ (p.tq||[]).forEach(q=>sh(q,'end'));(p.ret||[]).forEach(q=>{sh(q,'at');sh(q,'dep')});(p.qs||[]).forEach(q=>sh(q,'end'));sh(p.mv,'at');sh(p.raidedBy,'at');['away','shedAt','protEnd','capFree'].forEach(k=>sh(p,k));sh(p.cap,'at');sh(p.cap,'end');sh(p.cp,'end');sh(p.shame,'t');['dep','at','back'].forEach(k=>sh(p.trip,k));
  for(const k in p.truce||{})p.truce[k]-=d;for(const k in p.known||{})sh(p.known[k],'t');
  p.protEnd=Math.min(p.protEnd,G.now+72);p.lastG=G.now;return true}
 /* ---- أفعال محلية ---- */
@@ -126,27 +126,27 @@ async function doSend(tg){if(!tg)return;if(G.now>=SEASON)return;const me=G.me;le
  const alp=me.alId?['alliances/'+me.alId]:[];
  await wtxn([me.uid,tg.uid],alp,(docs,ex,tx)=>{const p=docs[me.uid],t=docs[tg.uid];if(!t){msg='اللاعب مو موجود';return false}msg=mkAttack(tx,p,t,selPct,alp.length?ex[alp[0]]:null);if(msg)return false});
  if(msg){log(G.me,msg);await save();refresh()}else flyRoute(me.uid,tg.uid)}
-function battleDocs(a,d,army,allies){const A=attPower(army)*(1+rankBonus(a))*a.eff+a.aidBonus;a.aidBonus=0;const Dv=defense(d,allies),D0={...d.sol},fg={ts:Date.now(),w:0,au:a.uid,du:d.uid,an:a.name,dn:d.name,ac:a.color,dc:d.color,army:{...army},df:D0,na:sum(army),nd:sum(D0),tw:d.b.tower,la:0,ld:0,c:0,g:0};
+function battleDocs(a,d,army,allies,docs){const A=attPower(army)*(1+rankBonus(a))*a.eff+a.aidBonus;a.aidBonus=0;const Dv=defense(d,allies),D0={...d.sol},fg={ts:Date.now(),w:0,au:a.uid,du:d.uid,an:a.name,dn:d.name,ac:a.color,dc:d.color,army:{...army},df:D0,na:sum(army),nd:sum(D0),tw:d.b.tower,la:0,ld:0,c:0,g:0};
  if(A>Dv){const lost=Math.min(.9,Dv/A*.3),back={};for(const k in army)back[k]=Math.ceil(army[k]*(1-lost));
   const rn=raidCount(a,d.uid),fac=rn>=2?0:rn===1?.5:1,nC=Math.floor(d.camels.length*(d.released?.2:.1)*fac),strong=A>Dv*(1.2+.1*d.b.fpen),pool=d.camels.filter(c=>strong||!c.fp);
   if(strong)pool.sort((x,y)=>(y.fp?1:0)-(x.fp?1:0)||Math.random()-.5);else pool.sort(()=>Math.random()-.5);
   const ls=pool.slice(0,nC);d.camels=d.camels.filter(c=>!ls.includes(c));ls.forEach(c=>{c.fp=false;c.hold=!!vip(c);c.ent=false});
   addRaid(a,d.uid);fg.rn=rn;const g=Math.floor(d.gold*.1*(1-.05*(d.b.store-1))*fac);d.gold-=g;for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*.7);
-  a.xp+=Math.ceil(Dv/10)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army),f:fg}});fg.w=1;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);fg.c=ls.length;fg.g=g;
+  a.xp+=Math.ceil(Dv/10)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army),f:fg}});fg.w=1;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);fg.c=ls.length;fg.g=g;fg.fr=breakCap(d,docs,a);
   log(a,'انتصرت على '+d.name+' وراح ينهب '+N(ls.length)+' ناقة و'+N(g)+' ذهب');log(d,'⚠ '+a.name+' هجم عليك وانتصر ونهب '+N(ls.length)+' ناقة و'+N(g)+' ذهب'+(ls.some(c=>c.sp)?' (منها مميزة)':''))}
  else{const back={},rp={w:0,nm:d.name,sent:sum(army),f:fg};for(const k in army)back[k]=Math.floor(army[k]*.5);a.ret.push({rp,at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:[],gold:0});
   for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*(1-A/Dv*.2));a.xp=Math.floor(a.xp*.8);d.xp+=5;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);
-  if(Math.random()<.25){const o=a.shn;a.shn=pick(SHN.filter(x=>x!==o));rp.dead=o;log(a,'مات الشيخ '+o+' بالمعركة وتولى الشيخ '+a.shn)}
+  if(!a.cap&&Math.random()<.25){const o=a.shn;a.shn=pick(SHN.filter(x=>x!==o));rp.dead=o;log(a,'مات الشيخ '+o+' بالمعركة وتولى الشيخ '+a.shn)}
   log(a,'فشل هجومك على '+d.name);log(d,'صددت هجوم '+a.name)}
  d.fights=(d.fights||[]).filter(f=>Date.now()-f.ts<6e5).slice(-2).concat(fg)}
-async function resolveAttack(id){const a0=G.att.find(x=>x.id===id);if(!a0)return;const D0=G.byUid[a0.to.uid],al=D0&&alOf(D0);const extra=al?al.mem.map(m=>m.uid):[];
+async function resolveAttack(id){const a0=G.att.find(x=>x.id===id);if(!a0)return;const D0=G.byUid[a0.to.uid],al=D0&&alOf(D0);const extra=(al?al.mem.map(m=>m.uid):[]).concat(D0&&D0.cp?[D0.cp.u]:[]);
  await wtxn([a0.from.uid,a0.to.uid,...extra],['attacks/'+id].concat(al?['alliances/'+al.id]:[]),(docs,ex,tx)=>{const a=ex['attacks/'+id];if(!a||a.state!=='go'||!inSeason(a)||gnow()<a.at)return false;a.state='done';tx.set('attacks/'+id,a);
   const A=docs[a.from],D=docs[a.to];if(!A)return;if(!D||D.season!==A.season){A.ret.push({at:G.now,army:a.army,camels:[],gold:0});return}
-  const ald=al?ex['alliances/'+al.id]:null,allies=ald&&ald.terms.includes('aid')?ald.mem.filter(m=>m.uid!==D.uid).map(m=>docs[m.uid]).filter(Boolean):[];battleDocs(A,D,a.army,allies)})}
+  const ald=al?ex['alliances/'+al.id]:null,allies=ald&&ald.terms.includes('aid')?ald.mem.filter(m=>m.uid!==D.uid).map(m=>docs[m.uid]).filter(Boolean):[];battleDocs(A,D,a.army,allies,docs)})}
 /* ---- الزيارة والتحالف ---- */
 const cleanNote=s=>String(s||'').replace(/[<>"'`&\\]/g,'').replace(/\s+/g,' ').trim().slice(0,140);
 const WAIT_H=6; // أقصى انتظار للشيخ عند المضيف
-async function startVisit(tgUid,purpose,opt){const note=cleanNote(ui.note);const me=G.me,tg=G.byUid[tgUid];let err='';opt=opt||{};if(!tg)return'اختر اللاعب';if(me.away>G.now)return'شيخك مسافر';if(purpose==='ally'&&alOf(me)&&alOf(me).mem.some(m=>m.uid===tgUid))return'حليفك أصلاً';
+async function startVisit(tgUid,purpose,opt){const note=cleanNote(ui.note);const me=G.me,tg=G.byUid[tgUid];let err='';opt=opt||{};if(!tg)return'اختر اللاعب';if(me.away>G.now)return capOf(me)?'شيخك أسير':'شيخك مسافر';if(purpose==='ally'&&alOf(me)&&alOf(me).mem.some(m=>m.uid===tgUid))return'حليفك أصلاً';
  if(purpose==='gift'&&me.sheep<3)return'ما عندك ٣ غنم';if(purpose==='raid'&&(!opt.target||opt.target===tgUid||opt.target===me.uid))return'اختر هدفاً ثالثاً';
  if(purpose==='sabeel'){const f=me.camels.find(c=>c.id===+opt.fem),m=tg.camels.find(c=>c.id===+opt.stud);if(!m)return'اختر الفحل';if(!f||f.sex!=='f'||f.preg||G.now<f.cd||stage(me,f)<3)return'اختر ناقة جاهزة';opt.fem=f.id;opt.stud=m.id}
  await wtxn([me.uid],[],(docs,ex,tx)=>{const p=docs[me.uid];if(p.away>G.now){err='شيخك مسافر';return false}if(purpose==='sabeel'){const f=p.camels.find(c=>c.id===+opt.fem);if(!f||f.preg||G.now<f.cd){err='الناقة مو جاهزة';return false}f.cd=G.now+2*sDist(p,tg)+7}
@@ -174,7 +174,7 @@ const from0=G.byUid[v0.from.uid],to0=G.byUid[v0.to.uid];const ids=[v0.from.uid,v
   else if(pu==='truce'){from.truce[to.name]=to.truce[from.name]=G.now+24;msg='هدنة ٢٤ ساعة مع '+to.name}
   else if(pu==='peace'){const r=from.raidedBy;if(r&&r.by===to.uid&&G.now-r.at<72){const g=Math.min(to.gold,Math.floor(r.g*.5));to.gold-=g;from.gold+=g;from.truce[to.name]=to.truce[from.name]=G.now+24;from.raidedBy=null;msg='صلح مع '+to.name+' وردّ لك '+N(g)+' ذهب'}else msg='ما فيه ما يُصلَح'}
   else if(pu==='sabeel'){const f=from.camels.find(c=>c.id===+v.opt.fem),m=to.camels.find(c=>c.id===+v.opt.stud);if(f&&!f.preg&&m&&m.sex==='m'&&G.now>=(m.cd||0)){m.cd=G.now+12;f.preg=G.now+48;f.cd=0;f.pr=Math.min(.95,.1+m.rate/100);msg='ضرب فحل '+to.name+' «'+m.name+'» ناقتك '+f.name+' (حظ المميز '+N(f.pr*100)+'٪)'}else msg='الفحل مو جاهز أو تغيّر'}
-  else if(pu==='news'){const t=pick(G.players.filter(x=>x.uid!==from.uid&&x.uid!==to.uid));if(t){from.known[t.name]={d:defense(t),t:G.now};msg='أخبار من '+to.name+': دفاع '+t.name+' حوالي '+N(defense(t))}else msg='ما عنده أخبار'}
+  else if(pu==='news'){const t=pick(G.players.filter(x=>x.uid!==from.uid&&x.uid!==to.uid));if(t){from.known[t.name]={d:defense(t),t:G.now};(from.sn=from.sn||{})[t.uid]=1;msg='أخبار من '+to.name+': دفاع '+t.name+' حوالي '+N(defense(t))}else msg='ما عنده أخبار'}
   else if(pu==='aid'){from.aidBonus+=attPower(to.sol)*.3;msg='وعدك '+to.name+' بمدد لهجومك القادم'}
   else if(pu==='raid'){const t=docs[v.opt.target];if(t&&!blocked(t)){const m1=mkAttack(tx,to,t,.5,null),m2=mkAttack(tx,from,t,.5,null);msg=m1||m2?'ما تم الغزو: '+(m1||m2):'انطلق الغزو المشترك على '+t.name}else msg='ما يقدر يغزو هذا الهدف'}
   log(from,'✔ '+to.name+': '+msg);log(to,'زارك '+from.name+' ('+PURP[pu]+'): '+msg)})}
@@ -249,9 +249,9 @@ function hdr(){const me=G.me,d=Math.floor(G.now/24)+1,hh=Math.floor(hourNow()),r
  const sol=sum(me.sol),pc=penCap(me.b.pen);setH('res',[['💰','الذهب',N(me.gold),0],['💧','الماء',N(me.water),me.water<cap(me)*.25],['🌾','الرودس',N(me.rodes),me.rodes<cap(me)*.25],['🐪','الإبل',N(me.camels.length)+'<small>/'+N(pc)+'</small>',me.camels.length>pc],['🐑','الغنم',N(Math.floor(me.sheep+.001))+'<small>/'+N(sheepCap(me))+'</small>',me.sheep<sol/10],['⚔️','الجنود',N(sol),me.hung>0]].map(r=>'<div'+(r[3]?' class="low"':'')+'><span class="em">'+r[0]+'</span><b>'+r[2]+'</b>'+r[1]+'</div>').join(''));
  const a=advice(me),al=[];
  if(G.now>=SEASON)al.push('<div class="alert">انتهى الموسم. ننتظر الموسم الجديد.</div>');
- G.att.filter(a=>a.to===me&&a.at-G.now<=me.b.tower).forEach(a=>al.push('<div class="alert bad">هجوم قادم من '+a.from.name+' بعد '+T(Math.max(0,a.at-G.now))+'</div>'));
+ G.att.filter(a=>a.to===me&&seenAtt(a)).forEach(a=>al.push('<div class="alert bad">هجوم قادم من '+a.from.name+' بعد '+T(Math.max(0,a.at-G.now))+'</div>'));
  if(me.short>0)al.push('<div class="alert bad">عجز علف منذ '+T(me.short)+'. بعد ٢٤ ساعة تبدأ الإبل بالهلاك.</div>');
- const mf=myFight();if(mf)al.push('<div class="alert bad">⚔️ '+(fSide(mf.f)===1?'جيشك اشتبك مع '+mf.f.dn:mf.f.an+' يهاجم مخيمك الحين')+'! <button data-act="fgt" class="go">شوف المعركة</button></div>');
+ al.push(...capAlerts());const mf=myFight();if(mf)al.push('<div class="alert bad">⚔️ '+(fSide(mf.f)===1?'جيشك اشتبك مع '+mf.f.dn:mf.f.an+' يهاجم مخيمك الحين')+'! <button data-act="fgt" class="go">شوف المعركة</button></div>');
  const nr=visList().find(v=>v.from===G.uid&&v.rep&&v.state==='done'&&nNew(v));if(nr)al.push('<div class="alert n">📝 رد '+esc(nr.toName)+': «'+esc(nr.rep)+'» <button data-act="tab" data-v="n" class="go">شوفه</button></div>');
  const td=trader();if(td)al.push('<div class="alert tr" data-act="trd">🧺 تاجر متجول على الخريطة، باقي '+T(td.left)+' <button data-act="trd" class="go">الحقه</button></div>');
  if(G.season.announce)al.push('<div class="alert">📢 '+G.season.announce+'</div>');
@@ -299,6 +299,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='hd'){const s=+b.dataset.s,cm=b.dataset.c?+ui.hcam:0;ui.hcam='';const rep=cleanNote(ui.rep);const gv=G.vis.find(x=>x.id===b.dataset.id);if(s>=0&&gv&&gv.purpose!=='gift'){const pr=gv.pre,l=giveLeft(me,gv.from),c=cm?1:0;if(c>l.c+(pr&&pr.camel?1:0)||s>l.s+(pr&&pr.sheep||0)){askOver(gv.from,cm?'ناقة':sheepN(s));return}}ui.rep='';await decideVisit(b.dataset.id,s<0?{refuse:true,rep}:{sheep:s,camel:cm,rep})}
  else if(a==='vback'){await recallVisit(v)}
  else if(a==='vopen')openVisit(v);
+ else if(a==='gc'){ui.gc=v;capErr='';setTimeout(()=>{const s=document.querySelector('#sheet .in');if(s)s.scrollTop=1e5},60)}else if(a==='gcx')ui.gc='';else if(a==='ran')ui.ran=+v;
+ else if(a==='grab'){capErr=await grab(v,b.dataset.k2);if(!capErr)ui.gc=''}
+ else if(a==='pay')capErr=await payRansom(+v);
+ else if(a==='letgo')await letGo();
+ else if(a==='setr')await setRans(+v);
+ else if(a==='capv')openCap(v);
+ else if(a==='capatt'){const h=home(v),q=G.byUid[v];closeSheet();selP={uid:v};ui.tgt=q?q.name:'';sheet='obj';showSheet();if(h)flyTo(h.x,h.y,cam.z)}
  else if(a==='ad_scale'&&isAdmin())await adminSeason((s,g)=>({...s,g0:g,t0:Date.now(),scale:+v}));
  else if(a==='ad_new'&&isAdmin()){if(!ui.newc)ui.newc=1;else{ui.newc=0;await adminSeason(s=>({...s,num:s.num+1,t0:Date.now(),g0:0,scale:1,announce:'',st:1}))}}
  else if(a==='ad_newx')ui.newc=0;
