@@ -68,7 +68,7 @@ function advanceTo(p,tg){fixNames(p);const save=G.now;const st=Math.max(1/60,(tg
 /* مخيم أوقاته متقدمة على وقت الموسم (من تبديل موسم قديم): نرجّع كل أوقاته للوقت الحالي */
 function unfreeze(p){const d=p.lastG-G.now;if(!(d>6))return false;const sh=(o,k)=>{if(o&&o[k])o[k]-=d};
  for(const c of(p.camels||[]).concat(p.mk||[]))['born','preg','cd'].forEach(k=>sh(c,k));
- (p.tq||[]).forEach(q=>sh(q,'end'));(p.ret||[]).forEach(q=>{sh(q,'at');sh(q,'dep')});(p.qs||[]).forEach(q=>sh(q,'end'));sh(p.mv,'at');sh(p.raidedBy,'at');['away','shedAt','protEnd','capFree'].forEach(k=>sh(p,k));sh(p.cap,'at');sh(p.cap,'end');sh(p.cp,'end');sh(p.shame,'t');['dep','at','back'].forEach(k=>sh(p.trip,k));
+ (p.tq||[]).forEach(q=>sh(q,'end'));(p.ret||[]).forEach(q=>{sh(q,'at');sh(q,'dep')});(p.qs||[]).forEach(q=>sh(q,'end'));sh(p.mv,'at');sh(p.raidedBy,'at');['away','shedAt','protEnd','capFree'].forEach(k=>sh(p,k));['at','arr','end'].forEach(k=>{sh(p.cap,k);sh(p.cp,k)});['dep','at','end'].forEach(k=>sh(p.pt,k));if(p.trip)sh(p.trip.hd,'at');sh(p.shame,'t');['dep','at','back'].forEach(k=>sh(p.trip,k));
  for(const k in p.truce||{})p.truce[k]-=d;for(const k in p.known||{})sh(p.known[k],'t');
  p.protEnd=Math.min(p.protEnd,G.now+72);p.lastG=G.now;return true}
 /* ---- أفعال محلية ---- */
@@ -253,8 +253,8 @@ function hdr(){const me=G.me,d=Math.floor(G.now/24)+1,hh=Math.floor(hourNow()),r
  if(me.short>0)al.push('<div class="alert bad">عجز علف منذ '+T(me.short)+'. بعد ٢٤ ساعة تبدأ الإبل بالهلاك.</div>');
  al.push(...capAlerts());const mf=myFight();if(mf)al.push('<div class="alert bad">⚔️ '+(fSide(mf.f)===1?'جيشك اشتبك مع '+mf.f.dn:mf.f.an+' يهاجم مخيمك الحين')+'! <button data-act="fgt" class="go">شوف المعركة</button></div>');
  const nr=visList().find(v=>v.from===G.uid&&v.rep&&v.state==='done'&&nNew(v));if(nr)al.push('<div class="alert n">📝 رد '+esc(nr.toName)+': «'+esc(nr.rep)+'» <button data-act="tab" data-v="n" class="go">شوفه</button></div>');
- al.push(...mjAlerts());const td=trader();if(td)al.push('<div class="alert tr" data-act="trd">🧺 تاجر متجول على الخريطة، باقي '+T(td.left)+' <button data-act="trd" class="go">الحقه</button></div>');
- if(G.season.announce)al.push('<div class="alert">📢 '+G.season.announce+'</div>');
+ const td=trader();if(td)al.push('<div class="alert tr" data-act="trd">🧺 تاجر متجول على الخريطة، باقي '+T(td.left)+' <button data-act="trd" class="go">الحقه</button></div>');
+ al.push(...mjAlerts());if(G.season.announce)al.push('<div class="alert">📢 '+G.season.announce+'</div>');
  al.push('<div class="alert n"><b>🧔🏽 الشيخ '+a.sh.name+':</b> '+a.t+'</div>');
  G.auc.filter(a=>a.state==='open').forEach(a=>al.push('<div class="alert n">🔔 مزاد مفتوح: '+AK[a.kind]+' · باقي '+T(Math.max(0,a.end-G.now))+'</div>'));
  if(prot(me))al.push('<div class="alert n">🛡 محمي '+T(me.protEnd-G.now)+'. لو هاجمت أحداً تنتهي فوراً.</div>');
@@ -300,7 +300,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='vback'){await recallVisit(v)}
  else if(a==='vopen')openVisit(v);
  else if(a==='gc'){ui.gc=v;capErr='';setTimeout(()=>{const s=document.querySelector('#sheet .in');if(s)s.scrollTop=1e5},60)}else if(a==='gcx')ui.gc='';else if(a==='ran')ui.ran=+v;
- else if(a==='grab'){capErr=await grab(v,b.dataset.k2);if(!capErr)ui.gc=''}
+ else if(a==='grab'){capErr=await grab(v,b.dataset.k2);if(!capErr){ui.gc='';openPt(G.uid)}}
+ else if(a==='ptv')openPt(G.uid);
  else if(a==='pay')capErr=await payRansom(+v);
  else if(a==='letgo')await letGo();
  else if(a==='setr')await setRans(+v);

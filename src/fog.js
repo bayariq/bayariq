@@ -7,7 +7,7 @@ const farOf=(x,y)=>{const h=home(G.uid);return h?Math.hypot(x-h.x,y-h.y):1e9},in
 let FGS={},fgT=0,fgP=null;
 function fogUpd(){const me=G.me,pl=places(),now=performance.now();if(fgP===G.players&&now-fgT<400)return;fgP=G.players;fgT=now;FGS={};const sn=me.sn=me.sn||{},al=new Set(alliesOf(me).map(a=>a.uid)),ds=[];
  const learn=u=>{if(u&&u!==me.uid&&!sn[u]&&G.byUid[u])sn[u]=1};
- G.visAll.forEach(v=>{if(inSeason(v))learn(v.from===me.uid?v.to:v.from)});(me.fights||[]).forEach(f=>learn(f.au));if(me.raidedBy)learn(me.raidedBy.by);if(me.cap)learn(me.cap.by);if(me.cp)learn(me.cp.u);
+ G.visAll.forEach(v=>{if(inSeason(v))learn(v.from===me.uid?v.to:v.from)});(me.fights||[]).forEach(f=>learn(f.au));if(me.raidedBy)learn(me.raidedBy.by);if(me.cap)learn(me.cap.by);if(me.cp)learn(me.cp.u);if(me.trip&&me.trip.hd)learn(me.trip.hd.by);
  for(const p of G.players){if(p===me){FGS[p.uid]=2;continue}const h=pl[p.uid],d=h?farOf(h.x,h.y):1e9;ds.push([d,p.uid]);const v=al.has(p.uid)||d<=viewR(me.b.tower);if(v)learn(p.uid);FGS[p.uid]=v?2:sn[p.uid]?1:0}
  ds.sort((a,b)=>a[0]-b[0]).slice(0,2).forEach(q=>{if(!FGS[q[1]])FGS[q[1]]=1})} // أقرب جارين تعرفهم دايم
 const fogOf=p=>{fogUpd();return FGS[p.uid]||0},knowP=p=>fogOf(p)>0;
@@ -27,10 +27,11 @@ function drawFog(t){const me=G.me,z=cam.z,R=viewR(me.b.tower);if(me.b.tower>=10)
  c.globalAlpha=1;c.globalCompositeOperation='destination-out';
  const hole=(x,y,r0,r1,a=1)=>{const[sx,sy]=scr(x,y),X=sx/q,Y=sy/q,A=r0*z/q,Z=r1*z/q;if(X+Z<0||Y+Z<0||X-Z>w||Y-Z>h)return;const gr=c.createRadialGradient(X,Y,0,X,Y,Z);gr.addColorStop(0,'rgba(0,0,0,'+a+')');gr.addColorStop(Math.min(.98,A/Z),'rgba(0,0,0,'+a+')');gr.addColorStop(Math.min(.99,(A/Z+1)/2),'rgba(0,0,0,'+a*.45+')');gr.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gr;c.fillRect(X-Z,Y-Z,2*Z,2*Z)},px=n=>n/z;
  const H=home(G.uid);hole(H.x,H.y,R,R+6*U);hole(MK.x,MK.y,3.4*U,6.5*U);hole(MJ.x,MJ.y,3*U,6*U);
- for(const p of G.players){const s=fogOf(p),k=home(p.uid);if(p===me||!k)continue;if(s===2)hole(k.x,k.y,4.5*U,8*U);else if(s===1)hole(k.x,k.y,2*U,5.5*U,.35);const i=tripInfo(p);if(i&&tripTo(p)===G.uid&&i.ph!=='back'){const a=tripAt(p,i);if(a)hole(a.x,a.y,Math.max(1.3*U,px(20)),Math.max(3.5*U,px(46)),.8)}}
+ for(const p of G.players){const s=fogOf(p),k=home(p.uid);if(p===me||!k)continue;if(s===2)hole(k.x,k.y,4.5*U,8*U);else if(s===1)hole(k.x,k.y,2*U,5.5*U,.35);if(p.pt&&p.pt.u===G.uid&&G.now<p.pt.end){const a=ptPos(p);if(a)hole(a.x,a.y,Math.max(1.4*U,px(22)),Math.max(3.6*U,px(48)),.8)}const i=tripInfo(p);if(i&&tripTo(p)===G.uid&&i.ph!=='back'){const a=tripAt(p,i);if(a)hole(a.x,a.y,Math.max(1.3*U,px(20)),Math.max(3.5*U,px(46)),.8)}}
  const mi=tripInfo(me);if(mi){const a=tripAt(me,mi);if(a)hole(a.x,a.y,Math.max(1.3*U,px(20)),Math.max(3.5*U,px(46)),.85)}
  for(const m of marches())if(m.own){const a=gateA(m.a),b=field(m.b,m.a);if(a&&b)hole(a.x+(b.x-a.x)*m.f,a.y+(b.y-a.y)*m.f,Math.max(1.6*U,px(24)),Math.max(4*U,px(54)),.85)}
  for(const{f,p}of fights())if(fSide(f)){const a=field(p.uid,f.au,f.ts);if(a)hole(a.x,a.y,2.4*U,4.6*U,.9)}
+ if(me.pt&&G.now<me.pt.end){const a=ptPos(me);if(a)hole(a.x,a.y,Math.max(1.4*U,px(22)),Math.max(3.6*U,px(48)),.85)}
  const d=trader();if(d){const a=trPos(d);hole(a.x,a.y,Math.max(1.4*U,px(24)),Math.max(4*U,px(54)),.85)}
  const S=$('cv').S;g.save();g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=true;g.drawImage(FCV,0,0,w*q,h*q);g.restore()}
 /* المخيم اللي تعرف مكانه وما تشوفه: خيمة رمادية */

@@ -7,7 +7,7 @@ const mjAll=()=>G.players.filter(atMJ).sort((a,b)=>a.uid<b.uid?-1:1);
 const camL=l=>(l||[]).map(c=>c.name).join('، ');
 const bagTxt=(n,l)=>[n?sheepN(n):'',l&&l.length?camelsN(l.length)+' ('+camL(l)+')':''].filter(Boolean).join(' و')||'ما معه شي';
 /* جلس ٦ ساعات: يرجع لحاله */
-function mjTick(p){const r=p.trip;if(r&&r.to==='MJ'&&!r.back&&!p.cap&&G.now>=r.at+WAIT_H){turnBack(p,r.id,r.at+WAIT_H);log(p,'رجع شيخك من مخيم الشيوخ')}}
+function mjTick(p){const r=p.trip;if(r&&r.to==='MJ'&&!r.back&&!p.cap&&!holdOf(p)&&G.now>=r.at+WAIT_H){turnBack(p,r.id,r.at+WAIT_H);log(p,'رجع شيخك من مخيم الشيوخ')}}
 function mjNews(p,tx){p.mjm=(p.mjm||[]).concat({h:G.now,tx}).slice(-6);log(p,tx)}
 async function mjGo(){const n=MJ_S.includes(+ui.mjs)?+ui.mjs:0,ids=[...new Set([+ui.mjc1,+ui.mjc2].filter(Boolean))].slice(0,MJ_C);let err='';await act(p=>{err='';if(p.away>G.now){err='شيخك مسافر';return false}if(p.sheep<n){err='غنمك ما تكفي';return false}const cs=ids.map(id=>p.camels.find(c=>c.id===id&&!c.sp));if(cs.some(c=>!c)){err='الناقة مو موجودة';return false}
   deliver(p);const t=sDist(p,MJP);p.sheep-=n;p.camels=p.camels.filter(c=>!cs.includes(c));cs.forEach(c=>{c.fp=false;c.ent=false});p.away=G.now+2*t+WAIT_H;p.trip={id:'m'+nid(),to:'MJ',s:p.season,dep:G.now,at:G.now+t,dur:t,back:0,cargo:'',cam:0,pu:'majlis',bs:n,bl:cs};log(p,'سار شيخك إلى مخيم الشيوخ'+(n||cs.length?' ومعه '+bagTxt(n,cs):''))});

@@ -22,7 +22,7 @@
  /* جيش يطلع لك من الضباب */
  setTimeout(async()=>{const p=await DB.get('players/B5'),me=G.me,t=dist(p,me);await DB.set('attacks/dm',{id:'dm',season:1,from:'B5',to:G.uid,fromName:p.name,toName:me.name,army:{mush:14,ram:4},dep:G.now,at:G.now+t,state:'go'})},75000);
  /* أصحاب الأسرى يدفعون الفدية بعد نص دقيقة */
- const pd={};setInterval(()=>{const c=capMine(G.me);if(!c||pd[c.u+c.end])return;pd[c.u+c.end]=1;setTimeout(()=>wtxn([G.uid,c.u],[],docs=>{const k=docs[G.uid],p=docs[c.u];if(!k.cp||k.cp.u!==c.u||!p.cap)return false;const r=Math.min(p.cap.r,p.gold);p.gold-=r;k.gold+=r;k.cp=null;log(k,'وصلتك فدية شيخ '+p.name+': '+N(r)+' ذهب');freeSheikh(p,G.now)}).catch(()=>{}),35000)},3000);
+ const pd={};setInterval(()=>{const c=capMine(G.me);if(!c||G.now<c.arr||pd[c.u+c.end])return;pd[c.u+c.end]=1;setTimeout(()=>wtxn([G.uid,c.u],[],docs=>{const k=docs[G.uid],p=docs[c.u];if(!k.cp||k.cp.u!==c.u||!p.cap)return false;const r=Math.min(p.cap.r,p.gold);p.gold-=r;k.gold+=r;k.cp=null;log(k,'وصلتك فدية شيخ '+p.name+': '+N(r)+' ذهب');freeSheikh(p,G.now)}).catch(()=>{}),35000)},3000);
  /* مجلس الشيوخ: ثلاثة جالسين ويسولفون */
  const MT=['حياكم الله يا جماعة.','سمعت إن السوق فيه تاجر اليوم.','من عنده فحل منتج؟','الله يعين على العلف هالأيام.','انتبهوا لطريق الشمال، فيه نهب.'],sit=async(i,n)=>{const p=await DB.get('players/B'+i);if(!p||tripInfo(p)||p.cap)return;const bl=n>3?[p.camels.splice(p.camels.findIndex(c=>!c.sp&&stage(p,c)>2),1)[0]]:[];p.trip={id:'m'+nid(),to:'MJ',s:1,dep:G.now-2,at:G.now-1,dur:1,back:0,cargo:'',cam:0,pu:'majlis',bs:n,bl};p.away=G.now+7;p.ver++;await DB.set('players/B'+i,p)};
  await sit(0,3);await sit(3,5);await sit(4,0);setInterval(()=>{[0,3,4].forEach((i,j)=>sit(i,[3,5,0][j]).catch(()=>{}))},60000);
