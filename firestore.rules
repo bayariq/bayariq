@@ -1,8 +1,32 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    function signed() { return request.auth != null; }
+    // ضع رقم حساب الأداري (User UID) مكان ADMIN_UID
+    function admin() { return signed() && request.auth.uid == 'ADMIN_UID'; }
+
+    // الموسم والسرعة والإعلان: الأداري فقط
+    match /config/{id} {
+      allow read: if signed();
+      allow write: if admin();
+    }
+    // اللاعبين: الحذف والإيقاف للأداري فقط، والاسم ورقم الحساب ما يتغيرون
+    match /players/{uid} {
+      allow read: if signed();
+      allow create: if admin() || (signed() && request.auth.uid == uid
+        && request.resource.data.uid == uid && request.resource.data.banned == false);
+      allow update: if admin() || (signed()
+        && request.resource.data.uid == uid
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.banned == resource.data.banned
+        && (request.auth.uid == uid || request.resource.data.season == resource.data.season));
+      allow delete: if admin();
+    }
+    // أحداث اللعب: إضافة وتحديث للمسجلين، والحذف للأداري فقط
+    match /{coll}/{id} {
+      allow read: if signed() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz'];
+      allow create, update: if signed() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz'];
+      allow delete: if admin() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz'];
     }
   }
 }
