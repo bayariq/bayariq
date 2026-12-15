@@ -4,22 +4,33 @@ service cloud.firestore {
     function signed() { return request.auth != null; }
     // ضع رقم حساب الأداري (User UID) مكان ADMIN_UID
     function admin() { return signed() && request.auth.uid == 'ADMIN_UID'; }
+    function next() { return request.resource.data; }
+    function prev() { return resource.data; }
 
     // الموسم والسرعة والإعلان: الأداري فقط
     match /config/{id} {
       allow read: if signed();
       allow write: if admin();
     }
-    // اللاعبين: الحذف والإيقاف للأداري فقط، والاسم ورقم الحساب ما يتغيرون
+    // الأسماء: كل اسم لصاحبه، وما يتغير
+    match /names/{n} {
+      allow read: if signed();
+      allow create: if signed() && next().uid == request.auth.uid;
+      allow update, delete: if admin();
+    }
+    // اللاعبين: الحذف وفك الإيقاف للأداري فقط، والاسم ورقم الحساب ما يتغيرون، والتنبيهات ما تنقص إلا بموسم جديد
     match /players/{uid} {
       allow read: if signed();
       allow create: if admin() || (signed() && request.auth.uid == uid
-        && request.resource.data.uid == uid && request.resource.data.banned == false);
+        && next().uid == uid && next().banned == false && next().get('stop', null) == null);
       allow update: if admin() || (signed()
-        && request.resource.data.uid == uid
-        && request.resource.data.name == resource.data.name
-        && request.resource.data.banned == resource.data.banned
-        && (request.auth.uid == uid || request.resource.data.season == resource.data.season));
+        && next().uid == uid
+        && next().name == prev().name
+        && next().banned == prev().banned
+        && (prev().get('stop', null) == null || next().get('stop', null) == prev().stop)
+        && (next().season == prev().season
+          ? (prev().get('wr', null) == null || (next().get('wr', null) != null && next().wr.n >= prev().wr.n))
+          : request.auth.uid == uid));
       allow delete: if admin();
     }
     // أحداث اللعب: إضافة وتحديث للمسجلين، والحذف للأداري فقط

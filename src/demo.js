@@ -8,7 +8,7 @@
  const deal=(p,o)=>{Object.assign(p.b,o.b);p.gold=o.gold;p.camels=[];for(let i=0;i<o.n;i++){const f=i%4!==0,k=mkCamel(p,[5,4,3,5,2,0,4,1][i%8],f?'f':'m');k.color=i%3?p.color:COLORS[(i+o.c)%6];k.sp=f&&i%9===2;k.pd=!f&&i%12===0;k.hold=k.sp||k.pd;if(k.sp)k.q=78+i%17;if(k.sp||k.pd)k.rate=40+i%40;k.fp=false;p.camels.push(k)}if(p.b.fpen)p.camels.filter(k=>k.sp).slice(0,3).forEach(k=>k.fp=true);p.sol={...p.sol,...o.sol};p.sheep=o.sheep;p.water=p.rodes=120;p.tourDone=true;p.chosen=true;p.log=[]};
  const bots=[['سلطان','وضح',38,40,5],['مشعل','صفر',66,36,4],['عايض','مجاهيم',30,66,6],['نايف','شقح',70,64,3],['ركاض','شعل',50,80,2],['دغيم','حمر',18,30,7]];
  for(let i=0;i<bots.length;i++){const[nm,cl,x,y,L]=bots[i],p=mkPlayer('B'+i,nm,cl);p.x=x;p.y=y;deal(p,{b:{tent:L,mine:L-1,past:L,tower:Math.max(1,L-2),pen:1+i%3,store:2,barr:L-1,fpen:i%2,spen:2},gold:500,n:24+i*6,c:i,sol:{mush:20+i*6,ram:12,haj:5,fur:3,tal:5},sheep:30});p.protEnd=i%3===2?G.now+60:0;await DB.set('players/B'+i,p)}
- pendingColor='حمر';await DB.signUp(mailOf('فالح'),'123456');await DB.signIn(mailOf('فالح'),'123456').catch(()=>{});
+ await DB.google();for(let i=0;i<50&&!regUser;i++)await new Promise(r=>setTimeout(r,60));await register('فالح','حمر');
  for(let i=0;i<50&&!G.me;i++)await new Promise(r=>setTimeout(r,100));
  await act(p=>{p.x=49;p.y=58;deal(p,{b:{tent:5,mine:3,past:4,tower:3,pen:2,store:2,barr:3,fpen:1,spen:2},gold:3000,n:42,c:1,sol:{mush:34,ram:22,haj:8,fur:7,tal:6},sheep:24});p.tourDone=true});endTour();
  /* التاجر يمر بعد دقيقة، وفيه عروض جاهزة من اللاعبين */
