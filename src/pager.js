@@ -22,12 +22,13 @@ const PG={cur:0,pages:[],pb:{},nav:null,pager:null};
  const pager=el('pager','pager');
  const pages=names.map(()=>{const p=el('pg');pager.appendChild(p);return p});
  // اللوحة
- pages[0].append($('res'),$('alerts'));
+ pages[0].append($('alerts'));
  const dx=el('card','dashx');dx.innerHTML='';pages[0].appendChild(dx);
  const g=el('gd');g.innerHTML='<h3 style="margin:0;padding:10px 12px 0">كيف تلعب؟</h3>'
   +'<details open><summary>وش الهدف؟</summary><p>موسم يدوم ٣٠ يوماً. تبني مخيمك وتكبّر إبلك وجيشك، وتتحالف وتهاجم، وفي النهاية الأعلى في الترتيب يفوز.</p></details>'
+  +'<details><summary>الذهب</summary><p>الذهب من المنجم، وكل ما طورته زاد. والخيمة تعطيك ١٠٠ ثابتة باليوم وتفتح مستويات باقي المباني. وتقدر ترقّي أكثر من مبنى بنفس الوقت ما دام عندك ذهب.</p></details>'
   +'<details><summary>الإبل والإضراب</summary><p>الإبل تتكاثر لحالها: الناقة الجاهزة تضرب أي بعير جاهز، والحمل ٤٨ ساعة. الإبل الفردية (★) غالية، وتقدر تضربها يدوياً باختيار الفحل. المولود الأنثى بكرة، والذكر حوار.</p></details>'
-  +'<details><summary>الغنم والجيش</summary><p>غنمة وحدة تكفي ١٠ جنود باليوم. إذا قلّت الغنم أكل الجيش من الإبل، وإذا خلصت ضعف الجيش.</p></details>'
+  +'<details><summary>الغنم والجيش</summary><p>الجنود يتعشون كل يوم الساعة ٨ الليل، كل ١٠ على خروف. إذا قلّت الغنم أكلوا من الإبل الكبيرة، وإذا خلصت ضعف الجيش.</p></details>'
   +'<details><summary>الرتب</summary><p>جندي، عريف، فارس، قايد، عقيد، ثم زعيم. كل رتبة تزيد قوة الجيش حتى ٣٠٪.</p></details>'
   +'<details><summary>الشيخ والزيارات</summary><p>الشيخ يزور لاعب: تحالف، هدنة، إضراب فحل منتج، أخبار، أو هدية. وهو مسافر ما تقدر ترسله ولا تشد مخيمك.</p></details>'
   +'<details><summary>الخريطة والشدّ</summary><p>الخريطة تبيّن مخيمات اللاعبين وبعدها بالساعات. «شُدّ جنبه» ينقل مخيمك جنب حليفك بـ٢٥ ذهب لكل ساعة سفر، مرة كل ٢٤ ساعة، فيصير الإمداد بينكم أسرع.</p></details>'
@@ -40,7 +41,7 @@ const PG={cur:0,pages:[],pb:{},nav:null,pager:null};
  const old=$('panel');old.remove();
  [2,3,4].forEach(i=>{const b=el('pb');pages[i].appendChild(b);PG.pb[i]=b});
  PG.pb[2].id='panel';
- wrap.append(nav,pager);
+ wrap.append($('res'),nav,pager); // شريط المعلومات ثابت فوق كل الصفحات
  PG.pages=pages;PG.nav=nav;PG.pager=pager;
 })();
 const PGT={2:['c','k','m'],3:['g','t'],4:['s','r','l']};

@@ -1,11 +1,14 @@
 /* ================= قواعد وحالة اللعبة (تعدد لاعبين) ================= */
 G={now:0,me:null,uid:null,players:[],others:[],byUid:{},att:[],vis:[],attAll:[],visAll:[],auc:[],maz:[],mazDone:0,alliances:[],over:false,season:{num:1,t0:Date.now(),g0:0,scale:1,announce:''}};
 const ADMIN='فالح';
-Object.assign(BN,{store:'المخزن',hatch:'المعطن',spen:'شبك الغنم',fpen:'شبك الفرديات'});
-Object.assign(BI,{store:'يزيد سعة المواد ويقلل خسارة النهب',hatch:'تقلل راحة الناقة بعد الولادة وتزيد حظ المميز',spen:'سعة الغنم داخله',fpen:'يرفع دفاع إبلك المختارة ويتسع لها'});
+Object.assign(BN,{mine:'المنجم',store:'المخزن',spen:'شبك الغنم',fpen:'شبك الفرديات'});
+Object.assign(BI,{mine:'مصدر الذهب الأساسي، وكل ما طورته زاد ذهبك اليومي',store:'يزيد سعة المواد ويقلل خسارة النهب',spen:'سعة الغنم داخله',fpen:'يرفع دفاع إبلك المختارة ويتسع لها'});
 const TABS=[['c','الإبل'],['s','الشيخ'],['m','المزاين'],['g','الخريطة'],['k','السوق'],['t','الهجوم'],['r','الترتيب'],['l','السجل']];
 const SHN=['مناحي','سلطان','عايض','دغيم','ركاض','مشعل','نايف','مطلق'],FN=['دانة','شمعة','غزالة','ريم','ظبية','وضحى','عنود','سحابة'],MN=['هجرس','نشمي','بارق','صقر','ضيدان','ركاض','سحاب'],cname=sx=>pick(sx==='f'?FN:MN)+' '+Math.floor(rnd(90)+10);
-function fixNames(p){if(p.nv)return;for(const k of p.camels||[]){const b=String(k.name||'').replace(/\s*\d+\s*$/,'').trim(),ok=(k.sex==='f'?FN:MN).includes(b);if(!ok)k.name=cname(k.sex)}p.nv=1}
+/* ترحيل مخيمات النسخة السابقة: المنجم بدل المعطن، وأكثر من ترقية بنفس الوقت */
+function migrate(p){if(!p.b)return;if(!p.b.mine)p.b.mine=1;if(!p.qs){p.qs=p.q?[p.q]:[];p.q=null}
+ if(p.b.hatch!==undefined)delete p.b.hatch;const i=p.qs.findIndex(q=>q.b==='hatch');if(i>=0)p.gold+=cost(p.qs.splice(i,1)[0].n,'hatch').g}
+function fixNames(p){migrate(p);if(p.nv)return;for(const k of p.camels||[]){const b=String(k.name||'').replace(/\s*\d+\s*$/,'').trim(),ok=(k.sex==='f'?FN:MN).includes(b);if(!ok)k.name=cname(k.sex)}p.nv=1}
 const PURP={ally:'تحالف',truce:'هدنة',peace:'صلح بعد معركة',sabeel:'إضراب فحل منتج',news:'تبادل أخبار',aid:'طلب مدد',gift:'هدية (٣ غنم)',raid:'غزو مشترك'};
 const TERM={peace:'عدم اعتداء',aid:'نجدة',trade:'تجارة'};
 const GRP=[[[0,1],'صغار'],[[2,3],'حقايق'],[[4],'جذاع'],[[5],'كبار']];
@@ -13,15 +16,15 @@ const ui={tgt:'',purp:'ally',t3:'',tp:1,ta:0,tt:0,fsel:'',msel:'',ssel:'',stud:'
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 const sheepCap=p=>20+20*(p.b.spen-1),fpCap=p=>p.b.fpen?1+2*p.b.fpen:0;
 const cap=p=>prodDay(p.b.past)*2*(1+.25*(p.b.store-1));
-const cost=(n,b)=>b==='fpen'&&n===1?{g:300,w:0,r:0}:{g:40+16*n*n,w:0,r:0};
+const cost=(n,b)=>b==='fpen'&&n===1?{g:300,w:0,r:0}:{g:20+8*n*n,w:0,r:0};
 const gnow=()=>G.season.g0+(Date.now()-G.season.t0)/3.6e6*G.season.scale;
 function log(p,m){p.log.unshift('اليوم '+N(Math.floor(G.now/24)+1)+' · '+N(G.now%24)+'س: '+m);if(p.log.length>60)p.log.pop()}
-function canUp(p,b){const n=p.b[b]+1;if(n>10)return'أقصى مستوى';if(p.q)return'في ترقية الآن';if(b!=='tent'&&n>p.b.tent)return'ارفع الخيمة أولاً';const c=cost(n,b);if(p.gold<c.g)return'ذهب ناقص';return''}
-function upgrade(p,b){if(canUp(p,b))return false;const n=p.b[b]+1,c=cost(n,b);p.gold-=c.g;p.q={b,n,end:G.now+(b==='fpen'&&n===1?.5:dur(n))};log(p,'بدأت '+(b==='fpen'&&n===1?'شراء ':'ترقية ')+BN[b]+(n>1?' إلى '+N(n):''));return true}
+function canUp(p,b){const n=p.b[b]+1;if(n>10)return'أقصى مستوى';if(p.qs.some(q=>q.b===b))return'التصليح شغال';if(b!=='tent'&&n>p.b.tent)return'ارفع الخيمة أولاً';const c=cost(n,b);if(p.gold<c.g)return'ذهب ناقص';return''}
+function upgrade(p,b){if(canUp(p,b))return false;const n=p.b[b]+1,c=cost(n,b);p.gold-=c.g;p.qs.push({b,n,end:G.now+qDur({b,n})});log(p,'بدأت '+(b==='fpen'&&n===1?'شراء ':'ترقية ')+BN[b]+(n>1?' إلى '+N(n):''));return true}
 function mkCamel(p,st,sex){const sp=Math.random()<.06,sx=sex||(Math.random()<.35?'f':'m');return{id:nid(),sex:sx,color:Math.random()<.6?p.color:pick(COLORS),born:G.now-(st*10+rnd(9))*24,preg:0,cd:0,sp,hold:sp,ent:false,fp:false,pr:0,q:Math.round(40+rnd(30)+(sp?18:0)),rate:sp?Math.round(10+rnd(60)):0,name:cname(sx)}}
 const price=c=>Math.round(30+c.q*1.5+Math.min(5,Math.floor((G.now-c.born)/240))*8+(c.sp?60:0));
 function sysCamel(p){const c=mkCamel(p,1+Math.floor(rnd(5)));c.color=pick(COLORS);c.listP=Math.round(price(c)*(1.1+rnd(.2)));return c}
-function mkPlayer(uid,name,col){const color=col||pick(COLORS);const p={uid,name,color,chosen:!!col,x:10+rnd(80),y:10+rnd(80),season:G.season.num,lastG:G.now,ver:0,seen:Date.now(),banned:false,gold:400,water:40,rodes:40,b:{tent:1,past:1,tower:1,barr:1,pen:1,store:1,hatch:1,spen:1,fpen:0},q:null,tq:[],sol:{mush:0,ram:0,haj:0,fur:0,tal:0},camels:[],short:0,dAcc:0,released:false,known:{},log:[],sheep:20,xp:0,hung:0,eatDebt:0,eff:1,aidBonus:0,rel:{},alId:null,truce:{},raidedBy:null,sabeel:0,wins:0,autoEnter:true,protEnd:G.now+72,away:0,shn:pick(SHN),ret:[],mk:[]};
+function mkPlayer(uid,name,col){const color=col||pick(COLORS);const p={uid,name,color,chosen:!!col,x:10+rnd(80),y:10+rnd(80),season:G.season.num,lastG:G.now,ver:0,seen:Date.now(),banned:false,gold:400,water:40,rodes:40,b:{tent:1,past:1,tower:1,barr:1,pen:1,store:1,spen:1,fpen:0,mine:1},qs:[],tq:[],sol:{mush:0,ram:0,haj:0,fur:0,tal:0},camels:[],short:0,dAcc:0,released:false,known:{},log:[],sheep:20,xp:0,hung:0,eatDebt:0,eff:1,aidBonus:0,rel:{},alId:null,truce:{},raidedBy:null,sabeel:0,wins:0,autoEnter:true,protEnd:G.now+72,away:0,shn:pick(SHN),ret:[],mk:[]};
  for(let i=0;i<30;i++){const k=mkCamel(p,3+Math.floor(rnd(3)),i<10?'f':'m');k.color=color;p.camels.push(k)}for(let i=0;i<6;i++)p.mk.push(sysCamel(p));
  log(p,'بدأ موسم جديد. عندك ٣٠ ناقة و٢٠ غنم، وحمايتك ٣ أيام. جهّز المرعى قبل ما ينقص العلف.');return p}
 function ranks(p){const S=sum(p.sol),x=p.xp;return{S,ar:Math.min(Math.floor(S*.1),Math.floor(x/10)),fa:Math.min(Math.floor(S*.05),Math.floor(x/25)),qa:Math.min(3,Math.floor(x/60)),aq:Math.min(3,Math.floor(S/50),Math.floor(x/120)),za:Math.min(2,Math.floor(x/250))}}
@@ -35,29 +38,33 @@ function defense(p,allies){let aid=0;for(const a of(allies||alliesOf(p,'aid')))a
 function score(p){let s=p.camels.length*10+Math.round(p.sheep)+p.gold+p.wins*30;for(const k in p.b)s+=p.b[k]*50;for(const k in p.sol)s+=p.sol[k]*SD[k].g/2;return Math.round(s)}
 const prot=p=>G.now<p.protEnd;
 const allowed=(p,x)=>{if(prot(x))return false;if(p.truce[x.name]>G.now)return false;const al=alOf(p);return!(al&&al.terms.includes('peace')&&al.mem.some(m=>m.uid===x.uid))};
+/* ساعة اليوم بتوقيت السعودية، محسوبة من وقت الموسم */
+const clockH=h=>G.season.t0/3.6e6+3+h-G.season.g0,dinnerNo=h=>Math.floor((clockH(h)-20)/24),hourNow=()=>((clockH(G.now)%24)+24)%24;
+const dinnerOn=()=>hourNow()>=20&&hourNow()<21,dinnerIn=()=>(20-hourNow()+24)%24;
 /* ---- المحاكاة (تشتغل على حالة اللاعب نفسه، وتتقدم بالوقت الفعلي) ---- */
 function tickP(p,dt){if(p.mv&&G.now>=p.mv.at){p.x=p.mv.x;p.y=p.mv.y;p.mv=null;log(p,'وصل مخيمك إلى مكانه الجديد')}const L=p.b.past,c=cap(p),pr=prodDay(L)/24*dt;p.water=Math.min(c,p.water+pr);p.rodes=Math.min(c,p.rodes+pr);
  p.gold+=goldDay(p)/24*dt*(1+.05*tradeN(p));
  const cons=(p.camels.length*(p.released?.5:1)+p.sheep*.2)/24*dt;p.water-=cons;p.rodes-=cons;
  if(p.water<0||p.rodes<0){p.water=Math.max(0,p.water);p.rodes=Math.max(0,p.rodes);p.short+=dt}else p.short=0;
  if(p.short>=24){p.dAcc+=dt;if(p.dAcc>=6&&p.camels.length){p.dAcc=0;p.camels.splice(Math.floor(rnd(p.camels.length)),1);log(p,'⚠ ماتت ناقة من العجز')}}else p.dAcc=0;
- for(const k of p.camels)if(k.preg&&G.now>=k.preg){k.preg=0;k.cd=G.now+192*(1-.05*(p.b.hatch-1));const spc=k.pr>0?k.pr:.05+.02*(p.b.hatch-1);k.pr=0;const sp=Math.random()<spc,sx=Math.random()<.5?'m':'f';
+ for(const k of p.camels)if(k.preg&&G.now>=k.preg){k.preg=0;k.cd=G.now+192*(1-.05*(p.b.pen-1));const spc=k.pr>0?k.pr:.05+.02*(p.b.pen-1);k.pr=0;const sp=Math.random()<spc,sx=Math.random()<.5?'m':'f';
   p.camels.push({id:nid(),sex:sx,color:k.color,born:G.now,preg:0,cd:0,sp,hold:sp,ent:false,fp:false,pr:0,q:Math.round(40+rnd(30)+(sp?18:0)),rate:sp?Math.round(10+rnd(60)):0,name:cname(sx)});log(p,sp?(sx==='f'?'ولدت ناقتك بكرة مميزة!':'ولدت ناقتك حواراً مميزاً!'):(sx==='f'?'ولدت ناقتك بكرة جديدة':'ولدت ناقتك حواراً جديداً'))}
  const pregN=p.camels.filter(k=>k.preg).length;let room=prodDay(L)-p.camels.length-pregN-p.sheep*.2;
  if(room>0){const fem=p.camels.filter(k=>k.sex==='f'&&!k.preg&&!k.hold&&G.now>=k.cd&&stage(p,k)>=3),mal=p.camels.filter(k=>k.sex==='m'&&!k.hold&&stage(p,k)>=3&&G.now>=(k.cd||0));
   for(const f of fem){if(room<=0||!mal.length)break;const m=mal.pop();f.preg=G.now+48;m.cd=G.now+12;room--}}
  if(p.sheep<sheepCap(p)&&room>0)p.sheep=Math.min(sheepCap(p),p.sheep+p.sheep*.5/84*dt);
- const S=sum(p.sol);p.eatDebt=Math.min(6,p.eatDebt+S/10/24*dt);let hungry=false;
- while(p.eatDebt>=1){if(p.sheep>=1){p.sheep-=1;p.eatDebt-=1}else{const old=p.camels.find(k=>!k.sp&&!k.fp&&stage(p,k)>=5);if(old){p.camels.splice(p.camels.indexOf(old),1);p.eatDebt-=5;log(p,'ذُبحت ناقة عجوز لإطعام الجيش')}else{hungry=true;break}}}
+ /* العشاء الساعة ٨ الليل: خروف لكل ١٠ جنود. لو ما كفّت الغنم، ناقة كبيرة، وبعدها يجوع الجيش لين يأكل */
+ if(dinnerNo(G.now)>dinnerNo(G.now-dt))p.eatDebt=sum(p.sol)/10;let hungry=false;
+ if(p.eatDebt>0){const e=Math.min(p.sheep,p.eatDebt);p.sheep-=e;p.eatDebt-=e;while(p.eatDebt>.01){const old=p.camels.find(k=>!k.sp&&!k.fp&&stage(p,k)>=5);if(!old){hungry=true;break}p.camels.splice(p.camels.indexOf(old),1);p.eatDebt-=5;log(p,'ذُبحت ناقة عجوز لعشاء الجيش')}if(!hungry)p.eatDebt=0}
  if(hungry)p.hung+=dt;else p.hung=Math.max(0,p.hung-dt*2);p.eff=Math.max(.5,1-p.hung/48*.5);
- if(p.q&&G.now>=p.q.end){p.b[p.q.b]=p.q.n;log(p,'اكتملت '+(p.q.b==='fpen'&&p.q.n===1?'شراء ':'ترقية ')+BN[p.q.b]+(p.q.n>1?' إلى المستوى '+N(p.q.n):''));p.q=null}
+ for(let i=p.qs.length-1;i>=0;i--){const q=p.qs[i];if(G.now<q.end)continue;p.b[q.b]=q.n;p.qs.splice(i,1);log(p,(q.b==='fpen'&&q.n===1?'اكتمل شراء ':'اكتملت ترقية ')+BN[q.b]+(q.n>1?' إلى المستوى '+N(q.n):''))}
  while(p.tq.length&&G.now>=p.tq[0].end){const j=p.tq.shift();p.sol[j.t]+=j.n;log(p,'اكتمل تدريب '+N(j.n)+' '+SN[j.t])}
  for(let i=p.ret.length-1;i>=0;i--){const r=p.ret[i];if(G.now>=r.at){p.ret.splice(i,1);for(const k in r.army)p.sol[k]+=r.army[k];r.camels.forEach(k=>{k.fp=false});p.camels.push(...r.camels);p.gold+=r.gold;log(p,'عاد جيشك'+(r.camels.length||r.gold?' بالغنيمة':''))}}}
 function advanceTo(p,tg){fixNames(p);const save=G.now;const st=Math.max(1/60,(tg-p.lastG)/2500);let n=0;while(p.lastG+st<=tg+1e-9&&n<3000){G.now=p.lastG+st;tickP(p,st);p.lastG=G.now;n++}G.now=save}
 /* مخيم أوقاته متقدمة على وقت الموسم (من تبديل موسم قديم): نرجّع كل أوقاته للوقت الحالي */
 function unfreeze(p){const d=p.lastG-G.now;if(!(d>6))return false;const sh=(o,k)=>{if(o&&o[k])o[k]-=d};
  for(const c of(p.camels||[]).concat(p.mk||[]))['born','preg','cd'].forEach(k=>sh(c,k));
- (p.tq||[]).forEach(q=>sh(q,'end'));(p.ret||[]).forEach(q=>sh(q,'at'));sh(p.q,'end');sh(p.mv,'at');sh(p.raidedBy,'at');['away','shedAt','protEnd'].forEach(k=>sh(p,k));
+ (p.tq||[]).forEach(q=>sh(q,'end'));(p.ret||[]).forEach(q=>sh(q,'at'));(p.qs||[]).forEach(q=>sh(q,'end'));sh(p.mv,'at');sh(p.raidedBy,'at');['away','shedAt','protEnd'].forEach(k=>sh(p,k));
  for(const k in p.truce||{})p.truce[k]-=d;for(const k in p.known||{})sh(p.known[k],'t');
  p.protEnd=Math.min(p.protEnd,G.now+72);p.lastG=G.now;return true}
 /* ---- أفعال محلية ---- */
@@ -86,7 +93,7 @@ let resetting=false;
 async function resetCamp(){if(resetting||!G.me)return;resetting=true;const nm=G.me.name,col=G.me.color;G.now=gnow();G.me=null;needSave=false;
  for(;;){try{const p=await freshCamp(nm,col);if(p.season!==G.season.num)continue;G.me=p;unfreeze(p);netOk();break}catch(e){netFail(e,true);await new Promise(z=>setTimeout(z,15000))}}
  resetting=false;rebuild();refresh();if(G.me.banned)showBlocked()}
-function rebuild(){G.players=[G.me,...G.others.filter(p=>p.season===G.season.num&&!p.banned)].filter(Boolean);G.byUid={};G.players.forEach(p=>G.byUid[p.uid]=p);mapEvents()}
+function rebuild(){G.others.forEach(migrate);G.players=[G.me,...G.others.filter(p=>p.season===G.season.num&&!p.banned)].filter(Boolean);G.byUid={};G.players.forEach(p=>G.byUid[p.uid]=p);mapEvents()}
 function mapEvents(){const pl=u=>G.byUid[u]||{uid:u,name:'؟',x:50,y:50};
  const seen={};G.attAll.concat([]).forEach(a=>seen[a.id]=a);G.att=Object.values(seen).filter(a=>a.state==='go'&&inSeason(a)).map(a=>({id:a.id,from:pl(a.from),to:pl(a.to),army:a.army,at:a.at,kind:'go'}));
  const sv={};G.visAll.forEach(v=>sv[v.id]=v);G.vis=Object.values(sv).filter(v=>v.state==='go'&&inSeason(v)).map(v=>({id:v.id,from:pl(v.from),to:pl(v.to),purpose:v.purpose,opt:v.opt||{},at:v.at,wait:v.at+6,state:G.now>=v.at?'wait':'go'}));
@@ -239,8 +246,7 @@ async function adminSeason(fn){await DB.txn(async tx=>{const s=await tx.get('con
 async function adminPlayer(uid,fn){await wtxn([uid],[],(docs)=>{const p=docs[uid];if(!p)return false;return fn(p)},true)}
 function hdr(){const me=G.me,d=Math.floor(G.now/24)+1;document.getElementById('clock').textContent='اليوم '+N(Math.min(d,30))+' من ٣٠ · الساعة '+N(G.now%24);
  document.getElementById('speed').innerHTML='<span class="mut">الموسم '+N(G.season.num)+(G.season.scale!==1?' · سرعة ×'+N(G.season.scale):'')+' · '+me.name+'</span><span class="row"><button data-act="help" class="pri">ساعدني يا شيخ</button><button data-act="logout">خروج</button></span>';
- const low=me.water<cap(me)*.25||me.rodes<cap(me)*.25;
- document.getElementById('res').innerHTML=[['الذهب',me.gold,0],['الماء',me.water,low],['الرودس',me.rodes,low],['الإبل',me.camels.length,0]].map(r=>'<div'+(r[2]?' class="low"':'')+'><b>'+N(r[1])+'</b>'+r[0]+'</div>').join('');
+ const sol=sum(me.sol),pc=penCap(me.b.pen);document.getElementById('res').innerHTML=[['🪙','الذهب',N(me.gold),0],['💧','الماء',N(me.water),me.water<cap(me)*.25],['🌾','الرودس',N(me.rodes),me.rodes<cap(me)*.25],['🐪','الإبل',N(me.camels.length)+'<small>/'+N(pc)+'</small>',me.camels.length>pc],['🐑','الغنم',N(me.sheep)+'<small>/'+N(sheepCap(me))+'</small>',me.sheep<sol/10],['⚔️','الجنود',N(sol),me.hung>0]].map(r=>'<div'+(r[3]?' class="low"':'')+'><span class="em">'+r[0]+'</span><b>'+r[2]+'</b>'+r[1]+'</div>').join('');
  const a=advice(me),al=[];al.push('<div class="alert" style="border-color:var(--line);color:var(--fg)"><b>الشيخ '+a.sh.name+' ('+a.sh.type+'):</b> '+a.t+'</div>');
  G.auc.filter(a=>a.state==='open').forEach(a=>al.push('<div class="alert" style="border-color:var(--acc);color:var(--fg)">🔔 مزاد مفتوح في السوق: '+AK[a.kind]+' · باقي '+D1(Math.max(0,a.end-G.now))+' ساعة</div>'));
  if(G.season.announce)al.push('<div class="alert">📢 '+G.season.announce+'</div>');
@@ -248,7 +254,7 @@ function hdr(){const me=G.me,d=Math.floor(G.now/24)+1;document.getElementById('c
  if(me.short>0)al.push('<div class="alert bad">عجز علف منذ '+D1(me.short)+' ساعة. بعد ٢٤ ساعة تبدأ الإبل بالهلاك.</div>');
  G.att.filter(a=>a.to===me&&a.at-G.now<=me.b.tower).forEach(a=>al.push('<div class="alert bad">هجوم قادم من '+a.from.name+' بعد '+D1(a.at-G.now)+' ساعة</div>'));
  if(G.now>=SEASON)al.push('<div class="alert">انتهى الموسم. الترتيب النهائي في تبويب الترتيب. ننتظر الموسم الجديد.</div>');
- document.getElementById('alerts').innerHTML=al.join('');chipsUI();if(view==='camp')document.getElementById('tag').textContent=me.name+' · خيمة '+N(me.b.tent);
+ document.getElementById('alerts').innerHTML=al.join('');chipsUI();
  const tabs=TABS.concat(me.name===ADMIN?[['ad','الأداري']]:[]);document.getElementById('tabs').innerHTML=tabs.map(t=>'<button data-act="tab" data-v="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+'</button>').join('')}
 function panel(){const f={c:pC,s:pS,m:pM,g:pG,k:pK,t:pT,r:pR,l:pL,ad:pAd}[tab];if(!f)return;const act=document.activeElement,pn=document.getElementById('panel');if(act&&(act.tagName==='SELECT'||act.tagName==='INPUT')&&pn.contains(act))return;pn.innerHTML=f()}
 function refresh(){if(!G.me)return;hdr();panel()}
@@ -309,14 +315,14 @@ function drawSheikh(){const c=$('shimg').getContext('2d');c.imageSmoothingEnable
  R(20,10,3,2,GD);R(21,12,1,26,'#6b4a2a');R(19,22,3,3,SK);R(8,35,4,2,'#3a2414');R(13,35,4,2,'#3a2414')}
 drawSheikh();
 const tgBtn=v=>'#tabs button[data-v="'+v+'"]';
-const setV=v=>{view=v;selB=null;selT=null;badgeKey='';document.querySelectorAll('.badge').forEach(x=>x.remove())};
+const setV=v=>{view=v;selB=null;selC=0;selT=null;badgeKey='';document.querySelectorAll('.badge').forEach(x=>x.remove())};
 const TOURSTEPS=[
  {t:'حيّاك الله يا {name}. أنا الشيخ {shn}. خلني أوريك البداية بسرعة.'},
  {t:'أنا شيخ مخيمك. أخذت نوعي من أكثر جنودك قوة، وإذا بدّلت جيشك يتبدّل نوعي. الحين أنا شيخ {type}.',tg:tgBtn('s'),pre:()=>{tab='c'}},
  {t:'وانتبه: لو فشل هجومك، ممكن أموت بالمعركة. إذا متّ يتولى شيخ غيري مكاني ويكمل معك، وخبرتك ما تروح.'},
  {t:'هذي موارد مخيمك: الذهب والماء والرودس وعدد الإبل. عندك ٣٠ ناقة و٢٠ غنم، وهي تاكل ماء ورودس، لا تخلّيها تجوع.',tg:'#res',pre:()=>{setV('camp');tab='c'}},
  {t:'المرعى يجيب الماء والرودس. اضغط على «المرعى» في الصورة، وبعدها زر «رقّه» يرفعه.',tg:'#chips button[data-v="past"]',pre:()=>{setV('camp');tab='c'}},
- {t:'هذا زر «رقّه». يصرف ذهب ويأخذ وقته وانت برا اللعبة. ترقية وحدة بنفس الوقت.',tg:'#bcard button[data-act="up"]',pre:()=>{setV('camp');selB='past'}},
+ {t:'هذا زر «رقّه». يصرف ذهب ويكمل التصليح وانت برا اللعبة. وتقدر ترقّي أكثر من مبنى مع بعض.',tg:'#bcard button[data-act="up"]',pre:()=>{setV('camp');selB='past'}},
  {t:'هنا قطيعك. الإبل تتكاثر بالإضراب لحالها. المميزة غالية، اعتنِ فيها.',tg:'#panel .card',pre:()=>{setV('camp');tab='c'}},
  {t:'هذا «الجيش». تدرّب جنودك من هنا.',tg:'#views button[data-v="army"]',pre:()=>{setV('camp');tab='c'}},
  {t:'اضغط زر «درّب». الجنود بالذهب ويأخذون وقت. الدفاع بيحميك والهجوم ينهب.',tg:'#bcard button[data-act="tr"]',pre:()=>{setV('army');selT='mush'}},
@@ -324,7 +330,7 @@ const TOURSTEPS=[
  {t:'وإن احتجت شي، اضغط «ساعدني يا شيخ». أنا معك.',tg:'button[data-act="help"]',pre:()=>{setV('camp');tab='c'}}];
 const HELPT=[['start','كيف أبدأ؟'],['build','المباني والترقية'],['army','الجنود والهجوم'],['camels','الإبل والإضراب'],['visit','الزيارة والتحالف'],['market','السوق والمزاد'],['maz','المزاين']];
 const HELPS={
- build:[{t:'المباني: اضغط أي مبنى في الصورة يطلع كرته، والخيمة تفتح باقي المباني.',tg:'#chips',pre:()=>{setV('camp');tab='c';selB='tent'}},{t:'«رقّه» يصرف ذهب ويأخذ وقت. ترقية وحدة بنفس الوقت، فاختر بعقل.',tg:'#bcard button[data-act="up"]'}],
+ build:[{t:'المباني: اضغط أي مبنى في الصورة يطلع كرته، والخيمة تفتح باقي المباني.',tg:'#chips',pre:()=>{setV('camp');tab='c';selB='tent'}},{t:'«رقّه» يصرف ذهب ويأخذ وقت. وتقدر ترقّي أكثر من مبنى مع بعض ما دام عندك ذهب.',tg:'#bcard button[data-act="up"]'}],
  army:[{t:'اضغط «الجيش» ثم نوع الجنود لتدرّبهم بالذهب. الفرسان لهم حد حسب الثكنة، والهجّانة يحتاجون ناقة لكل واحد.',tg:'#views button[data-v="army"]',pre:()=>{setV('army');selT='mush'}},{t:'«درّب» يصرف ذهب ويأخذ وقت.',tg:'#bcard button[data-act="tr"]'},{t:'الهجوم: اختر نسبة جيشك واضغط «هاجم». اكشف دفاعه بالطلائع قبل. المحمي ما ينهجم عليه.',tg:tgBtn('t'),pre:()=>{setV('camp');tab='t'}}],
  camels:[{t:'الإبل: هذا قطيعك. تتكاثر بالإضراب لحالها، والحمل ٤٨ ساعة.',tg:'#panel .card',pre:()=>{setV('camp');tab='c'}},{t:'«شبك» يحمي أفضل إبلك، «يدوي» يستثنيها من الإضراب التلقائي، «مزاين» تدخلها المزاين.',tg:'#panel table'}],
  visit:[{t:'«سير على فلان» تزور لاعب: تحالف، هدنة، إضراب فحل منتج، أخبار، أو هدية. والتحالف حتى ٣ لاعبين.',tg:'#panel .card',pre:()=>{setV('camp');tab='s'}}],

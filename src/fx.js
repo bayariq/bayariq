@@ -52,19 +52,3 @@ function fxCheck(){const me=G.me;if(!me)return;
  const hb=document.querySelector('#speed .pri');if(hb)hb.style.animationDelay=(-(performance.now()%2400))+'ms';
 }
 const _hdr0=hdr;hdr=function(){_hdr0();try{fxCheck()}catch(e){console.warn(e)}};
-/* الشيخ يتمشى في المخيم */
-function fxSheikh(t){const me=G.me;if(!me||view!=='camp')return;const away=me.away>G.now;
- if(!FX.sw)FX.sw={mode:away?'gone':'idle',prev:away,t0:0};const s=FX.sw;
- if(away&&!s.prev){s.mode='leave';s.t0=t}else if(!away&&s.prev){s.mode='enter';s.t0=t}s.prev=away;
- let x,dir,walk=true;
- if(s.mode==='leave'){const p=(t-s.t0)/4;if(p>=1){s.mode='gone';return}x=90+85*p;dir=1}
- else if(s.mode==='enter'){const p=(t-s.t0)/4;if(p>=1){s.mode='idle';return}x=175-85*p;dir=-1}
- else if(s.mode==='gone')return;
- else{x=90+Math.sin(t*.35)*30;dir=Math.cos(t*.35)>=0?1:-1;walk=Math.abs(Math.cos(t*.35))>.15}
- const y=134,st=walk?Math.floor(t*5)%2:0,X=Math.round(x),sx=dir>0?0:1;
- R(X,y-1,8,1,'rgba(90,40,10,.3)');
- R(X+2,y-13,4,3,'#d9a37a');R(X+1,y-14,6,2,'#f4efe4');R(X+1,y-12,1,3,'#f4efe4');R(X+6,y-12,1,3,'#f4efe4');R(X+1,y-15,6,1,'#b8392e');
- R(X+1,y-10,6,7,'#f4efe4');R(X+(dir>0?5:1),y-10,2,7,'#d8d0bf');R(X+1,y-6,6,1,'#c9a24a');
- R(X+2+st,y-3,2,3,'#d9a37a');R(X+4-st,y-3,2,3,'#d9a37a');
-}
-const _fr0=frame;frame=function(ms){_fr0(ms);try{fxSheikh(ms/1000)}catch(e){}};
