@@ -151,9 +151,13 @@ function campScene(t,me,dt,own){const bl=buildings(me),l=bl.l,fc=FLAGC[me.color]
  add(pb,()=>{pf.front();if(q('pen'))works(200,pb+2,150,40,t)});
  camelsOf(me,l,t,dt).forEach(s=>add(s.y,()=>{if(own&&s.c.id===selC){g.lineWidth=2;g.strokeStyle='#fff';g.fillStyle='rgba(255,211,106,.5)';g.beginPath();g.ellipse(s.x,s.y,24*s.k,8*s.k,0,0,TAU);g.fill();g.stroke()}put(camelSp(s.c,s.st,s.pose,s.fr),s.x,s.y,s.k,s.d<0);if(own)HIT.push({id:s.c.id,x:s.x,y:s.y-22*s.k,r:Math.max(11,23*s.k)})}));
  sheikhWalk(t,me,add);
+ if(me.thalul&&!tripInfo(me)&&!(me.away>G.now))add(176,()=>put(thalulSp(-1,0),292,176,.82,true));
  items.sort((a,b)=>a.y-b.y).forEach(o=>o.f());return l.H}
 function sheikhWalk(t,me,add){if(me.away>G.now||tripInfo(me))return;const c=Math.cos(t*.22),w=Math.abs(c)>.25;add(186,()=>put(sheikhSp(w?Math.floor(t*4)%2:0),205+Math.sin(t*.22)*52,186,1.45,c<0))}
 const sheikhSp=f=>manSp('sheikh',{robe:'#f7f3ea',head:'#fbf8f0',bisht:'#5b3a1e',it:'stick',f});
+/* الذلول: أنحف وأعلى، وعليها شداد وخرج */
+const thalulArt=(fr,ride)=>{g.save();g.scale(.95,1.04);drawCamel('شقح',false,5,false,fr<0?'stand':'walk',Math.max(0,fr));g.restore();P('#1f4f7a',[[-9,-37],[1,-41],[11,-36],[12,-24],[0,-21],[-10,-24]]);P('#e9b93b',[[-9.6,-27],[0,-24],[12,-27],[12,-24],[0,-21],[-10,-24]]);for(let i=-8;i<11;i+=3.6)Ln('#e9b93b',1,[i,-23],[i,-18]);Ln('#6b4a2a',2,[-4,-40],[-5,-47]);Ln('#6b4a2a',2,[6,-39],[7,-46]);if(ride){g.save();g.translate(1,-30);g.beginPath();g.rect(-20,-40,44,36);g.clip();man({robe:'#f7f3ea',head:'#fbf8f0',bisht:'#5b3a1e',it:'stick'});g.restore()}};
+const thalulSp=(fr,ride)=>sprite('th'+fr+ride,80,86,34,78,()=>thalulArt(fr,ride));
 /* ---- إطار الجيش ---- */
 const TENT_N=50; // كل خيمة تكفي ٥٠ جندي، ولكل نوع خيامه
 const ABOX={mush:{x:8,y:60,w:186,h:124,c:50},ram:{x:206,y:60,w:186,h:124,c:50},haj:{x:8,y:212,w:186,h:130,c:202},fur:{x:206,y:212,w:186,h:130,c:202},tal:{x:107,y:366,w:186,h:112,c:356}};
