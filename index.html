@@ -520,7 +520,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='ad_ban'&&isAdmin())await adminPlayer(v,p=>{const b=blocked(p);p.banned=!b;if(b){p.stop=null;p.wr=null}});
  else if(a==='ad_free'&&isAdmin())await adminPlayer(v,p=>{p.banned=false;p.stop=null;p.wr=null;log(p,'الأداري فك عنك الإيقاف والتنبيهات')});
  else if(a==='uidcp'){try{await navigator.clipboard.writeText(G.uid);b.textContent='انتسخ ✔'}catch(e){b.textContent='اضغط مطوّل على الرقم وانسخه'}}
- else if(a==='ad_del'&&isAdmin()){if(ui.delc!==v)ui.delc=v;else{ui.delc='';const dn=(G.others.find(p=>p.uid===v)||{}).name;await DB.del('players/'+v);if(dn)await DB.del('names/'+hexName(dn))}}
+ else if(a==='ad_del'&&isAdmin()){if(ui.delc!==v)ui.delc=v;else{ui.delc='';const dn=(G.others.find(p=>p.uid===v)||{}).name;await DB.del('players/'+v);if(dn){const k='names/'+hexName(dn),o=await DB.get(k);if(o&&o.uid===v)await DB.del(k)}}}
  }catch(err){if(err&&err.code)netFail(err,err.saveErr);else console.warn(err)}
  refresh()});
 /* ================= الدخول والجلسة ================= */
