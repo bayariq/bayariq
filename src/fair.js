@@ -1,6 +1,6 @@
 
 /* ===== العدل: حد للعطا على قد الحلال، تنبيهات، وعلامة الجوال ===== */
-const ADMIN_UID=''; // ينحط هنا رقم حساب الأداري بعد أول دخول له بقوقل
+const ADMIN_UID='UezrMSzwgYWWtM7X4xnr6OvJweI2'; // رقم حساب الأداري
 const isAdmin=()=>!!G.me&&(ADMIN_UID?G.uid===ADMIN_UID:G.me.name===ADMIN);
 const blocked=p=>!!(p&&(p.banned||p.stop));
 /* رقم عشوائي محفوظ بالمتصفح: يقول لنا إن حسابين من نفس الجوال، وما فيه أي معلومة شخصية */

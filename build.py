@@ -11,6 +11,7 @@ for a,c in [('ناقة فردية مميزة', 'ناقة فردية'), ('فرد�
 if len(sys.argv)>2 and sys.argv[1]=='demo':
     out=re.sub(r'<script src="https://www.gstatic.com[^>]*></script>\n','',out)
     out=re.sub(r"const DB=location.*","const DB=makeMock();",out)
+    out=re.sub(r"const ADMIN_UID='[^']*'","const ADMIN_UID=''",out) # في التجربة الأداري بالاسم
     i=out.rindex('</script>'); out=out[:i]+open('src/demo.js').read()+out[i:]
     out=out.replace('<title>البيارق</title>','<title>البيارق تجربة الخريطة</title>\n<meta name="claude:search" content="لعبة البيارق، نسخة تجربة لخريطة المخيم بالتقريب والتبعيد بإصبعين. فيها مخيم وإبل وجنود وسوق ولاعبين وهميين وشيوخ يمشون بين المخيمات. لعبة استراتيجية بدوية تشبه ترافيان.">')
     out=re.sub(r'<link rel="(apple-touch-icon|icon|manifest)"[^>]*>\n','',out)
