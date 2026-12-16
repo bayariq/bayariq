@@ -355,7 +355,8 @@ $('lt1').onclick=()=>pinTab(1);$('lt2').onclick=()=>pinTab(2);
 const pinWeak=x=>/^(.)\1+$/.test(x)||'01234567890123456789'.includes(x)||'98765432109876543210'.includes(x)||/^(..)\1+$/.test(x)||/^(...)\1+$/.test(x);
 const pinBad=x=>!/^\d{6,20}$/.test(x)?'الرقم السري لازم يكون ٦ أرقام أو أكثر.':pinWeak(x)?'هذا الرقم سهل وينعرف بسرعة، اختر رقم ثاني.':'';
 async function nameDoc(n){try{return{ok:true,d:await limit(DB.get('names/'+hexName(n)))}}catch(e){if(e&&e.code==='permission-denied')return{ok:false,d:null};throw e}}
-$('pform').onsubmit=async e=>{e.preventDefault();const n=nameOk($('pname').value),x=toEn($('ppin').value);lerr('');if(n.length<2){lerr('اكتب اسمك، من ٢ إلى ٢٠ حرف.');return}if(pinMode===2&&pinBad(x)){lerr(pinBad(x));return}if(!x){lerr('اكتب رقمك السري.');return}$('pgo').disabled=true;
+$('pform').onsubmit=e=>e.preventDefault();
+$('pgo').onclick=async e=>{e.preventDefault();const n=nameOk($('pname').value),x=toEn($('ppin').value);lerr('');if(n.length<2){lerr('اكتب اسمك، من ٢ إلى ٢٠ حرف.');return}if(pinMode===2&&pinBad(x)){lerr(pinBad(x));return}if(!x){lerr('اكتب رقمك السري.');return}$('pgo').disabled=true;
  try{const{ok,d}=await nameDoc(n);
   if(pinMode===2){if(d){lerr('الاسم مأخوذ. إذا هو لك ادخل من «عندي مخيم»، وإلا اختر اسم ثاني.');return}
    for(let i=0;;i++){try{pinG=i;await DB.pinNew(n,x,i);break}catch(er){if(er.code!=='auth/email-already-in-use'||i>=5)throw er;if(!ok)throw er}}}
