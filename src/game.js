@@ -243,7 +243,7 @@ function pAd(){const sc=G.season.scale,all=[G.me,...G.others];const act24=all.fi
  '<div class="card"><h3><span>موسم جديد</span></h3><div class="mut">يبدأ الكل من جديد بمخيم جديد، وتنتهي الحماية الحالية.</div><div class="row"><button data-act="ad_new" class="'+(ui.newc?'pri':'')+'">'+(ui.newc?'تأكيد: ابدأ موسم جديد':'ابدأ موسم جديد')+'</button>'+(ui.newc?'<button data-act="ad_newx">إلغاء</button>':'')+'</div></div>'+
  '<div class="card"><h3><span>إعلان للكل</span></h3><div class="row"><input type="text" id="ann" data-k="ann" value="'+(ui.ann||'').replace(/"/g,'&quot;')+'" placeholder="نص الإعلان" style="flex:1;min-width:0"><button data-act="ad_ann" class="pri">انشر</button></div><div class="mut">الحالي: '+(G.season.announce||'لا يوجد')+'</div>'+(G.season.announce?'<button data-act="ad_annx">🗑 احذف الإعلان</button>':'')+'</div>'+
  pSus()+
- '<div class="card sc"><h3><span>اللاعبين</span></h3><table>'+all.map(p=>'<tr><td><b>'+p.name+'</b>'+(blocked(p)?' ⛔':'')+(p.season!==G.season.num?' (موسم قديم)':'')+'<br><span class="mut">'+ago(p.seen)+' · إبل '+N(p.camels.length)+'</span></td><td>'+(p.uid===G.uid?'':'<div class="row"><button data-act="ad_prot" data-v="'+p.uid+'">حماية +٢٤س</button><button data-act="ad_gold" data-v="'+p.uid+'">+١٠٠٠ ذهب</button><button data-act="ad_camel" data-v="'+p.uid+'">+٥ إبل</button><button data-act="ad_ban" data-v="'+p.uid+'">'+(blocked(p)?'فك الإيقاف':'إيقاف')+'</button><button data-act="ad_del" data-v="'+p.uid+'" class="'+(ui.delc===p.uid?'pri':'')+'">'+(ui.delc===p.uid?'تأكيد الحذف':'حذف')+'</button></div>')+'</td></tr>').join('')+'</table><div class="mut">«حذف» يمسح مخيم اللاعب ويبدأ بمخيم جديد عند دخوله. واسمه يصير متاح لغيره.</div></div>';return h}
+ npCard()+'<div class="card sc"><h3><span>اللاعبين</span></h3><table>'+all.map(p=>'<tr><td><b>'+p.name+'</b>'+(blocked(p)?' ⛔':'')+(p.season!==G.season.num?' (موسم قديم)':'')+'<br><span class="mut">'+ago(p.seen)+' · إبل '+N(p.camels.length)+'</span></td><td>'+(p.uid===G.uid?'':'<div class="row"><button data-act="ad_prot" data-v="'+p.uid+'">حماية +٢٤س</button><button data-act="ad_gold" data-v="'+p.uid+'">+١٠٠٠ ذهب</button><button data-act="ad_camel" data-v="'+p.uid+'">+٥ إبل</button><button data-act="ad_ban" data-v="'+p.uid+'">'+(blocked(p)?'فك الإيقاف':'إيقاف')+'</button><button data-act="ad_pin" data-v="'+p.uid+'" class="'+(ui.pinc===p.uid?'pri':'')+'">'+(ui.pinc===p.uid?'تأكيد الرقم الجديد':'🔑 رقم سري جديد')+'</button><button data-act="ad_del" data-v="'+p.uid+'" class="'+(ui.delc===p.uid?'pri':'')+'">'+(ui.delc===p.uid?'تأكيد الحذف':'حذف')+'</button></div>')+'</td></tr>').join('')+'</table><div class="mut">«حذف» يمسح مخيم اللاعب ويبدأ بمخيم جديد عند دخوله. واسمه يصير متاح لغيره.</div></div>';return h}
 async function adminSeason(fn){await DB.txn(async tx=>{const s=await tx.get('config/season');const n=fn(s,gnow());tx.set('config/season',n)})}
 async function adminPlayer(uid,fn){await wtxn([uid],[],(docs)=>{const p=docs[uid];if(!p)return false;return fn(p)},true)}
 const setH=(id,h)=>{const e=document.getElementById(id);if(e&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
@@ -331,6 +331,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='ad_camel'&&isAdmin())await adminPlayer(v,p=>{for(let i=0;i<5;i++)p.camels.push(mkCamel(p,3));log(p,'وصلتك مكافأة ٥ إبل')});
  else if(a==='ad_ban'&&isAdmin())await adminPlayer(v,p=>{const b=blocked(p);p.banned=!b;if(b){p.stop=null;p.wr=null}});
  else if(a==='ad_free'&&isAdmin())await adminPlayer(v,p=>{p.banned=false;p.stop=null;p.wr=null;log(p,'الأداري فك عنك الإيقاف والتنبيهات')});
+ else if(a==='ad_pin'&&isAdmin()){if(ui.pinc!==v){ui.pinc=v;ui.np=null;ui.npe=''}else{ui.pinc='';b.disabled=true;try{await adminPin(v)}catch(e){console.warn(e);ui.npe=e&&e.code==='permission-denied'?'ما مشى. انشر قواعد فايربيس الجديدة أول.':e&&e.code==='auth/operation-not-allowed'?'فعّل Email/Password في فايربيس أول.':'ما مشى، جرّب مرة ثانية.'}}}
+ else if(a==='npcp'){try{await navigator.clipboard.writeText(npTxt());b.textContent='انتسخت ✔'}catch(e){b.textContent='اكتب الرقم يدوي'}return}
+ else if(a==='npx')ui.np=null;
  else if(a==='uidcp'){try{await navigator.clipboard.writeText(G.uid);b.textContent='انتسخ ✔'}catch(e){b.textContent='اضغط مطوّل على الرقم وانسخه'}}
  else if(a==='ad_del'&&isAdmin()){if(ui.delc!==v)ui.delc=v;else{ui.delc='';const dn=(G.others.find(p=>p.uid===v)||{}).name;await DB.del('players/'+v);if(dn){const k='names/'+hexName(dn),o=await DB.get(k);if(o&&o.uid===v)await DB.del(k)}}}
  }catch(err){if(err&&err.code)netFail(err,err.saveErr);else console.warn(err)}
@@ -342,12 +345,33 @@ const ERR={'auth/popup-blocked':'المتصفح منع نافذة قوقل. اس
 let pendingColor=null,regUser=null;
 const lshow=k=>{$('login').hidden=false;for(const i of['lform','lreg','lwait','lblock'])$(i).hidden=i!==k};
 $('ggl').onclick=async()=>{lerr('');try{await DB.google()}catch(e){if(!['auth/popup-closed-by-user','auth/cancelled-popup-request','auth/user-cancelled'].includes(e.code))lerr(ERR[e.code]||'تعذر الدخول بقوقل، جرّب مرة ثانية.')}};
+/* ---- الاسم والرقم السري ---- */
+let pinMode=1,pinG=0;
+const toEn=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\s/g,'');
+function pinTab(k){pinMode=k;lerr('');$('lt1').className=k===1?'on':'';$('lt2').className=k===2?'on':'';const i=$('ppin');i.type=k===1?'password':'text';i.autocomplete=k===1?'current-password':'off';i.value='';$('pgo').textContent=k===1?'دخول':'التالي';$('phint').textContent=k===1?'نسيت رقمك؟ كلم الأداري يعطيك رقم جديد.':'الرقم السري من ٦ أرقام أو أكثر. ما نطلب إيميل ولا جوال، فاحفظ رقمك.'}
+$('lt1').onclick=()=>pinTab(1);$('lt2').onclick=()=>pinTab(2);
+{let nm='';try{nm=localStorage.getItem('bayariq_nm')||''}catch(e){}$('pname').value=nm;pinTab(nm?1:2)}
+/* الأرقام اللي تنعرف من أول محاولة */
+const pinWeak=x=>/^(.)\1+$/.test(x)||'01234567890123456789'.includes(x)||'98765432109876543210'.includes(x)||/^(..)\1+$/.test(x)||/^(...)\1+$/.test(x);
+const pinBad=x=>!/^\d{6,20}$/.test(x)?'الرقم السري لازم يكون ٦ أرقام أو أكثر.':pinWeak(x)?'هذا الرقم سهل وينعرف بسرعة، اختر رقم ثاني.':'';
+async function nameDoc(n){try{return{ok:true,d:await limit(DB.get('names/'+hexName(n)))}}catch(e){if(e&&e.code==='permission-denied')return{ok:false,d:null};throw e}}
+$('pform').onsubmit=async e=>{e.preventDefault();const n=nameOk($('pname').value),x=toEn($('ppin').value);lerr('');if(n.length<2){lerr('اكتب اسمك، من ٢ إلى ٢٠ حرف.');return}if(pinMode===2&&pinBad(x)){lerr(pinBad(x));return}if(!x){lerr('اكتب رقمك السري.');return}$('pgo').disabled=true;
+ try{const{ok,d}=await nameDoc(n);
+  if(pinMode===2){if(d){lerr('الاسم مأخوذ. إذا هو لك ادخل من «عندي مخيم»، وإلا اختر اسم ثاني.');return}
+   for(let i=0;;i++){try{pinG=i;await DB.pinNew(n,x,i);break}catch(er){if(er.code!=='auth/email-already-in-use'||i>=5)throw er;if(!ok)throw er}}}
+  else{if(d&&!d.p){lerr('هذا المخيم دخوله بقوقل. ادخل بقوقل، أو كلم الأداري يعطيك رقم سري له.');return}pinG=d&&d.g||0;try{await DB.pinIn(n,x,pinG)}catch(er){if(['auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found'].includes(er.code)){lerr(ok&&!d?'ما لقينا مخيم بهذا الاسم. إذا أول مرة تلعب اختر «لاعب جديد».':'الاسم أو الرقم السري غلط.');return}throw er}}
+ }catch(er){lerr(er.code==='auth/operation-not-allowed'?'الدخول بالرقم السري مو مفعّل. تواصل مع الأداري.':er.code==='auth/email-already-in-use'?'الاسم مأخوذ. إذا هو لك ادخل من «عندي مخيم»، وإلا اختر اسم ثاني.':ERR[er.code]||NETMSG[er.code]||'تعذر الدخول، جرّب مرة ثانية.')}finally{$('pgo').disabled=false}};
+/* الأداري يعطي رقم سري جديد لأي مخيم، حتى اللي دخوله بقوقل */
+async function adminPin(u){const pl=G.byUid[u];if(!pl)return;const path='names/'+hexName(pl.name),d=await DB.get(path)||{uid:u,name:pl.name};let x;do{x=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)}while(pinWeak(x));let id,g=d.p?(d.g||0)+1:1;for(let i=0;;i++,g++){try{id=await DB.pinFor(pl.name,x,g);break}catch(e){if(e.code!=='auth/email-already-in-use'||i>=5)throw e}}
+ await DB.set('links/'+id,{uid:u,name:pl.name});await DB.set(path,{...d,p:1,g});ui.np={u,n:pl.name,x}}
+const npTxt=()=>'البيارق\nاسمك: '+ui.np.n+'\nرقمك السري: '+ui.np.x+'\nhttps://fale7battal-hub.github.io/bayariq/';
+const npCard=()=>ui.np?'<div class="card goldc"><h3><span>🔑 الرقم السري الجديد</span></h3><div>'+esc(ui.np.n)+': <b style="font-size:1.3em;direction:ltr;unicode-bidi:isolate">'+ui.np.x+'</b></div><div class="mut">أرسله له الحين، ما يطلع لك مرة ثانية. ورقمه القديم وقف.</div><div class="row"><button class="pri" data-act="npcp">انسخ الرسالة</button><button data-act="npx">تمام</button></div></div>':ui.npe?'<div class="card"><div class="err">'+ui.npe+'</div></div>':'';
 $('bother').onclick=$('bother2').onclick=async()=>{await DB.signOut();location.reload()};
 /* الاسم ما يتكرر: كل اسم له مستند باسم صاحبه */
 const nameOk=s=>cleanName(s).replace(/^[^\u0600-\u06FFa-zA-Z0-9]+/,'');
-async function claimName(n){const path='names/'+hexName(n);return limit(DB.txn(async tx=>{const r=await tx.get(path);if(r&&r.uid!==G.uid)return false;if(!r)tx.set(path,{uid:G.uid,name:n});return true}))}
+async function claimName(n){const path='names/'+hexName(n);return limit(DB.txn(async tx=>{const r=await tx.get(path);if(r&&r.uid!==G.uid)return false;if(!r)tx.set(path,regUser&&regUser.pin?{uid:G.uid,name:n,p:1,g:pinG}:{uid:G.uid,name:n});return true}))}
 async function register(name,color){const n=nameOk(name);if(n.length<2){lerr('الاسم من ٢ إلى ٢٠ حرف.');return false}if(!color){lerr('اختر لون إبلك أولاً.');return false}if(!regUser)return false;lerr('');$('breg').disabled=true;
- try{if(!await claimName(n)){lerr('الاسم مأخوذ، اختر اسماً ثاني.');return false}const me=await freshCamp(n,color);lshow('lwait');await openCamp(regUser,me);return true}catch(e){console.warn(e);lshow('lreg');lerr('ما انحفظ. '+(NETMSG[e&&e.code]||'جرّب مرة ثانية.'));return false}finally{$('breg').disabled=false}}
+ try{if(!await claimName(n)){if(regUser.pin&&regUser.uid===regUser.auth){await DB.dropMe().catch(()=>{});await DB.signOut();regUser=null;started=false;lshow('lform');pinTab(2)}lerr('الاسم مأخوذ، اختر اسماً ثاني.');return false}const me=await freshCamp(n,color);lshow('lwait');await openCamp(regUser,me);return true}catch(e){console.warn(e);lshow('lreg');lerr('ما انحفظ. '+(NETMSG[e&&e.code]||'جرّب مرة ثانية.'));return false}finally{$('breg').disabled=false}}
 $('breg').onclick=()=>register($('lname').value,pendingColor);
 function showBlocked(){const p=G.me;$('sheikh').hidden=true;shMode='';closeSheet();lshow('lblock');$('lblockt').textContent='⛔ حسابك موقوف'+(p&&p.stop?' بسبب '+p.stop.why:'')+'. تواصل مع الأداري.'}
 const SW=(box,cb)=>{box.innerHTML=COLORS.map(c=>'<button type="button" data-c="'+c+'" style="background:'+FLAGC[c]+';color:'+(['وضح','شقح','صفر'].includes(c)?'#2a1c10':'#fff')+'">'+c+'</button>').join('');box.onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;box.querySelectorAll('button').forEach(x=>x.style.outline='');b.style.outline='3px solid var(--acc)';cb(b.dataset.c)}};
@@ -412,13 +436,13 @@ function checkReps(){const me=G.me;if(!me||shMode||!$('sheikh').hidden||!me.reps
 $('shnext').onclick=()=>{if(shMode==='rep0'||shMode==='maz'){$('sheikh').hidden=true;shMode='';$('shopts').innerHTML='';return}if(shMode==='rep'){$('sheikh').hidden=true;shMode='';act(p=>{if(!p.reps||!p.reps.length)return false;p.reps.shift()}).then(checkReps);return}if(shMode==='away'){closeAway();return}if(shMode!=='steps')return;stepI++;if(stepI>=stepsList.length)finishSteps(false);else showStep()};
 $('shskip').onclick=()=>{if(shMode==='steps')finishSteps(true);else{stopSpot();$('sheikh').hidden=true;shMode=''}};
 let started=false,subs=[],tickN=0;
-async function startSession(user){if(started)return;started=true;lerr('');if(!user.google){await DB.signOut();started=false;lshow('lform');lerr('الدخول صار بحساب قوقل.');return}G.uid=user.uid;lshow('lwait');
+async function startSession(user){if(started)return;started=true;lerr('');if(!user.google&&!user.pin){await DB.signOut();started=false;lshow('lform');return}user={...user,auth:user.uid};if(user.pin){const l=await DB.get('links/'+user.uid).catch(e=>{if(e&&e.code==='permission-denied')return null;throw e});if(l&&l.uid)user.uid=l.uid}G.uid=user.uid;lshow('lwait');
  let s=await DB.get('config/season');if(!s){await DB.txn(async tx=>{if(!await tx.get('config/season'))tx.set('config/season',{num:1,t0:Date.now(),g0:0,scale:1,announce:'',st:1})});s=await DB.get('config/season')}
  G.season=s;G.now=gnow();
- let me=await DB.get('players/'+user.uid);if(!me){regUser=user;lshow('lreg');return}if(me.season!==s.num)me=await freshCamp(me.name,me.color);await openCamp(user,me)}
+ let me=await DB.get('players/'+user.uid);if(!me){regUser=user;const fix=user.pin?nameOk($('pname').value)||user.name:'';$('lname').value=fix;$('lname').hidden=!!fix;$('lregt').textContent=fix?'اختر لون إبلك يا '+fix+'، مرة وحدة بس.':'اختر اسمك ولون إبلك، مرة وحدة بس.';lshow('lreg');return}if(me.season!==s.num)me=await freshCamp(me.name,me.color);await openCamp(user,me)}
 async function openCamp(user,me){const awB=me.ls||(me.tourDone&&me.seen?{t:me.seen}:null);
  if(markDev(me))needSave=true;if(blocked(me)){G.me=me;showBlocked();G.me=null;return}
- G.me=me;if(unfreeze(me))needSave=true;fixNames(G.me);advanceTo(G.me,Math.min(G.now,SEASON));rebuild();$('login').hidden=true;
+ try{localStorage.setItem('bayariq_nm',me.name)}catch(e){}G.me=me;if(unfreeze(me))needSave=true;fixNames(G.me);advanceTo(G.me,Math.min(G.now,SEASON));rebuild();$('login').hidden=true;
  subs.push(DB.listenDoc('config/season',x=>{if(!x)return;G.season=x;G.now=gnow();OFFERS=OFFERS.filter(o=>o.season===x.num);if(G.me&&G.me.season!==x.num)resetCamp();rebuild()}));
  subs.push(DB.listen('players',null,l=>{G.others=l.filter(p=>p.uid!==G.uid);rebuild()}));
  subs.push(DB.listenDoc('players/'+user.uid,d=>{if(!d){if(!saving)resetCamp();return}if(blocked(d)){G.me=d;showBlocked();return}if(!$('lblock').hidden){location.reload();return}if(G.me&&d.ver>G.me.ver&&mine[d.sv]!==d.ver){adoptMe(d);advanceTo(G.me,Math.min(G.now,SEASON))}}));

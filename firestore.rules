@@ -4,6 +4,10 @@ service cloud.firestore {
     function signed() { return request.auth != null; }
     // رقم حساب الأداري
     function admin() { return signed() && request.auth.uid == 'UezrMSzwgYWWtM7X4xnr6OvJweI2'; }
+    // اللاعب صاحب المخيم، أو حساب عطاه الأداري رقم سري جديد لنفس المخيم
+    function own(uid) { return signed() && (request.auth.uid == uid
+      || (exists(/databases/$(database)/documents/links/$(request.auth.uid))
+        && get(/databases/$(database)/documents/links/$(request.auth.uid)).data.uid == uid)); }
     function next() { return request.resource.data; }
     function prev() { return resource.data; }
 
@@ -14,14 +18,20 @@ service cloud.firestore {
     }
     // الأسماء: كل اسم لصاحبه، وما يتغير
     match /names/{n} {
-      allow read: if signed();
-      allow create: if signed() && next().uid == request.auth.uid;
+      allow get: if true; // الاسم قبل الدخول: مأخوذ أو لا
+      allow list: if signed();
+      allow create: if own(next().uid);
       allow update, delete: if admin();
+    }
+    // ربط الرقم السري الجديد بالمخيم: الأداري فقط، وكل واحد يقرا حقه
+    match /links/{id} {
+      allow read: if admin() || (signed() && request.auth.uid == id);
+      allow write: if admin();
     }
     // اللاعبين: الحذف وفك الإيقاف للأداري فقط، والاسم ورقم الحساب ما يتغيرون، والتنبيهات ما تنقص إلا بموسم جديد
     match /players/{uid} {
       allow read: if signed();
-      allow create: if admin() || (signed() && request.auth.uid == uid
+      allow create: if admin() || (own(uid)
         && next().uid == uid && next().banned == false && next().get('stop', null) == null);
       allow update: if admin() || (signed()
         && next().uid == uid
@@ -30,7 +40,7 @@ service cloud.firestore {
         && (prev().get('stop', null) == null || next().get('stop', null) == prev().stop)
         && (next().season == prev().season
           ? (prev().get('wr', null) == null || (next().get('wr', null) != null && next().wr.n >= prev().wr.n))
-          : request.auth.uid == uid));
+          : own(uid)));
       allow delete: if admin();
     }
     // أحداث اللعب: إضافة وتحديث للمسجلين، والحذف للأداري فقط
