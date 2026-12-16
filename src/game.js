@@ -6,12 +6,12 @@ Object.assign(BI,{mine:'مصدر الذهب الأساسي، وكل ما طور�
 const TABS=[['c','🐪','الإبل'],['s','🧔🏽','الشيخ'],['n','📝','ملاحظات'],['t','⚔️','الهجوم'],['k','🛒','السوق'],['m','🎪','المزاين'],['r','🏆','الترتيب'],['l','📜','السجل']];
 const SHN=['مناحي','سلطان','عايض','دغيم','ركاض','مشعل','نايف','مطلق'],FN=['دانة','شمعة','غزالة','ريم','ظبية','وضحى','عنود','سحابة'],MN=['هجرس','نشمي','بارق','صقر','ضيدان','ركاض','سحاب'],cname=sx=>pick(sx==='f'?FN:MN)+' '+Math.floor(rnd(90)+10);
 /* ترحيل مخيمات النسخة السابقة: المنجم بدل المعطن، وأكثر من ترقية بنفس الوقت */
-function migrate(p){if(!p.b)return;for(const l of[p.camels,p.mk,...(p.ret||[]).map(r=>r.camels)])for(const k of l||[]){if(k.sp&&k.sex==='m'){k.sp=false;k.pd=true}if(k.fp&&!k.sp&&!k.pd)k.fp=false}if(!p.b.mine)p.b.mine=1;if(!p.qs){p.qs=p.q?[p.q]:[];p.q=null}
+function migrate(p){if(!p.b)return;for(const k of p.camels||[])if(!k.og)k.og='مخيم '+p.name;for(const l of[p.camels,p.mk,...(p.ret||[]).map(r=>r.camels)])for(const k of l||[]){if(k.sp&&k.sex==='m'){k.sp=false;k.pd=true}if(k.fp&&!k.sp&&!k.pd)k.fp=false}if(!p.b.mine)p.b.mine=1;if(!p.qs){p.qs=p.q?[p.q]:[];p.q=null}
  if(p.b.hatch!==undefined)delete p.b.hatch;const i=p.qs.findIndex(q=>q.b==='hatch');if(i>=0)p.gold+=cost(p.qs.splice(i,1)[0].n,'hatch').g}
 function fixNames(p){migrate(p);if(p.nv)return;for(const k of p.camels||[]){const b=String(k.name||'').replace(/\s*\d+\s*$/,'').trim(),ok=(k.sex==='f'?FN:MN).includes(b);if(!ok)k.name=cname(k.sex)}p.nv=1}
-const PURP={ally:'تحالف',truce:'هدنة',peace:'صلح بعد معركة',sabeel:'إضراب فحل منتج',news:'تبادل أخبار',aid:'طلب مدد',gift:'عطا (٣ غنم)',raid:'غزو مشترك'};
+const PURP={ally:'تحالف',truce:'هدنة',peace:'صلح بعد معركة',sabeel:'ضراب فحل منتج',news:'تبادل أخبار',aid:'طلب مدد',gift:'عطا (٣ غنم)',raid:'غزو مشترك'};
 const TERM={peace:'عدم اعتداء',aid:'نجدة',trade:'تجارة'};
-const GRP=[[[0,1],'صغار'],[[2,3],'حقايق'],[[4],'جذاع'],[[5],'كبار']];
+const GRP=[[[0,1],'مفاريد'],[[2,3],'دق'],[[4],'جذاع'],[[5],'جل']];
 const ui={tgt:'',purp:'ally',t3:'',tp:1,ta:0,tt:0,fsel:'',msel:'',ssel:'',hcam:'',note:'',rep:'',stud:'',fem:'',ann:'',delc:'',newc:0};
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 const sheepCap=p=>20+20*(p.b.spen-1),fpCap=p=>p.b.fpen?1+2*p.b.fpen:0;
@@ -21,13 +21,13 @@ const gnow=()=>G.season.g0+(Date.now()-G.season.t0)/3.6e6*G.season.scale;
 function log(p,m){p.log.unshift('اليوم '+N(Math.floor(G.now/24)+1)+' · '+N(G.now%24)+'س: '+m);if(p.log.length>60)p.log.pop()}
 function canUp(p,b){const n=p.b[b]+1;if(n>10)return'أقصى مستوى';if(p.qs.some(q=>q.b===b))return'التصليح شغال';if(b!=='tent'&&n>p.b.tent)return'ارفع الخيمة أولاً';const c=cost(n,b);if(p.gold<c.g)return'ذهب ناقص';return''}
 function upgrade(p,b){if(canUp(p,b))return false;const n=p.b[b]+1,c=cost(n,b);p.gold-=c.g;p.qs.push({b,n,end:G.now+qDur({b,n})});log(p,'بدأت '+(b==='fpen'&&n===1?'شراء ':'ترقية ')+BN[b]+(n>1?' إلى '+N(n):''));return true}
-function mkCamel(p,st,sex){const sp=Math.random()<.06,sx=sex||(Math.random()<.35?'f':'m');return{id:nid(),sex:sx,color:Math.random()<.6?p.color:pick(COLORS),born:G.now-(st*10+rnd(9))*24,preg:0,cd:0,sp:sp&&sx==='f',pd:sp&&sx==='m',hold:sp,ent:false,fp:false,pr:0,q:Math.round(40+rnd(30)+(sp?18:0)),rate:sp?Math.round(10+rnd(60)):0,name:cname(sx)}}
+function mkCamel(p,st,sex,top){const sp=top===undefined?Math.random()<.06:top,sx=sex||(Math.random()<.35?'f':'m');return{id:nid(),og:p.name?'مخيم '+p.name:'',sex:sx,color:Math.random()<.6?p.color:pick(COLORS),born:G.now-(st*10+rnd(9))*24,preg:0,cd:0,sp:sp&&sx==='f',pd:false,hold:sp,ent:false,fp:false,pr:0,q:sp?Math.round(TOPQ+rnd(8)):Math.round(40+rnd(39)),rate:0,name:cname(sx)}}
 const vip=c=>c.sp||c.pd; // فردية (ناقة فقط) أو فحل منتج (ذكر فقط)
 const price=c=>Math.round(30+c.q*1.5+Math.min(5,Math.floor((G.now-c.born)/240))*8+(vip(c)?60:0));
-function sysCamel(p){const c=mkCamel(p,1+Math.floor(rnd(5)));c.color=pick(COLORS);c.listP=Math.round(price(c)*(1.1+rnd(.2)));return c}
+function sysCamel(p){const c=mkCamel(p,1+Math.floor(rnd(5)));c.color=pick(COLORS);c.og='السوق';c.listP=Math.round(price(c)*(1.1+rnd(.2)));return c}
 function mkPlayer(uid,name,col){const color=col||pick(COLORS);const p={uid,name,color,chosen:!!col,x:10+rnd(80),y:10+rnd(80),season:G.season.num,lastG:G.now,ver:0,seen:Date.now(),banned:false,gold:400,water:40,rodes:40,b:{tent:1,past:1,tower:1,barr:1,pen:1,store:1,spen:1,fpen:0,mine:1},qs:[],tq:[],sol:{mush:0,ram:0,haj:0,fur:0,tal:0},camels:[],short:0,dAcc:0,released:false,known:{},log:[],sheep:20,xp:0,hung:0,eatDebt:0,eff:1,aidBonus:0,rel:{},alId:null,truce:{},raidedBy:null,sabeel:0,wins:0,autoEnter:true,protEnd:G.now+72,away:0,shn:pick(SHN),ret:[],mk:[]};
- for(let i=0;i<30;i++){const k=mkCamel(p,3+Math.floor(rnd(3)),i<10?'f':'m');k.color=color;p.camels.push(k)}for(let i=0;i<6;i++)p.mk.push(sysCamel(p));
- log(p,'بدأ موسم جديد. عندك ٣٠ ناقة و٢٠ غنم، وحمايتك ٣ أيام. جهّز المرعى قبل ما ينقص العلف.');return p}
+ for(let i=0;i<30;i++){const t=i===0||i===10,k=mkCamel(p,3+Math.floor(rnd(3)),i<10?'f':'m',t);if(t)k.q=Math.round(TOPQ+rnd(4));k.color=color;p.camels.push(k)}for(let i=0;i<6;i++)p.mk.push(sysCamel(p));
+ log(p,'بدأ موسم جديد. عندك ٣٠ من الإبل و٢٠ من الغنم، وحمايتك ٣ أيام. جهّز المرعى قبل ما ينقص العلف.');return p}
 function ranks(p){const S=sum(p.sol),x=p.xp;return{S,ar:Math.min(Math.floor(S*.1),Math.floor(x/10)),fa:Math.min(Math.floor(S*.05),Math.floor(x/25)),qa:Math.min(3,Math.floor(x/60)),aq:Math.min(3,Math.floor(S/50),Math.floor(x/120)),za:Math.min(2,Math.floor(x/250))}}
 function rankBonus(p){const r=ranks(p);if(!r.S)return 0;return Math.min(.3,(r.ar*.05+r.fa*.1+r.qa*.15+r.aq*.2+r.za*.25)/r.S)}
 function sheikhOf(p){let b='mush',n=-1;for(const k of['mush','ram','haj','fur'])if(p.sol[k]>n){n=p.sol[k];b=k}return{name:p.shn,type:SN[b],rank:ranks(p).za>0?'زعيم':'شيخ'}}
@@ -48,16 +48,17 @@ function tickP(p,dt){if(p.mv&&G.now>=p.mv.at){p.x=p.mv.x;p.y=p.mv.y;p.mv=null;lo
  p.gold+=goldDay(p)/24*dt*(1+.05*tradeN(p));
  const cons=(p.camels.length*(p.released?.5:1)+p.sheep*.2)/24*dt;p.water-=cons;p.rodes-=cons;
  if(p.water<0||p.rodes<0){p.water=Math.max(0,p.water);p.rodes=Math.max(0,p.rodes);p.short+=dt}else p.short=0;
- if(p.short>=24){p.dAcc+=dt;if(p.dAcc>=6&&p.camels.length){p.dAcc=0;p.camels.splice(Math.floor(rnd(p.camels.length)),1);log(p,'⚠ ماتت ناقة من العجز')}}else p.dAcc=0;
- for(const k of p.camels)if(k.preg&&G.now>=k.preg){k.preg=0;k.cd=G.now+192*(1-.05*(p.b.pen-1));const spc=k.pr>0?k.pr:.05+.02*(p.b.pen-1);k.pr=0;const sp=Math.random()<spc,sx=Math.random()<.5?'m':'f';
-  p.camels.push({id:nid(),sex:sx,color:k.color,born:G.now,preg:0,cd:0,sp:sp&&sx==='f',pd:sp&&sx==='m',hold:sp,ent:false,fp:false,pr:0,q:Math.round(40+rnd(30)+(sp?18:0)),rate:sp?Math.round(10+rnd(60)):0,name:cname(sx)});log(p,sp?(sx==='f'?'ولدت ناقتك بكرة مميزة!':'ولدت ناقتك حواراً بيكبر ويصير فحل منتج!'):(sx==='f'?'ولدت ناقتك بكرة جديدة':'ولدت ناقتك حواراً جديداً'))}
+ if(p.short>=24){p.dAcc+=dt;if(p.dAcc>=6&&p.camels.length){p.dAcc=0;const z=p.camels.splice(Math.floor(rnd(p.camels.length)),1)[0];log(p,'⚠ '+(z.sex==='m'?'مات':'ماتت')+' '+z.name+' من الجوع، رقّ المرعى')}}else p.dAcc=0;
+ for(const k of p.camels)if(k.preg&&G.now>=k.preg){k.preg=0;k.cd=G.now+192*(1-.05*(p.b.pen-1));const bb=brBase(k.q,k.sq||(k.pr>0?82:55),p.b.pen,k.sm||k.pr>0);const sire=k.sid?p.camels.find(x=>x.id===k.sid):null;const fa=k.sr||(sire?{i:sire.id,n:sire.name}:null);k.pr=0;k.sq=0;k.sm=0;k.sid=0;k.sr=null;const q=Math.max(30,Math.min(99,Math.round(bb-9+rnd(18)))),top=q>=TOPQ,sx=Math.random()<.5?'m':'f';
+  const kid={id:nid(),og:'مخيم '+p.name,mo:{i:k.id,n:k.name},fa,sex:sx,color:k.color,born:G.now,preg:0,cd:0,sp:top&&sx==='f',pd:false,hold:top,ent:false,fp:false,pr:0,q,rate:0,name:cname(sx)};p.camels.push(kid);log(p,top?(sx==='f'?'ولدت ناقتك بكرة فردية! جمالها '+N(q)+'٪':'ولدت ناقتك حواراً طيّب! جماله '+N(q)+'٪'):(sx==='f'?'ولدت ناقتك بكرة جديدة':'ولدت ناقتك حواراً جديداً'));
+  if(sire&&top&&sx==='f'){sire.fd=(sire.fd||0)+1;sire.kd=(sire.kd||[]).concat({i:kid.id,n:kid.name}).slice(-12);if(sire.fd>=STUD_N&&!sire.pd){sire.pd=true;sire.hold=true;log(p,'🏆 صار «'+sire.name+'» فحل منتج! جاب فرديتين')}}}
  const pregN=p.camels.filter(k=>k.preg).length;let room=prodDay(L)-p.camels.length-pregN-p.sheep*.2;
  if(room>0){const fem=p.camels.filter(k=>k.sex==='f'&&!k.preg&&!k.hold&&G.now>=k.cd&&stage(p,k)>=3),mal=p.camels.filter(k=>k.sex==='m'&&!k.hold&&stage(p,k)>=3&&G.now>=(k.cd||0));
-  for(const f of fem){if(room<=0||!mal.length)break;const m=mal.pop();f.preg=G.now+48;m.cd=G.now+12;room--}}
+  for(const f of fem){if(room<=0||!mal.length)break;const m=mal.pop();f.preg=G.now+48;f.sq=m.q;f.sm=0;f.sid=m.id;f.sr={i:m.id,n:m.name};m.cd=G.now+12;room--}}
  if(p.sheep<sheepCap(p)&&room>0)p.sheep=Math.min(sheepCap(p),p.sheep+p.sheep*.5/84*dt);
  /* العشاء الساعة ٨ الليل: خروف لكل ١٠ جنود. لو ما كفّت الغنم، ناقة كبيرة، وبعدها يجوع الجيش لين يأكل */
  if(dinnerNo(G.now)>dinnerNo(G.now-dt))p.eatDebt=sum(p.sol)/10;let hungry=false;
- if(p.eatDebt>0){const e=Math.min(p.sheep,p.eatDebt);p.sheep-=e;p.eatDebt-=e;while(p.eatDebt>.01){const old=p.camels.find(k=>!vip(k)&&!k.fp&&stage(p,k)>=5);if(!old){hungry=true;break}p.camels.splice(p.camels.indexOf(old),1);p.eatDebt-=5;log(p,'ذُبحت ناقة عجوز لعشاء الجيش')}if(!hungry)p.eatDebt=0}
+ if(p.eatDebt>0){const e=Math.min(p.sheep,p.eatDebt);p.sheep-=e;p.eatDebt-=e;while(p.eatDebt>.01){const old=p.camels.filter(k=>!vip(k)&&!k.fp&&stage(p,k)>=5).sort((x,y)=>x.born-y.born)[0];if(!old){hungry=true;break}p.camels.splice(p.camels.indexOf(old),1);p.eatDebt-=5;log(p,(old.sex==='m'?'ذُبح ':'ذُبحت ')+stName(old,5)+' لعشاء الجيش')}if(!hungry)p.eatDebt=0}
  if(hungry)p.hung+=dt;else p.hung=Math.max(0,p.hung-dt*2);p.eff=Math.max(.5,1-p.hung/48*.5);
  for(let i=p.qs.length-1;i>=0;i--){const q=p.qs[i];if(G.now<q.end)continue;p.b[q.b]=q.n;p.qs.splice(i,1);log(p,(q.b==='fpen'&&q.n===1?'اكتمل شراء ':'اكتملت ترقية ')+BN[q.b]+(q.n>1?' إلى المستوى '+N(q.n):''))}
  while(p.tq.length&&G.now>=p.tq[0].end){const j=p.tq.shift();p.sol[j.t]+=j.n;log(p,'اكتمل تدريب '+N(j.n)+' '+SN[j.t])}
@@ -81,7 +82,7 @@ function buySheep(p,n){if(p.gold<SHEEP_G*n||p.sheep+n>sheepCap(p)+.001)return fa
 function sellC(id){const me=G.me,i=me.camels.findIndex(c=>c.id===id);if(i<0)return false;const c=me.camels[i];const v=Math.round(price(c)*.6);me.camels.splice(i,1);me.gold+=v;c.listP=Math.round(price(c)*1.15);c.fp=false;if(me.mk.length>=8)me.mk.shift();me.mk.push(c);log(me,'بعت '+c.name+' بيع سريع بـ '+N(v)+' ذهب')}
 function manualStrike(fid,mid){const me=G.me,f=me.camels.find(c=>c.id===fid);if(!f||f.sex!=='f'||f.preg||G.now<f.cd||stage(me,f)<3)return'الناقة مو جاهزة';
  const m=me.camels.find(c=>c.id===+mid);if(!m||m.sex!=='m'||G.now<(m.cd||0)||stage(me,m)<3)return'الفحل مو جاهز';m.cd=G.now+12;
- f.preg=G.now+48;f.pr=Math.min(.95,.1+m.rate/100);log(me,'إضراب يدوي لـ '+f.name+' (حظ المميز '+N(f.pr*100)+'٪)');return''}
+ f.preg=G.now+48;f.sq=m.q;f.sm=m.pd?1:0;f.sid=m.id;f.sr={i:m.id,n:m.name};f.pr=0;log(me,'ضرب «'+m.name+'» ناقتك '+f.name+'، '+brTxt(brBase(f.q,m.q,me.b.pen,f.sm)));return''}
 /* ================= الشبكة: حفظ ومعاملات ================= */
 let saving=false,needSave=false,lastSave=Date.now(),netErr=null;const mine={};
 const SAVE_MS=6e5; // حفظ تلقائي كل ١٠ دقائق، وكل حركة تنحفظ فوراً
@@ -133,7 +134,7 @@ function battleDocs(a,d,army,allies,docs){const A=attPower(army)*(1+rankBonus(a)
   const ls=pool.slice(0,nC);d.camels=d.camels.filter(c=>!ls.includes(c));ls.forEach(c=>{c.fp=false;c.hold=!!vip(c);c.ent=false});
   addRaid(a,d.uid);fg.rn=rn;const g=Math.floor(d.gold*.1*(1-.05*(d.b.store-1))*fac);d.gold-=g;for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*.7);
   a.xp+=Math.ceil(Dv/10)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army),f:fg}});fg.w=1;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);fg.c=ls.length;fg.g=g;fg.fr=breakCap(d,docs,a);
-  log(a,'انتصرت على '+d.name+' وراح ينهب '+N(ls.length)+' ناقة و'+N(g)+' ذهب');log(d,'⚠ '+a.name+' هجم عليك وانتصر ونهب '+N(ls.length)+' ناقة و'+N(g)+' ذهب'+(ls.some(c=>c.sp)?' (منها مميزة)':''))}
+  log(a,'انتصرت على '+d.name+' وراح ينهب '+N(ls.length)+' من الإبل و'+N(g)+' ذهب');log(d,'⚠ '+a.name+' هجم عليك وانتصر ونهب '+N(ls.length)+' من الإبل و'+N(g)+' ذهب'+(ls.some(c=>c.sp)?' (منها مميزة)':''))}
  else{const back={},rp={w:0,nm:d.name,sent:sum(army),f:fg};for(const k in army)back[k]=Math.floor(army[k]*.5);a.ret.push({rp,at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:[],gold:0});
   for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*(1-A/Dv*.2));a.xp=Math.floor(a.xp*.8);d.xp+=5;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);
   if(!a.cap&&Math.random()<.25){const o=a.shn;a.shn=pick(SHN.filter(x=>x!==o));rp.dead=o;log(a,'مات الشيخ '+o+' بالمعركة وتولى الشيخ '+a.shn)}
@@ -173,7 +174,7 @@ const from0=G.byUid[v0.from.uid],to0=G.byUid[v0.to.uid];const ids=[v0.from.uid,v
    else msg='التحالف ممتلئ أو مختلف'}
   else if(pu==='truce'){from.truce[to.name]=to.truce[from.name]=G.now+24;msg='هدنة ٢٤ ساعة مع '+to.name}
   else if(pu==='peace'){const r=from.raidedBy;if(r&&r.by===to.uid&&G.now-r.at<72){const g=Math.min(to.gold,Math.floor(r.g*.5));to.gold-=g;from.gold+=g;from.truce[to.name]=to.truce[from.name]=G.now+24;from.raidedBy=null;msg='صلح مع '+to.name+' وردّ لك '+N(g)+' ذهب'}else msg='ما فيه ما يُصلَح'}
-  else if(pu==='sabeel'){const f=from.camels.find(c=>c.id===+v.opt.fem),m=to.camels.find(c=>c.id===+v.opt.stud);if(f&&!f.preg&&m&&m.sex==='m'&&G.now>=(m.cd||0)){m.cd=G.now+12;f.preg=G.now+48;f.cd=0;f.pr=Math.min(.95,.1+m.rate/100);msg='ضرب فحل '+to.name+' «'+m.name+'» ناقتك '+f.name+' (حظ المميز '+N(f.pr*100)+'٪)'}else msg='الفحل مو جاهز أو تغيّر'}
+  else if(pu==='sabeel'){const f=from.camels.find(c=>c.id===+v.opt.fem),m=to.camels.find(c=>c.id===+v.opt.stud);if(f&&!f.preg&&m&&m.sex==='m'&&G.now>=(m.cd||0)){m.cd=G.now+12;f.preg=G.now+48;f.cd=0;f.sq=m.q;f.sm=m.pd?1:0;f.sid=0;f.sr={i:m.id,n:m.name,o:to.name};f.pr=0;msg='ضرب فحل '+to.name+' «'+m.name+'» ناقتك '+f.name+' ('+brTxt(brBase(f.q,m.q,from.b.pen,f.sm))+')'}else msg='الفحل مو جاهز أو تغيّر'}
   else if(pu==='news'){const t=pick(G.players.filter(x=>x.uid!==from.uid&&x.uid!==to.uid));if(t){from.known[t.name]={d:defense(t),t:G.now};(from.sn=from.sn||{})[t.uid]=1;msg='أخبار من '+to.name+': دفاع '+t.name+' حوالي '+N(defense(t))}else msg='ما عنده أخبار'}
   else if(pu==='aid'){from.aidBonus+=attPower(to.sol)*.3;msg='وعدك '+to.name+' بمدد لهجومك القادم'}
   else if(pu==='raid'){const t=docs[v.opt.target];if(t&&!blocked(t)){const m1=mkAttack(tx,to,t,.5,null),m2=mkAttack(tx,from,t,.5,null);msg=m1||m2?'ما تم الغزو: '+(m1||m2):'انطلق الغزو المشترك على '+t.name}else msg='ما يقدر يغزو هذا الهدف'}
@@ -184,22 +185,24 @@ async function leaveAl(){const me=G.me,al=alOf(me);if(!me.alId)return;const uids
 /* ---- تسمية الإبل ---- */
 const cleanName=v=>String(v||'').replace(/[<>&"'`\\\/]/g,'').replace(/\s+/g,' ').trim().slice(0,20);
 function renCard(){if(!ui.ren)return'';const k=G.me.camels.find(c=>c.id===ui.ren);if(!k)return'';
- return'<div class="card"><h3><span>تسمية الناقة</span><span class="mut">'+(k.sp?'★ فردية':k.pd?'فحل منتج':'')+'</span></h3><div class="row"><input type="text" id="rn" data-k="rn" value="'+cleanName(ui.rn)+'" maxlength="20" placeholder="الاسم الجديد" style="flex:1;min-width:0"><button class="pri" data-act="rens">احفظ</button><button data-act="renx">إلغاء</button></div></div>'}
+ return'<div class="card"><h3><span>غيّر الاسم</span><span class="mut">'+(k.sp?'★ فردية':k.pd?'فحل منتج':'')+'</span></h3><div class="row"><input type="text" id="rn" data-k="rn" value="'+cleanName(ui.rn)+'" maxlength="20" placeholder="الاسم الجديد" style="flex:1;min-width:0"><button class="pri" data-act="rens">احفظ</button><button data-act="renx">إلغاء</button></div></div>'}
 function pC(){return renCard()+pC0()}
 /* ---- المزاين ---- */
-function mazCompute(k){const shoots=[],awards=[];for(const [stg,gn] of GRP)for(const sx of['m','f']){const rows=[];
-  for(const p of G.players){const cs=p.camels.filter(c=>c.sex===sx&&stg.includes(stage(p,c))).sort((a,b)=>b.q-a.q);const ent=p.autoEnter===false?cs.filter(c=>c.ent):cs.filter((c,i)=>i<3||c.ent);
-   for(const c of ent){let s=0;for(let j=0;j<5;j++)s+=Math.max(0,Math.min(100,c.q+(vip(c)?5:0)+rnd(12)-6));rows.push({p,c,s:Math.round(s/5*10)/10})}}
-  rows.sort((a,b)=>b.s-a.s);const n=gn+(sx==='m'?' قعدان':' بكار');shoots.push({n,rows:rows.slice(0,3).map(r=>({o:r.p.name,c:r.c.name,s:r.s}))});
-  if(rows[0])awards.push({uid:rows[0].p.uid,gold:100,win:1,msg:'🏆 فزت بالمركز الأول في شوط '+n+' (+١٠٠ ذهب)'});if(rows[1])awards.push({uid:rows[1].p.uid,gold:30,win:0,msg:'المركز الثاني في شوط '+n+' (+٣٠ ذهب)'})}
- return{shoots,awards}}
+function mazCompute(k){const shoots=[],awards=[],by={},en={};for(const [stg,gn] of GRP)for(const sx of['m','f']){const rows=[];
+  for(const p of G.players){const ent=mazEnt(p,stg,sx);
+   for(const c of ent){(en[p.uid]=en[p.uid]||[]).push({c,st:stage(p,c)});let s=0;for(let j=0;j<5;j++)s+=Math.max(0,Math.min(100,c.q+(vip(c)?5:0)+rnd(12)-6));rows.push({p,c,s:Math.round(s/5*10)/10})}}
+  rows.sort((a,b)=>b.s-a.s);const n=shN(gn,sx);shoots.push({n,rows:rows.slice(0,3).map(r=>({o:r.p.name,c:r.c.name,s:r.s}))});
+  rows.slice(0,3).forEach((w,i)=>{const r=i+1;awards.push({uid:w.p.uid,cid:w.c.id,r,n,k,gold:MAZ_P[i],win:i?0:1,msg:(i?'':'🏆 ')+'«'+w.c.name+'» خذ'+(sx==='m'?'':'ت')+' المركز '+MAZ_R[i]+' في شوط '+n+(MAZ_P[i]?' (+'+N(MAZ_P[i])+' ذهب ووشاح)':' (وشاح)')});(by[w.p.uid]=by[w.p.uid]||{w:[],l:[]}).w.push({c:w.c.name,i:w.c.id,n,r})})}
+ /* اللي ما خذوا مركز: الفرديات والفحول المنتجة، وإذا ما فاز بشي نذكر أجمل وحدة دخلت */
+ for(const u in en){const b=by[u]=by[u]||{w:[],l:[]},no=en[u].filter(x=>!b.w.some(w=>w.i===x.c.id)).sort((a,z)=>(vip(z.c)?1:0)-(vip(a.c)?1:0)||z.c.q-a.c.q),v=no.filter(x=>vip(x.c));b.w.sort((a,z)=>a.r-z.r);b.l=(v.length?v.slice(0,3):b.w.length?[]:no.slice(0,1)).map(x=>({c:x.c.name,x:x.c.sex==='m'?'m':x.st<3?'b':'f'}))}
+ return{shoots,awards,by}}
 let mazBusy=false;
 async function maybeMaz(){const k=G.maz.length+1;if(k>3||G.now<240*k||mazBusy||!G.me)return;mazBusy=true;try{const sn=G.season.num,r=mazCompute(k),key='maz/s'+sn+'_'+k;
- await wtxn(r.awards.map(a=>a.uid),[key],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;tx.set(key,{season:sn,k,day:k*10,shoots:r.shoots});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;log(p,a.msg)}})}catch(e){console.warn(e)}finally{mazBusy=false}}
+ await wtxn(r.awards.map(a=>a.uid),[key],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;tx.set(key,{season:sn,k,day:k*10,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;giveSash(p,a);log(p,a.msg)}})}catch(e){console.warn(e)}finally{mazBusy=false}}
 /* ---- مزاد الفرديات المميزة (كل ٣ أيام، ٢٤ ساعة، يتمدد ساعة لو زايد أحد بآخر ساعة) ---- */
 const AK={stud:'فحل منتج',special:'ناقة فردية مميزة'};
 let aucBusy=false;
-function mkAuctionCamel(kind){const c=mkCamel({color:pick(COLORS)},kind==='stud'?4:3,kind==='stud'?'m':'f');c.sp=kind!=='stud';c.pd=!c.sp;c.hold=true;c.fp=false;c.q=Math.round(80+rnd(15));c.rate=kind==='stud'?Math.round(75+rnd(20)):Math.round(30+rnd(30));return c}
+function mkAuctionCamel(kind){const c=mkCamel({color:pick(COLORS)},kind==='stud'?4:3,kind==='stud'?'m':'f');c.og='المزاد';c.sp=kind!=='stud';c.pd=!c.sp;c.fd=c.pd?STUD_N:0;c.hold=true;c.fp=false;c.q=Math.round(80+rnd(15));c.rate=0;return c}
 async function maybeAuction(){const k=Math.floor(G.now/72);if(k<1||G.now>=SEASON-24||aucBusy||!G.me)return;const sn=G.season.num,id='s'+sn+'_'+k;if(G.auc.some(a=>a.id===id))return;aucBusy=true;
  try{await DB.txn(async tx=>{if(await tx.get('auctions/'+id)||G.season.num!==sn)return;const kind=k%2?'stud':'special',c=mkAuctionCamel(kind),t=gnow();tx.set('auctions/'+id,{id,season:sn,kind,camel:c,start:t,end:t+24,bid:Math.round(price(c)*1.2),bidder:null,bidderName:'',state:'open'})})}catch(e){console.warn(e)}finally{aucBusy=false}}
 const aucMin=a=>a.bidder?a.bid+Math.max(10,Math.ceil(a.bid*.05)):a.bid;
@@ -216,7 +219,7 @@ async function settleAuction(id){const a0=G.auc.find(a=>a.id===id);if(!a0)return
 function pK(){const me=G.me;let h='';const open=G.auc.filter(a=>a.state==='open'),done=G.auc.filter(a=>a.state==='done').sort((x,y)=>y.end-x.end).slice(0,2);
  const nxt=72*(Math.floor(G.now/72)+1);
  h+='<div class="card"><h3><span>مزاد الفرديات</span><span class="mut">'+(G.now<SEASON-24?'القادم بعد '+D1(nxt-G.now)+' ساعة':'انتهت المزادات')+'</span></h3><div class="mut">كل ٣ أيام يُعرض فحل منتج أو ناقة فردية مميزة، والمزاد ٢٤ ساعة. لو زايد أحد بآخر ساعة يتمدد المزاد ساعة. ذهب المزايدة يُحجز ويرجع لك إذا زُوِيد عليك.</div></div>';
- open.forEach(a=>{const c=a.camel,m=aucMin(a),mine=a.bidder===me.uid;h+='<div class="card"><h3><span>'+(c.sex==='f'?'★ ':'')+c.name+'</span><span class="mut">'+AK[a.kind]+'</span></h3><div class="mut">'+(c.sex==='f'?'♀':'♂')+' · جودة '+N(c.q)+' · حظ إنتاج المميز '+N(c.rate)+'٪</div><div>الأعلى: '+(a.bidder?'<b>'+N(a.bid)+'</b> ذهب ('+a.bidderName+')':'لا يوجد، يبدأ من '+N(a.bid)+'')+'</div><div class="mut">باقي '+D1(Math.max(0,a.end-G.now))+' ساعة</div><button class="pri" data-act="bid" data-v="'+a.id+'" '+(mine||me.gold<m||G.now>=a.end?'disabled':'')+'>'+(mine?'أنت الأعلى':'زايد بـ '+N(m))+'</button></div>'});
+ open.forEach(a=>{const c=a.camel,m=aucMin(a),mine=a.bidder===me.uid;h+='<div class="card"><h3><span>'+(c.sex==='f'?'★ ':'')+c.name+'</span><span class="mut">'+AK[a.kind]+'</span></h3><div class="mut">'+(c.sex==='f'?'♀':'♂')+' · الجمال '+N(c.q)+'٪</div><div>الأعلى: '+(a.bidder?'<b>'+N(a.bid)+'</b> ذهب ('+a.bidderName+')':'لا يوجد، يبدأ من '+N(a.bid)+'')+'</div><div class="mut">باقي '+D1(Math.max(0,a.end-G.now))+' ساعة</div><button class="pri" data-act="bid" data-v="'+a.id+'" '+(mine||me.gold<m||G.now>=a.end?'disabled':'')+'>'+(mine?'أنت الأعلى':'زايد بـ '+N(m))+'</button></div>'});
  done.forEach(a=>{h+='<div class="card"><div class="mut">انتهى: '+a.camel.name+' ('+AK[a.kind]+') '+(a.bidder?'فاز فيه '+a.bidderName+' بـ '+N(a.bid):'بدون مزايد')+'</div></div>'});
  return pOffers()+h+pK0()}
 /* ---- حل الأحداث المستحقة ---- */
@@ -254,7 +257,7 @@ function hdr(){const me=G.me,d=Math.floor(G.now/24)+1,hh=Math.floor(hourNow()),r
  al.push(...capAlerts());const mf=myFight();if(mf)al.push('<div class="alert bad">⚔️ '+(fSide(mf.f)===1?'جيشك اشتبك مع '+mf.f.dn:mf.f.an+' يهاجم مخيمك الحين')+'! <button data-act="fgt" class="go">شوف المعركة</button></div>');
  const nr=visList().find(v=>v.from===G.uid&&v.rep&&v.state==='done'&&nNew(v));if(nr)al.push('<div class="alert n">📝 رد '+esc(nr.toName)+': «'+esc(nr.rep)+'» <button data-act="tab" data-v="n" class="go">شوفه</button></div>');
  const td=trader();if(td)al.push('<div class="alert tr" data-act="trd">🧺 تاجر متجول على الخريطة، باقي '+T(td.left)+' <button data-act="trd" class="go">الحقه</button></div>');
- al.push(...mjAlerts());if(G.season.announce)al.push('<div class="alert">📢 '+G.season.announce+'</div>');
+ al.push(...mazAlerts(),...mjAlerts());if(G.season.announce)al.push('<div class="alert">📢 '+G.season.announce+'</div>');
  al.push('<div class="alert n"><b>🧔🏽 الشيخ '+a.sh.name+':</b> '+a.t+'</div>');
  G.auc.filter(a=>a.state==='open').forEach(a=>al.push('<div class="alert n">🔔 مزاد مفتوح: '+AK[a.kind]+' · باقي '+T(Math.max(0,a.end-G.now))+'</div>'));
  if(prot(me))al.push('<div class="alert n">🛡 محمي '+T(me.protEnd-G.now)+'. لو هاجمت أحداً تنتهي فوراً.</div>');
@@ -296,7 +299,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='la')await leaveAl();
  else if(a==='bid')await bidAuction(v);
  else if(a==='vs'){const tg=G.players.find(p=>p.name===ui.tgt),terms=['peace','aid','trade'].filter(t=>ui['t'+t[0]]),t3=G.players.find(p=>p.name===ui.t3);if(tg&&ui.purp==='gift'&&me.sheep>=3&&!(me.away>G.now)&&giveOver(me,tg,0,3)){askOver(tg,'٣ خرفان');return}const r=await startVisit(tg&&tg.uid,ui.purp,{terms,stud:ui.stud,fem:ui.fem,target:t3&&t3.uid});if(r){log(G.me,r);await save()}else{ui.note='';const id=G.me.trip&&G.me.trip.id;flyRoute(G.uid,tg.uid);if(id){selP={uid:G.uid,trip:1};sheet='obj';showSheet()}}}
- else if(a==='hd'){const s=+b.dataset.s,cm=b.dataset.c?+ui.hcam:0;ui.hcam='';const rep=cleanNote(ui.rep);const gv=G.vis.find(x=>x.id===b.dataset.id);if(s>=0&&gv&&gv.purpose!=='gift'){const pr=gv.pre,l=giveLeft(me,gv.from),c=cm?1:0;if(c>l.c+(pr&&pr.camel?1:0)||s>l.s+(pr&&pr.sheep||0)){askOver(gv.from,cm?'ناقة':sheepN(s));return}}ui.rep='';await decideVisit(b.dataset.id,s<0?{refuse:true,rep}:{sheep:s,camel:cm,rep})}
+ else if(a==='hd'){const s=+b.dataset.s,cm=b.dataset.c?+ui.hcam:0;ui.hcam='';const rep=cleanNote(ui.rep);const gv=G.vis.find(x=>x.id===b.dataset.id);if(s>=0&&gv&&gv.purpose!=='gift'){const pr=gv.pre,l=giveLeft(me,gv.from),c=cm?1:0;if(c>l.c+(pr&&pr.camel?1:0)||s>l.s+(pr&&pr.sheep||0)){askOver(gv.from,cm?'راس من الإبل':sheepN(s));return}}ui.rep='';await decideVisit(b.dataset.id,s<0?{refuse:true,rep}:{sheep:s,camel:cm,rep})}
  else if(a==='vback'){await recallVisit(v)}
  else if(a==='vopen')openVisit(v);
  else if(a==='gc'){ui.gc=v;capErr='';setTimeout(()=>{const s=document.querySelector('#sheet .in');if(s)s.scrollTop=1e5},60)}else if(a==='gcx')ui.gc='';else if(a==='ran')ui.ran=+v;
@@ -307,6 +310,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='setr')await setRans(+v);
  else if(a==='capv')openCap(v);
  else if(a==='mjopen')openMJ();
+ else if(a==='mjln')openLine();
  else if(a==='mjs')ui.mjs=+v;
  else if(a==='mjgo'){mjErr=await mjGo();if(!mjErr)flyRoute(G.uid,'MJ')}
  else if(a==='mjback')await mjBack();
@@ -362,22 +366,22 @@ const TOURSTEPS=[
  {t:'اللعبة كلها خريطة وحدة. قرّب وبعّد بإصبعينك، وحرّكها بإصبع. وزر ⛺ يرجّعك لمخيمك.',tg:'#zoomb',pre:()=>setV('camp')},
  {t:'أنا شيخ مخيمك. أخذت نوعي من أكثر جنودك قوة، وإذا بدّلت جيشك يتبدّل نوعي. الحين أنا شيخ {type}.',tg:tgBtn('s'),pre:()=>setV('camp')},
  {t:'وانتبه: لو فشل هجومك، ممكن أموت بالمعركة. إذا متّ يتولى شيخ غيري مكاني ويكمل معك، وخبرتك ما تروح.'},
- {t:'هذي موارد مخيمك: الذهب والماء والرودس وعدد الإبل. عندك ٣٠ ناقة و٢٠ غنم، وهي تاكل ماء ورودس، لا تخلّيها تجوع.',tg:'#res',pre:()=>setV('camp')},
+ {t:'هذي موارد مخيمك: الذهب والماء والرودس وعدد الإبل. عندك ٣٠ من الإبل و٢٠ من الغنم، وهي تاكل ماء ورودس، لا تخلّيها تجوع.',tg:'#res',pre:()=>setV('camp')},
  {t:'المرعى يجيب الماء والرودس. اضغط على «المرعى» في الصورة، وبعدها زر «رقّه» يرفعه.',tg:'#chips button[data-v="past"]',pre:()=>setV('camp')},
  {t:'هذا زر «رقّه». يصرف ذهب ويكمل التصليح وانت برا اللعبة. وتقدر ترقّي أكثر من مبنى مع بعض.',tg:'#bcard button[data-act="up"]',pre:()=>openB('past')},
- {t:'هنا قطيعك. الإبل تتكاثر بالإضراب لحالها. المميزة غالية، اعتنِ فيها.',tg:'#chips button[data-v="pen"]',pre:()=>setV('camp')},
+ {t:'هنا قطيعك. الإبل تتكاثر بالضراب لحالها. المميزة غالية، اعتنِ فيها.',tg:'#chips button[data-v="pen"]',pre:()=>setV('camp')},
  {t:'وهذا مخيم الجنود جنب مخيمك. اضغط على أي نوع تدرّبه.',tg:'#chips button[data-v="mush"]',pre:()=>setV('army')},
  {t:'اضغط زر «درّب». الجنود بالذهب ويأخذون وقت. الدفاع بيحميك والهجوم ينهب.',tg:'#bcard button[data-act="tr"]',pre:()=>openT('mush')},
  {t:'تبي تهاجم؟ بعّد الخريطة واضغط على مخيم خصمك، أو من زر «الهجوم». حمايتك ٣ أيام وما أحد يهجم عليك، لو هاجمت تنتهي. جهّز جيشك قبلها.',tg:tgBtn('t'),pre:()=>setV('camp')},
  {t:'وإن احتجت شي، اضغط «ساعدني يا شيخ». أنا معك.',tg:'button[data-act="help"]',pre:()=>setV('camp')}];
-const HELPT=[['start','كيف أبدأ؟'],['build','المباني والترقية'],['army','الجنود والهجوم'],['camels','الإبل والإضراب'],['visit','الزيارة والتحالف'],['market','السوق والمزاد'],['maz','المزاين']];
+const HELPT=[['start','كيف أبدأ؟'],['build','المباني والترقية'],['army','الجنود والهجوم'],['camels','الإبل والضراب'],['visit','الزيارة والتحالف'],['market','السوق والمزاد'],['maz','المزاين']];
 const HELPS={
  build:[{t:'المباني: اضغط أي مبنى في الصورة يطلع كرته، والخيمة تفتح باقي المباني.',tg:'#chips button[data-v="tent"]',pre:()=>setV('camp')},{t:'«رقّه» يصرف ذهب ويأخذ وقت. وتقدر ترقّي أكثر من مبنى مع بعض ما دام عندك ذهب.',tg:'#bcard button[data-act="up"]',pre:()=>openB('tent')}],
- army:[{t:'قرّب على مخيم الجنود واضغط النوع اللي تبي تدرّبه بالذهب. الفرسان لهم حد حسب الخيام، والهجّانة يحتاجون ناقة لكل واحد.',tg:'#chips button[data-v="mush"]',pre:()=>setV('army')},{t:'«درّب» يصرف ذهب ويأخذ وقت.',tg:'#bcard button[data-act="tr"]',pre:()=>openT('mush')},{t:'الهجوم: اختر نسبة جيشك واضغط «هاجم». اكشف دفاعه بالطلائع قبل. المحمي ما ينهجم عليه.',tg:'#panel .card',pre:()=>{setV('camp');openTab('t')}}],
- camels:[{t:'الإبل: هذا قطيعك. تتكاثر بالإضراب لحالها، والحمل ٤٨ ساعة.',tg:'#panel .card',pre:()=>{setV('camp');openTab('c')}},{t:'«شبك الفرديات» يحمي الفردية والفحل المنتج، «يدوي» يستثنيها من الإضراب التلقائي، «مزاين» تدخلها المزاين.',tg:'#panel table'}],
- visit:[{t:'«سير على فلان» تزور لاعب: تحالف، هدنة، إضراب فحل منتج، أخبار، أو عطا. والتحالف حتى ٣ لاعبين.',tg:'#panel .card',pre:()=>{setV('camp');openTab('s')}}],
+ army:[{t:'قرّب على مخيم الجنود واضغط النوع اللي تبي تدرّبه بالذهب. الفرسان لهم حد حسب الخيام، والهجّانة يحتاجون راس من الإبل لكل واحد.',tg:'#chips button[data-v="mush"]',pre:()=>setV('army')},{t:'«درّب» يصرف ذهب ويأخذ وقت.',tg:'#bcard button[data-act="tr"]',pre:()=>openT('mush')},{t:'الهجوم: اختر نسبة جيشك واضغط «هاجم». اكشف دفاعه بالطلائع قبل. المحمي ما ينهجم عليه.',tg:'#panel .card',pre:()=>{setV('camp');openTab('t')}}],
+ camels:[{t:'الإبل: هذا قطيعك. تتكاثر بالضراب لحالها، والحمل ٤٨ ساعة.',tg:'#panel .card',pre:()=>{setV('camp');openTab('c')}},{t:'«شبك الفرديات» يحمي الفردية والفحل المنتج، «يدوي» يستثنيها من الضراب التلقائي، «مزاين» تدخلها المزاين.',tg:'#panel table'}],
+ visit:[{t:'«سير على فلان» تزور لاعب: تحالف، هدنة، ضراب فحل منتج، أخبار، أو عطا. والتحالف حتى ٣ لاعبين.',tg:'#panel .card',pre:()=>{setV('camp');openTab('s')}}],
  market:[{t:'السوق: تشتري إبل بالذهب أو تبيع بيع سريع. وكل ٣ أيام مزاد فرديات مميزة، زايد قبل لا يخلص.',tg:'#panel .card',pre:()=>{setV('camp');openTab('k')}}],
- maz:[{t:'المزاين: كل ١٠ أيام، ٨ أشواط. الأول ١٠٠ ذهب والثاني ٣٠. وتدخل إبلك من تبويب الإبل بزر «مزاين».',tg:'#panel .card',pre:()=>{setV('camp');openTab('m')}}]};
+ maz:[{t:'المزاين: كل ١٠ أيام، ٨ أشواط. الأول ١٠٠ ذهب والثاني ٣٠، والثلاثة الأوائل لهم وشاح. وهنا تشوف الأشواط ومين يدخل من إبلك.',tg:'#panel .card',pre:()=>{setV('camp');openTab('m')}}]};
 let shMode='',stepsList=[],stepI=0,stepEnd=null,spotSel=null,spotOn=false;
 const fillT=t=>t.replace('{name}',G.me.name).replace('{shn}',G.me.shn).replace('{type}',sheikhOf(G.me).type);
 function shSay(t){$('sheikh').classList.remove('up');$('shn').textContent='الشيخ '+G.me.shn;$('shm').textContent=t;$('sheikh').hidden=false}
@@ -397,14 +401,14 @@ function showMenu(){stopSpot();shMode='menu';shSay('وش تبي أساعدك ف�
 const showHelp=showMenu;
 $('shopts').onclick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;const k=b.dataset.h;if(k==='over_no'||k==='over_yes'){$('sheikh').hidden=true;shMode='';const f=askYes;askYes=null;if(k==='over_yes'&&f)f().catch(e=>netFail(e));return}if(k==='fight'){const f=G.me.reps&&G.me.reps[0]&&G.me.reps[0].f;$('shnext').click();if(f){selP={trip:1,ft:f};sheet='obj';showSheet()}return}$('shopts').innerHTML='';if(k==='start')runSteps(TOURSTEPS,()=>{endTour()});else if(k==='guide'){$('sheikh').hidden=true;shMode='';openTab('gd');refresh()}else runSteps(HELPS[k],sk=>{if(!sk)showMenu()})};
 /* الشيخ يعلّم فالح وش صار بالهجوم أول ما يرجع الجيش */
-const camelsN=n=>n===1?'ناقة':n===2?'ناقتين':N(n)+(n<11?' نياق':' ناقة');
+const camelsN=n=>n===1?'راس من الإبل':n===2?'راسين من الإبل':N(n)+(n<11?' رؤوس':' راس')+' من الإبل';
 function repText(r){const me=G.me.name,lost=r.sent-r.back,L=[];
  if(r.w){L.push('أبشر يا '+me+'، كسرت القوم! 💪');L.push(r.c||r.g?'رجع جيشك من '+r.nm+' ومعه '+[r.c?camelsN(r.c)+(r.sp?' (منها '+N(r.sp)+' فردية ★)':''):'',r.g?N(r.g)+' ذهب':''].filter(Boolean).join(' و')+'.':'رجع جيشك من '+r.nm+'، وما لقينا عنده شي ننهبه.')}
  else{L.push('كسروك القوم يا '+me+'. 😔');L.push(r.nm+' صد هجومك ورجعنا بدون غنيمة.')}
  if(r.w&&r.f&&r.f.rn)L.push(r.f.rn>=2?'نهبته مرتين قبلها بنفس اليوم، فما لك غنيمة.':'نهبته قبلها بنفس اليوم، فالغنيمة النص.');
  L.push(lost>0?'أرسلت '+N(r.sent)+' جندي، رجع '+N(r.back)+' وراح '+N(lost)+'.':'رجعوا كلهم سالمين، '+N(r.back)+' جندي.');if(r.dead)L.push('والشيخ '+r.dead+' مات بالمعركة، وأنا توليت مكانه.');if(!r.w)L.push('اكشف دفاعه بالطلائع قبل ما ترجع له.');return L.join('\n')}
 function checkReps(){const me=G.me;if(!me||shMode||!$('sheikh').hidden||!me.reps||!me.reps.length||!me.tourDone)return;const r=me.reps[0];closeSheet();shMode='rep';shSay(repText(r));$('shopts').innerHTML=r.f?'<button data-h="fight">⚔️ أحداث المعركة</button>':'';$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(r.w)SFX.star();else fxVib([200])}
-$('shnext').onclick=()=>{if(shMode==='rep0'){$('sheikh').hidden=true;shMode='';return}if(shMode==='rep'){$('sheikh').hidden=true;shMode='';act(p=>{if(!p.reps||!p.reps.length)return false;p.reps.shift()}).then(checkReps);return}if(shMode==='away'){closeAway();return}if(shMode!=='steps')return;stepI++;if(stepI>=stepsList.length)finishSteps(false);else showStep()};
+$('shnext').onclick=()=>{if(shMode==='rep0'||shMode==='maz'){$('sheikh').hidden=true;shMode='';$('shopts').innerHTML='';return}if(shMode==='rep'){$('sheikh').hidden=true;shMode='';act(p=>{if(!p.reps||!p.reps.length)return false;p.reps.shift()}).then(checkReps);return}if(shMode==='away'){closeAway();return}if(shMode!=='steps')return;stepI++;if(stepI>=stepsList.length)finishSteps(false);else showStep()};
 $('shskip').onclick=()=>{if(shMode==='steps')finishSteps(true);else{stopSpot();$('sheikh').hidden=true;shMode=''}};
 let started=false,subs=[],tickN=0;
 async function startSession(user){if(started)return;started=true;lerr('');if(!user.google){await DB.signOut();started=false;lshow('lform');lerr('الدخول صار بحساب قوقل.');return}G.uid=user.uid;lshow('lwait');
@@ -422,7 +426,7 @@ async function openCamp(user,me){const awB=me.ls||(me.tourDone&&me.seen?{t:me.se
  subs.push(DB.listen('offers',['state','==','open'],l=>{OFFERS=l.filter(o=>o.season===G.season.num)}));subs.push(DB.listen('auctions',null,l=>{G.aucAll=l;mapEvents()}));subs.push(DB.listen('alliances',null,l=>{G.alliances=l;rebuild()}));subs.push(DB.listen('maz',null,l=>{G.mazAll=l;mapEvents()}));
  if(me.tourDone)askAway(awB);else me.nwv=NEWSV;
  await save();refresh();if(!G.me.chosen)askColor();else if(!G.me.tourDone)startTour();
- setInterval(()=>{if(!G.me)return;G.now=gnow();G.over=G.now>=SEASON;advanceTo(G.me,Math.min(G.now,SEASON));mapEvents();tickN++;if(needSave?tickN%(netErr?60:5)===0:Date.now()-lastSave>=SAVE_MS)save();if(tickN%12===0)resolveDue();trWatch();mjWatch();refresh();if(!awayTick())checkReps()},1000);
+ setInterval(()=>{if(!G.me)return;G.now=gnow();G.over=G.now>=SEASON;advanceTo(G.me,Math.min(G.now,SEASON));mapEvents();tickN++;if(needSave?tickN%(netErr?60:5)===0:Date.now()-lastSave>=SAVE_MS)save();if(tickN%12===0)resolveDue();trWatch();mjWatch();refresh();if(!awayTick()&&!mazSay())checkReps()},1000);
  setTimeout(resolveDue,1500);
  document.addEventListener('visibilitychange',()=>{if(!G.me)return;if(document.hidden){if(needSave||Date.now()-lastSave>3e4)save();return}G.now=gnow();advanceTo(G.me,Math.min(G.now,SEASON));resolveDue();if(needSave||Date.now()-lastSave>=SAVE_MS)save()});
  addEventListener('offline',()=>netFail({code:'unavailable'},needSave));addEventListener('online',()=>{if(needSave)save();else netOk()})}

@@ -19,7 +19,7 @@ const put=(s,x,y,k=1,flip)=>{g.save();g.translate(x,y);g.scale(flip?-k:k,k);g.dr
 function flag(x,y,t,col,h=26){Ln('#4a2f18',1.6,[x,y],[x,y-h]);const w=i=>Math.sin(t*4+i*.9)*1.6;P(col,[[x,y-h],[x+6,y-h+w(1),x+14,y-h+w(2)],[x+14,y-h+8+w(2)],[x+6,y-h+9+w(1),x,y-h+9]])}
 /* ---- الناقة ---- */
 const SIZE=[.46,.6,.72,.84,.94,1];
-function drawCamel(col,male,st,sp,pose,fr){const pal=PAL[col],b=pal[0],hl=pal[1],sh=pal[2],dk=mix(sh,.35,'#1a100a'),stud=male&&st>=3,young=st<2;
+function drawCamel(col,male,st,sp,pose,fr,sash){const pal=PAL[col],b=pal[0],hl=pal[1],sh=pal[2],dk=mix(sh,.35,'#1a100a'),stud=male&&st>=3,young=st<2;
  const wool=col==='وضح'?'#b99a63':col==='مجاهيم'?'#7a5a42':mix(sh,.3,'#1a100a');
  if(pose==='sit'){shadow(0,0,20,3.5)}else shadow(0,0,17,3.2);
  const up=pose==='sit'?-9:-27,sw=pose==='walk'?[3.4,0,-3.4,0][fr]:0,leg=(x,s,c)=>{if(pose==='sit')return;Ln(c,young?2.8:3.1,[x,up+3],[x+s*.5,up/2+1],[x+s,-1.2]);E(dk,x+s+.5,-.8,2.2,1.2);E(c,x+s*.5,up/2+1,2,2.1)};
@@ -45,8 +45,14 @@ function drawCamel(col,male,st,sp,pose,fr){const pal=PAL[col],b=pal[0],hl=pal[1]
   P('#b8261e',[[-7,up-8.2],[1,up-5.5,9,up-8],[10.5,up+3],[0,up+6,-8.5,up+3]]);P('#e9b93b',[[-8.4,up+.6],[0,up+3.6,10.4,up+.6],[10.6,up+3],[0,up+6,-8.6,up+3]]);
   for(let i=-7;i<=9;i+=3.2){Ln('#e9b93b',.9,[i,up+4.2],[i,up+7.6]);E('#b8261e',i,up+8.2,1,1.2)}E('#f7e3a0',1,up-1.6,2,2);
   if(!gz){Ln('#e9b93b',1.7,[17.5,up-4],[24.8,up-4.5]);E('#b8261e',21.5,up-1.4,1.5,2.2)}Ln('#e9b93b',1.1,[hx+2.4,hy-2.6],[hx+3,hy+3.4]);
-  g.save();g.translate(1,up-13-hp);g.fillStyle='#ffd23f';g.strokeStyle='#7a4d05';g.lineWidth=.9;g.beginPath();for(let i=0;i<10;i++){const r=i%2?2:4.7,a=-Math.PI/2+i*Math.PI/5;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fill();g.stroke();g.restore()}}
-function camelSp(k,st,pose,fr){const male=k.sex==='m';return sprite(['c',k.color,male&&st>=3?1:0,st,k.sp?1:0,pose,fr].join(),76,74,32,68,()=>drawCamel(k.color,male,st,k.sp,pose,fr))}
+  g.save();g.translate(1,up-13-hp);g.fillStyle='#ffd23f';g.strokeStyle='#7a4d05';g.lineWidth=.9;g.beginPath();for(let i=0;i<10;i++){const r=i%2?2:4.7,a=-Math.PI/2+i*Math.PI/5;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fill();g.stroke();g.restore()}
+ if(sash)drawSash(up,gz,nw,SASH[sash-1])}
+/* وشاح المزاين: قماش عريض بحواشي ذهبية، من الرقبة على الصدر والجنب */
+const SASH=['#0b7a43','#1c56b0','#7b2c94']; // الأول أخضر، الثاني أزرق، الثالث بنفسجي
+function drawSash(up,gz,nw,col){const band=(c,w)=>{g.lineWidth=w;g.lineCap='butt';P(c,[[4.5,up-8.6],[9,up-1,16.4,up+5.5]],false)};band('#f3c63f',9.6);band(col,6.8);
+ if(!gz){g.lineCap='butt';g.lineWidth=7;P('#f3c63f',[[20.6-nw/2-1,up-5.5],[21.4,up-2.2,22+nw/2+1.2,up-5.2]],false);g.lineWidth=4.6;P(col,[[20.6-nw/2-1,up-5.5],[21.4,up-2.2,22+nw/2+1.2,up-5.2]],false)}
+ P('#f3c63f',[[12.6,up+2.6],[19.4,up+2.6],[20,up+13.2],[12,up+13.2]]);P(col,[[13.8,up+2.6],[18.2,up+2.6],[18.7,up+11.8],[13.3,up+11.8]]);for(let i=0;i<5;i++)Ln('#f3c63f',1,[12.6+i*1.75,up+13],[12.6+i*1.75,up+15.8]);E('#f3c63f',16,up+6.2,2.5,2.5);E('#fff6d2',16,up+6.2,1.3,1.3)}
+function camelSp(k,st,pose,fr){const male=k.sex==='m';return sprite(['c',k.color,male&&st>=3?1:0,st,k.sp?1:0,pose,fr,k.sash?k.sash.r:0].join(),76,74,32,68,()=>drawCamel(k.color,male,st,k.sp,pose,fr,k.sash?k.sash.r:0))}
 function sheepDraw(){shadow(0,0,7,1.6);[-3.5,-1.5,2.5,4].forEach(x=>Ln('#3a2a22',1.2,[x,-4],[x,-.6]));E('#e6dcc6',0,-6,7,4.4);[[-4,-7.5],[-1,-8.8],[2.4,-8.2],[4.6,-6.4],[-5.5,-5]].forEach(q=>E('#faf5e9',q[0],q[1],2.7,2.4));E('#3a2a22',7.4,-7.6,2.5,2);E('#3a2a22',5.8,-9,1.3,.8,.4)}
 /* ---- الناس ---- */
 function man(o){const w=o.f?1.6:0;shadow(0,0,5.5,1.5);if(o.sit){E(o.robe,0,-3.2,5.4,3.6);E(mix('#f3efe6',.25,'#8a7a60'),2.5,-1.6,4,1.8)}else{Ln('#5b3a1e',1.6,[-1.8,-4],[-1.8-w*.6,-.6]);Ln('#5b3a1e',1.6,[1.8,-4],[1.8+w*.6,-.6]);P(o.robe,[[-3,-14],[3,-14],[4.6,-3],[-4.6,-3]]);P('rgba(90,60,20,.18)',[[1,-14],[3,-14],[4.6,-3],[2,-3]])}
@@ -182,12 +188,12 @@ function armyScene(t,me,own){const L=armyLay(me),fc=FLAGC[me.color],items=[],add
  if(din){const kinds=[];for(const k of Object.keys(SD))for(let i=0;i<me.sol[k];i++)kinds.push(k);const fed=!(me.eatDebt>.01);for(let i=0;i<L.v;i++){const r=Math.floor(i/3),m=Math.min(3,L.v-r*3);plate(200+(i%3-(m-1)/2)*128,548+r*112,48,Math.min(10,L.S-i*10),fed,t,i,kinds.slice(i*10,i*10+10),fc,add)}}
  items.sort((a,b)=>a.y-b.y).forEach(o=>o.f());return L.H}
 /* ---- بطاقة الناقة ---- */
-function camelCard(id){const me=G.me,k=me.camels.find(c=>c.id===id);if(!k){selC=0;return''}const st=stage(me,k),days=(G.now-k.born)/24,fpn=me.camels.filter(c=>c.fp).length,fpc=fpCap(me),kind=k.sex==='m'?(st>=3?'فحل':'قعود'):(st>=3?'ناقة':'بكرة'),yr=Math.min(1,(days-st*10)/10);
- return'<div class="card ccard'+(vip(k)?' goldc':'')+'"><h3><span>'+k.name+goldTag(k).replace('<br>',' ')+'</span><span class="mut">'+kind+' · '+k.color+'</span></h3>'+
+function camelCard(id){const me=G.me,k=me.camels.find(c=>c.id===id);if(!k){selC=0;return''}const st=stage(me,k),days=(G.now-k.born)/24,fpn=me.camels.filter(c=>c.fp).length,fpc=fpCap(me),kind=k.sex==='m'?(st>=3?'فحل':'قعود'):(st>=3?'ناقة':'بكرة'),yr=Math.min(1,(days-st*10)/10),ml=k.sex==='m',H=ml?'ه':'ها',nx=st<5?[stName(k,st+1),(st+1)*10]:days<oldAt?[ml?'هرش':'فاطر',oldAt]:null;
+ return'<div class="card ccard'+(vip(k)?' goldc':'')+'"><h3><span>'+k.name+goldTag(k).replace('<br>',' ')+sashTag(k)+'</span><span class="mut">'+kind+' · '+k.color+'</span></h3>'+
  '<div class="big'+(k.sp?' sp':'')+'"><b>💎 الجمال</b>'+bar(k.q,100)+'<b style="text-align:end">'+N(k.q)+'٪</b></div>'+
- '<div class="big"><b>🎂 السن</b>'+bar(st<5?yr:1,1)+'<b style="text-align:end">'+stName(k,st)+'</b></div><div class="mut">عمرها '+N(days)+' يوم'+(st<5?' · تصير '+stName(k,st+1)+' بعد '+N(Math.max(1,(st+1)*10-days))+' يوم':' · كبيرة')+'</div>'+
- '<div class="mut">'+(k.preg?'🤰 '+pregStage(k)+'، تولد بعد '+T(Math.max(0,k.preg-G.now)):k.sex==='f'&&G.now<k.cd?'ترتاح بعد الولادة '+T(k.cd-G.now):k.sex==='f'&&st>=3?'جاهزة للإضراب':st<3?'صغيرة على الإضراب':'')+(vip(k)?' · حظ إنتاج الفردية '+N(k.rate)+'٪':'')+' · قيمتها '+N(price(k))+' ذهب</div>'+
- (ui.ren===k.id?renCard():'')+'<div class="row"><button data-act="ren" data-v="'+k.id+'">✎ سمّها</button>'+(vip(k)?'<button data-act="fpt" data-v="'+k.id+'" aria-pressed="'+k.fp+'" '+(!k.fp&&fpn>=fpc?'disabled':'')+'>شبك الفرديات</button>':'')+'<button data-act="hold" data-v="'+k.id+'" aria-pressed="'+k.hold+'">إضراب يدوي</button><button data-act="ent" data-v="'+k.id+'" aria-pressed="'+k.ent+'">مزاين</button><button data-act="osell" data-v="'+k.id+'">🤝 اعرضها للبيع</button></div></div>'}
+ '<div class="big"><b>🎂 السن</b>'+bar(nx?yr:1,1)+'<b style="text-align:end">'+stName(k,st)+'</b></div><div class="mut">عمر'+H+' '+N(days)+' يوم'+(nx?' · '+(ml?'يصير ':'تصير ')+nx[0]+' بعد '+N(Math.max(1,nx[1]-days))+' يوم':'')+'</div>'+
+ '<div class="mut">'+(k.preg?pregStage(k)+'، تولد بعد '+T(Math.max(0,k.preg-G.now)):k.sex==='f'&&G.now<k.cd?'خلفة، ترتاح بعد الولادة '+T(k.cd-G.now):k.sex==='f'&&st>=3?'حايل، جاهزة للضراب':st<3?(ml?'صغير':'صغيرة')+' على الضراب':G.now<(k.cd||0)?'يستريح '+T(k.cd-G.now):'جاهز يضرب')+(ml&&!k.pd&&st>=3?' · جاب '+N(k.fd||0)+' من '+N(STUD_N)+' فرديات عشان يصير منتج':'')+' · قيمت'+H+' '+N(price(k))+' ذهب</div>'+kinTxt(k)+
+ (ui.ren===k.id?renCard():'')+'<div class="row"><button data-act="ren" data-v="'+k.id+'">✎ سمّ'+H+'</button>'+(vip(k)?'<button data-act="fpt" data-v="'+k.id+'" aria-pressed="'+k.fp+'" '+(!k.fp&&fpn>=fpc?'disabled':'')+'>شبك الفرديات</button>':'')+'<button data-act="hold" data-v="'+k.id+'" aria-pressed="'+k.hold+'">ضراب يدوي</button><button data-act="ent" data-v="'+k.id+'" aria-pressed="'+k.ent+'">مزاين</button><button data-act="osell" data-v="'+k.id+'">🤝 اعرض'+H+' للبيع</button></div></div>'}
 /* ---- اللوحات فوق المباني ---- */
 const _tCard=tCard;tCard=function(t){if(t==='barr'){const S=sum(G.me.sol);return bCard('barr')+'<div class="card"><h3><span>العشاء</span><span class="mut">الساعة ٨ الليل</span></h3><div class="mut">'+(S?(dinnerOn()?(G.me.eatDebt>.01?'الصحون فاضية، ما فيه غنم تكفي.':'الجنود على العشاء الحين.'):'العشاء الجاي بعد '+T(dinnerIn())+'.')+' '+N(S)+' جندي على '+N(Math.ceil(S/10))+' صحن'+(S>SHOWN*10?' (تشوف '+N(SHOWN)+' والباقي يتعشون داخل الخيام)':'')+'، ويحتاجون '+D1(S/10)+' خروف. عندك '+N(G.me.sheep)+'.':'ما عندك جنود للحين.')+'</div></div>'}return _tCard(t)};
 const CHIPS=[]; // مكان كل لوحة على أرض المخيم، ويحركها الرسم مع الخريطة
