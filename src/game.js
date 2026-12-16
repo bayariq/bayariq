@@ -107,7 +107,7 @@ function mapEvents(){const pl=u=>G.byUid[u]||{uid:u,name:'؟',x:50,y:50};
  const sv={};G.visAll.forEach(v=>sv[v.id]=v);G.vis=Object.values(sv).filter(v=>v.state==='go'&&inSeason(v)).map(v=>({id:v.id,from:pl(v.from),to:pl(v.to),purpose:v.purpose,opt:v.opt||{},note:v.note||'',rep:v.rep||'',pre:v.pre||null,at:v.at,wait:v.at+WAIT_H,state:G.now>=v.at?'wait':'go'}));
  G.maz=G.mazAll?G.mazAll.filter(m=>m.season===G.season.num).sort((a,b)=>a.k-b.k):[];G.mazDone=G.maz.length;G.auc=(G.aucAll||[]).filter(a=>a.season===G.season.num)}
 async function save(){if(saving||!G.me||resetting)return'busy';const d=G.me;if(d.season!==G.season.num)return'busy';saving=true;needSave=false;const tag=nid();let ver=0;try{
- const res=await limit(DB.txn(async tx=>{const r=await tx.get('players/'+G.uid);if(!r)return{gone:1};if(r.ver!==d.ver&&mine[r.sv]!==r.ver)return{conflict:r};ver=r.ver+1;mine[tag]=ver;tx.set('players/'+G.uid,{...d,ver,sv:tag,seen:Date.now()});return{ok:1}}));
+ const res=await limit(DB.txn(async tx=>{const r=await tx.get('players/'+G.uid);if(!r)return{gone:1};if(r.ver!==d.ver&&mine[r.sv]!==r.ver)return{conflict:r};ver=r.ver+1;mine[tag]=ver;tx.set('players/'+G.uid,{...d,ver,sv:tag,seen:Date.now(),ls:snapMe(d)});return{ok:1}}));
  if(res.gone){setTimeout(resetCamp,0);return'busy'}lastSave=Date.now();netOk();
  if(res.conflict){adoptMe(res.conflict);if(G.me)advanceTo(G.me,Math.min(G.now,SEASON));return'conflict'}
  d.ver=ver;d.sv=tag;d.seen=Date.now();return'ok'}catch(e){needSave=true;netFail(e,true);return'err'}finally{saving=false}}
@@ -116,7 +116,7 @@ async function act(fn){if(!G.me)return false;const ok=fn(G.me);if(ok===false)ret
  if(r==='conflict'&&G.me){const ok2=fn(G.me);if(ok2===false){refresh();return false}needSave=true;await save()}refresh();return true}
 async function wtxn(uids,paths,fn,raw){const my=uids.includes(G.uid);if(my&&needSave&&await save()==='err')throw{code:netErr,saveErr:1};G.now=gnow();const out=await limit(DB.txn(async tx=>{const docs={},ex={};for(const u of[...new Set(uids)]){const d=await tx.get('players/'+u);if(d)docs[u]=d}for(const p of paths)ex[p]=await tx.get(p);
   const now=gnow();for(const u in docs){if(docs[u].season===G.season.num)advanceTo(docs[u],Math.min(now,SEASON));else if(!raw)delete docs[u]}if(my&&!docs[G.uid])return{res:false,docs:null};
-  const res=fn(docs,ex,tx);if(res===false)return{res,docs:null};for(const u in docs){docs[u].ver=(docs[u].ver||0)+1;tx.set('players/'+u,docs[u])}return{res,docs}}));
+  const res=fn(docs,ex,tx);if(res===false)return{res,docs:null};if(my)docs[G.uid].ls=snapMe(docs[G.uid]);for(const u in docs){docs[u].ver=(docs[u].ver||0)+1;tx.set('players/'+u,docs[u])}return{res,docs}}));
  if(out.docs&&out.docs[G.uid]){lastSave=Date.now();adoptMe(out.docs[G.uid]);refresh()}return out.res}
 /* ---- الهجوم ---- */
 function mkAttack(tx,p,tg,pct,alDoc){if(prot(tg))return tg.name+' تحت حماية اللاعب الجديد';if(p.truce[tg.name]>G.now)return'بينكم هدنة';if(alDoc&&alDoc.terms.includes('peace')&&alDoc.mem.some(m=>m.uid===tg.uid))return'بينكم تحالف عدم اعتداء، اطلع منه أولاً';
@@ -237,7 +237,7 @@ function pAd(){const sc=G.season.scale,all=[G.me,...G.others];const act24=all.fi
  let h='<div class="card"><h3><span>الأداري</span><span class="mut">الموسم '+N(G.season.num)+'</span></h3><div class="mut">لاعبين '+N(all.length)+' · نشطين آخر ٢٤ ساعة '+N(act24)+' · اليوم '+N(Math.min(30,Math.floor(G.now/24)+1))+' من ٣٠</div></div>'+
  '<div class="card"><h3><span>سرعة الوقت</span></h3><div class="row">'+[1,10,60,360].map(s=>'<button data-act="ad_scale" data-v="'+s+'" aria-pressed="'+(sc===s)+'">×'+N(s)+'</button>').join('')+'</div><div class="mut">للتجربة فقط. ×١ هو الوقت الحقيقي، وبه يسير الموسم ٣٠ يوماً.</div></div>'+
  '<div class="card"><h3><span>موسم جديد</span></h3><div class="mut">يبدأ الكل من جديد بمخيم جديد، وتنتهي الحماية الحالية.</div><div class="row"><button data-act="ad_new" class="'+(ui.newc?'pri':'')+'">'+(ui.newc?'تأكيد: ابدأ موسم جديد':'ابدأ موسم جديد')+'</button>'+(ui.newc?'<button data-act="ad_newx">إلغاء</button>':'')+'</div></div>'+
- '<div class="card"><h3><span>إعلان للكل</span></h3><div class="row"><input type="text" id="ann" data-k="ann" value="'+(ui.ann||'').replace(/"/g,'&quot;')+'" placeholder="نص الإعلان" style="flex:1;min-width:0"><button data-act="ad_ann" class="pri">انشر</button></div><div class="mut">الحالي: '+(G.season.announce||'لا يوجد')+'</div></div>'+
+ '<div class="card"><h3><span>إعلان للكل</span></h3><div class="row"><input type="text" id="ann" data-k="ann" value="'+(ui.ann||'').replace(/"/g,'&quot;')+'" placeholder="نص الإعلان" style="flex:1;min-width:0"><button data-act="ad_ann" class="pri">انشر</button></div><div class="mut">الحالي: '+(G.season.announce||'لا يوجد')+'</div>'+(G.season.announce?'<button data-act="ad_annx">🗑 احذف الإعلان</button>':'')+'</div>'+
  pSus()+
  '<div class="card sc"><h3><span>اللاعبين</span></h3><table>'+all.map(p=>'<tr><td><b>'+p.name+'</b>'+(blocked(p)?' ⛔':'')+(p.season!==G.season.num?' (موسم قديم)':'')+'<br><span class="mut">'+ago(p.seen)+' · إبل '+N(p.camels.length)+'</span></td><td>'+(p.uid===G.uid?'':'<div class="row"><button data-act="ad_prot" data-v="'+p.uid+'">حماية +٢٤س</button><button data-act="ad_gold" data-v="'+p.uid+'">+١٠٠٠ ذهب</button><button data-act="ad_camel" data-v="'+p.uid+'">+٥ إبل</button><button data-act="ad_ban" data-v="'+p.uid+'">'+(blocked(p)?'فك الإيقاف':'إيقاف')+'</button><button data-act="ad_del" data-v="'+p.uid+'" class="'+(ui.delc===p.uid?'pri':'')+'">'+(ui.delc===p.uid?'تأكيد الحذف':'حذف')+'</button></div>')+'</td></tr>').join('')+'</table><div class="mut">«حذف» يمسح مخيم اللاعب ويبدأ بمخيم جديد عند دخوله. واسمه يصير متاح لغيره.</div></div>';return h}
 async function adminSeason(fn){await DB.txn(async tx=>{const s=await tx.get('config/season');const n=fn(s,gnow());tx.set('config/season',n)})}
@@ -319,7 +319,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='ad_scale'&&isAdmin())await adminSeason((s,g)=>({...s,g0:g,t0:Date.now(),scale:+v}));
  else if(a==='ad_new'&&isAdmin()){if(!ui.newc)ui.newc=1;else{ui.newc=0;await adminSeason(s=>({...s,num:s.num+1,t0:Date.now(),g0:0,scale:1,announce:'',st:1}))}}
  else if(a==='ad_newx')ui.newc=0;
- else if(a==='ad_ann'&&isAdmin())await adminSeason(s=>({...s,announce:ui.ann.trim()}));
+ else if(a==='ad_ann'&&isAdmin()){const x=(ui.ann||'').trim();if(x){await adminSeason(s=>({...s,announce:x}));ui.ann=''}}
+ else if(a==='ad_annx'&&isAdmin()){await adminSeason(s=>({...s,announce:''}));ui.ann=''}
  else if(a==='ad_prot'&&isAdmin())await adminPlayer(v,p=>{p.protEnd=Math.max(p.protEnd,G.now)+24;log(p,'مُدّدت حمايتك ٢٤ ساعة')});
  else if(a==='ad_gold'&&isAdmin())await adminPlayer(v,p=>{p.gold+=1000;log(p,'وصلتك مكافأة ١٠٠٠ ذهب')});
  else if(a==='ad_camel'&&isAdmin())await adminPlayer(v,p=>{for(let i=0;i<5;i++)p.camels.push(mkCamel(p,3));log(p,'وصلتك مكافأة ٥ إبل')});
@@ -373,7 +374,7 @@ const HELPT=[['start','كيف أبدأ؟'],['build','المباني والترق
 const HELPS={
  build:[{t:'المباني: اضغط أي مبنى في الصورة يطلع كرته، والخيمة تفتح باقي المباني.',tg:'#chips button[data-v="tent"]',pre:()=>setV('camp')},{t:'«رقّه» يصرف ذهب ويأخذ وقت. وتقدر ترقّي أكثر من مبنى مع بعض ما دام عندك ذهب.',tg:'#bcard button[data-act="up"]',pre:()=>openB('tent')}],
  army:[{t:'قرّب على مخيم الجنود واضغط النوع اللي تبي تدرّبه بالذهب. الفرسان لهم حد حسب الخيام، والهجّانة يحتاجون ناقة لكل واحد.',tg:'#chips button[data-v="mush"]',pre:()=>setV('army')},{t:'«درّب» يصرف ذهب ويأخذ وقت.',tg:'#bcard button[data-act="tr"]',pre:()=>openT('mush')},{t:'الهجوم: اختر نسبة جيشك واضغط «هاجم». اكشف دفاعه بالطلائع قبل. المحمي ما ينهجم عليه.',tg:'#panel .card',pre:()=>{setV('camp');openTab('t')}}],
- camels:[{t:'الإبل: هذا قطيعك. تتكاثر بالإضراب لحالها، والحمل ٤٨ ساعة.',tg:'#panel .card',pre:()=>{setV('camp');openTab('c')}},{t:'«شبك» يحمي أفضل إبلك، «يدوي» يستثنيها من الإضراب التلقائي، «مزاين» تدخلها المزاين.',tg:'#panel table'}],
+ camels:[{t:'الإبل: هذا قطيعك. تتكاثر بالإضراب لحالها، والحمل ٤٨ ساعة.',tg:'#panel .card',pre:()=>{setV('camp');openTab('c')}},{t:'«شبك الفرديات» يحمي الفردية والفحل المنتج، «يدوي» يستثنيها من الإضراب التلقائي، «مزاين» تدخلها المزاين.',tg:'#panel table'}],
  visit:[{t:'«سير على فلان» تزور لاعب: تحالف، هدنة، إضراب فحل منتج، أخبار، أو عطا. والتحالف حتى ٣ لاعبين.',tg:'#panel .card',pre:()=>{setV('camp');openTab('s')}}],
  market:[{t:'السوق: تشتري إبل بالذهب أو تبيع بيع سريع. وكل ٣ أيام مزاد فرديات مميزة، زايد قبل لا يخلص.',tg:'#panel .card',pre:()=>{setV('camp');openTab('k')}}],
  maz:[{t:'المزاين: كل ١٠ أيام، ٨ أشواط. الأول ١٠٠ ذهب والثاني ٣٠. وتدخل إبلك من تبويب الإبل بزر «مزاين».',tg:'#panel .card',pre:()=>{setV('camp');openTab('m')}}]};
@@ -403,14 +404,14 @@ function repText(r){const me=G.me.name,lost=r.sent-r.back,L=[];
  if(r.w&&r.f&&r.f.rn)L.push(r.f.rn>=2?'نهبته مرتين قبلها بنفس اليوم، فما لك غنيمة.':'نهبته قبلها بنفس اليوم، فالغنيمة النص.');
  L.push(lost>0?'أرسلت '+N(r.sent)+' جندي، رجع '+N(r.back)+' وراح '+N(lost)+'.':'رجعوا كلهم سالمين، '+N(r.back)+' جندي.');if(r.dead)L.push('والشيخ '+r.dead+' مات بالمعركة، وأنا توليت مكانه.');if(!r.w)L.push('اكشف دفاعه بالطلائع قبل ما ترجع له.');return L.join('\n')}
 function checkReps(){const me=G.me;if(!me||shMode||!$('sheikh').hidden||!me.reps||!me.reps.length||!me.tourDone)return;const r=me.reps[0];closeSheet();shMode='rep';shSay(repText(r));$('shopts').innerHTML=r.f?'<button data-h="fight">⚔️ أحداث المعركة</button>':'';$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(r.w)SFX.star();else fxVib([200])}
-$('shnext').onclick=()=>{if(shMode==='rep0'){$('sheikh').hidden=true;shMode='';return}if(shMode==='rep'){$('sheikh').hidden=true;shMode='';act(p=>{if(!p.reps||!p.reps.length)return false;p.reps.shift()}).then(checkReps);return}if(shMode!=='steps')return;stepI++;if(stepI>=stepsList.length)finishSteps(false);else showStep()};
+$('shnext').onclick=()=>{if(shMode==='rep0'){$('sheikh').hidden=true;shMode='';return}if(shMode==='rep'){$('sheikh').hidden=true;shMode='';act(p=>{if(!p.reps||!p.reps.length)return false;p.reps.shift()}).then(checkReps);return}if(shMode==='away'){closeAway();return}if(shMode!=='steps')return;stepI++;if(stepI>=stepsList.length)finishSteps(false);else showStep()};
 $('shskip').onclick=()=>{if(shMode==='steps')finishSteps(true);else{stopSpot();$('sheikh').hidden=true;shMode=''}};
 let started=false,subs=[],tickN=0;
 async function startSession(user){if(started)return;started=true;lerr('');if(!user.google){await DB.signOut();started=false;lshow('lform');lerr('الدخول صار بحساب قوقل.');return}G.uid=user.uid;lshow('lwait');
  let s=await DB.get('config/season');if(!s){await DB.txn(async tx=>{if(!await tx.get('config/season'))tx.set('config/season',{num:1,t0:Date.now(),g0:0,scale:1,announce:'',st:1})});s=await DB.get('config/season')}
  G.season=s;G.now=gnow();
  let me=await DB.get('players/'+user.uid);if(!me){regUser=user;lshow('lreg');return}if(me.season!==s.num)me=await freshCamp(me.name,me.color);await openCamp(user,me)}
-async function openCamp(user,me){
+async function openCamp(user,me){const awB=me.ls||(me.tourDone&&me.seen?{t:me.seen}:null);
  if(markDev(me))needSave=true;if(blocked(me)){G.me=me;showBlocked();G.me=null;return}
  G.me=me;if(unfreeze(me))needSave=true;fixNames(G.me);advanceTo(G.me,Math.min(G.now,SEASON));rebuild();$('login').hidden=true;
  subs.push(DB.listenDoc('config/season',x=>{if(!x)return;G.season=x;G.now=gnow();OFFERS=OFFERS.filter(o=>o.season===x.num);if(G.me&&G.me.season!==x.num)resetCamp();rebuild()}));
@@ -419,8 +420,9 @@ async function openCamp(user,me){
  const ev=(coll,field,key)=>subs.push(DB.listen(coll,[field,'==',user.uid],l=>{G[key]=G[key].filter(x=>x[field]!==user.uid).concat(l);mapEvents()}));
  ev('attacks','to','attAll');ev('attacks','from','attAll');ev('visits','to','visAll');ev('visits','from','visAll');
  subs.push(DB.listen('offers',['state','==','open'],l=>{OFFERS=l.filter(o=>o.season===G.season.num)}));subs.push(DB.listen('auctions',null,l=>{G.aucAll=l;mapEvents()}));subs.push(DB.listen('alliances',null,l=>{G.alliances=l;rebuild()}));subs.push(DB.listen('maz',null,l=>{G.mazAll=l;mapEvents()}));
+ if(me.tourDone)askAway(awB);else me.nwv=NEWSV;
  await save();refresh();if(!G.me.chosen)askColor();else if(!G.me.tourDone)startTour();
- setInterval(()=>{if(!G.me)return;G.now=gnow();G.over=G.now>=SEASON;advanceTo(G.me,Math.min(G.now,SEASON));mapEvents();tickN++;if(needSave?tickN%(netErr?60:5)===0:Date.now()-lastSave>=SAVE_MS)save();if(tickN%12===0)resolveDue();trWatch();mjWatch();refresh();checkReps()},1000);
+ setInterval(()=>{if(!G.me)return;G.now=gnow();G.over=G.now>=SEASON;advanceTo(G.me,Math.min(G.now,SEASON));mapEvents();tickN++;if(needSave?tickN%(netErr?60:5)===0:Date.now()-lastSave>=SAVE_MS)save();if(tickN%12===0)resolveDue();trWatch();mjWatch();refresh();if(!awayTick())checkReps()},1000);
  setTimeout(resolveDue,1500);
  document.addEventListener('visibilitychange',()=>{if(!G.me)return;if(document.hidden){if(needSave||Date.now()-lastSave>3e4)save();return}G.now=gnow();advanceTo(G.me,Math.min(G.now,SEASON));resolveDue();if(needSave||Date.now()-lastSave>=SAVE_MS)save()});
  addEventListener('offline',()=>netFail({code:'unavailable'},needSave));addEventListener('online',()=>{if(needSave)save();else netOk()})}

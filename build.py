@@ -3,7 +3,7 @@
 import os,re,sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 out=open('src/page.html').read()
-for n in ('net','game','fx','camp','map','market','battle','notes','fog','cap','majlis','fair'):
+for n in ('net','game','fx','camp','map','market','battle','notes','fog','cap','majlis','fair','away'):
     tag='/*@%s*/\n'%n
     assert out.count(tag)==1,n
     out=out.replace(tag,open('src/%s.js'%n).read())
@@ -17,5 +17,8 @@ if len(sys.argv)>2 and sys.argv[1]=='demo':
     out=re.sub(r'<link rel="(apple-touch-icon|icon|manifest)"[^>]*>\n','',out)
     open(sys.argv[2],'w').write('<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<meta charset="utf-8">\n'+out)
 else:
+    import hashlib,json
+    v=hashlib.sha1(out.encode()).hexdigest()[:10];out=out.replace('@BUILD@',v) # يعرف اللاعب إذا نزلت نسخة أجدد
+    open('version.json','w').write(json.dumps({'v':v})+'\n')
     open('index.html','w').write(out)
 print(len(out))

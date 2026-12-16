@@ -95,7 +95,7 @@ function flushLabels(){const S=$('cv').S,done=[];g.setTransform(S,0,0,S,0,0);g.t
  for(const l of LBL.sort((a,b)=>a.pri-b.pri)){const[x,y]=scr(l.x,l.y);if(x<-140||x>VWp+140||y<-60||y>VHp+60)continue;g.font='700 '+l.px+'px Tajawal,system-ui,sans-serif';const w=g.measureText(l.s).width+12,ht=l.px+8,al=[[0,0],[0,-l.up],[w/2+26,-l.up*.45],[-w/2-26,-l.up*.45],[0,ht+3],[0,-l.up-ht-3]];
   const sc=al.map(a=>{const q=[x+a[0]-w/2,y+a[1],w,ht];let v=0;for(const d of done)v+=hit(q,d)*3;for(const c of ICO)if(c.k!==l.key)v+=hit(q,c.b)*.8;v+=Math.max(0,4-q[0])*ht+Math.max(0,q[0]+w-VWp+4)*ht;return v});
   let b=0;sc.forEach((v,i)=>{if(v<sc[b]-1)b=i});const pv=LAST.get(l.key);if(pv!==undefined&&sc[pv]<=sc[b]+140)b=pv;LAST.set(l.key,b);if(l.pri>6&&sc[b]>160)continue;
-  const X=x+al[b][0],Y=y+al[b][1];done.push([X-w/2-1,Y-1,w+2,ht+2]);B(l.bg,X-w/2,Y,w,ht,5);g.fillStyle=l.fg;g.fillText(l.s,X,Y+l.px/2+4.5)}LBL=[];ICO=[]}
+  const X=x>0&&x<VWp&&w<VWp-8?Math.max(w/2+4,Math.min(VWp-w/2-4,x+al[b][0])):x+al[b][0],Y=y+al[b][1];done.push([X-w/2-1,Y-1,w+2,ht+2]);B(l.bg,X-w/2,Y,w,ht,5);g.fillStyle=l.fg;g.fillText(l.s,X,Y+l.px/2+4.5)}LBL=[];ICO=[]}
 /* ---- الأرض ---- */
 const TILE=[];
 function tile(W,n){const K=512/W,cn=document.createElement('canvas');cn.width=cn.height=512;const o=g;g=cn.getContext('2d');g.scale(K,K);g.fillStyle='#e4b273';g.fillRect(0,0,W,W);const u=W/600;
