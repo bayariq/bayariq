@@ -183,7 +183,7 @@ function armyScene(t,me,own){const L=armyLay(me),fc=FLAGC[me.color],items=[],add
  items.sort((a,b)=>a.y-b.y).forEach(o=>o.f());return L.H}
 /* ---- بطاقة الناقة ---- */
 function camelCard(id){const me=G.me,k=me.camels.find(c=>c.id===id);if(!k){selC=0;return''}const st=stage(me,k),days=(G.now-k.born)/24,fpn=me.camels.filter(c=>c.fp).length,fpc=fpCap(me),kind=k.sex==='m'?(st>=3?'فحل':'قعود'):(st>=3?'ناقة':'بكرة'),yr=Math.min(1,(days-st*10)/10);
- return'<div class="card ccard"><h3><span>'+(k.sp?'⭐ ':'')+k.name+'</span><span class="mut">'+kind+' · '+k.color+(k.sp?' · <b style="color:var(--acc)">فردية</b>':k.pd?' · <b>منتج</b>':'')+'</span></h3>'+
+ return'<div class="card ccard'+(vip(k)?' goldc':'')+'"><h3><span>'+k.name+goldTag(k).replace('<br>',' ')+'</span><span class="mut">'+kind+' · '+k.color+'</span></h3>'+
  '<div class="big'+(k.sp?' sp':'')+'"><b>💎 الجمال</b>'+bar(k.q,100)+'<b style="text-align:end">'+N(k.q)+'٪</b></div>'+
  '<div class="big"><b>🎂 السن</b>'+bar(st<5?yr:1,1)+'<b style="text-align:end">'+stName(k,st)+'</b></div><div class="mut">عمرها '+N(days)+' يوم'+(st<5?' · تصير '+stName(k,st+1)+' بعد '+N(Math.max(1,(st+1)*10-days))+' يوم':' · كبيرة')+'</div>'+
  '<div class="mut">'+(k.preg?'🤰 '+pregStage(k)+'، تولد بعد '+T(Math.max(0,k.preg-G.now)):k.sex==='f'&&G.now<k.cd?'ترتاح بعد الولادة '+T(k.cd-G.now):k.sex==='f'&&st>=3?'جاهزة للإضراب':st<3?'صغيرة على الإضراب':'')+(vip(k)?' · حظ إنتاج الفردية '+N(k.rate)+'٪':'')+' · قيمتها '+N(price(k))+' ذهب</div>'+
