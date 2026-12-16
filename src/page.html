@@ -95,6 +95,8 @@ const T=h=>h<1?N(Math.max(1,Math.ceil(h*60-1e-6)))+' دقيقة':D1(h)+' ساع�
 const furCap=p=>4+2*p.b.barr;
 const trainH=(p,n)=>Math.max(.25,n*.04/(1+.15*(p.b.barr-1)));
 const stage=(p,c)=>Math.min(5,Math.floor((G.now-c.born)/240));
+/* الموت من الكبر: لكل راس عمر ثابت بين ٨٠ و٩٠ يوم، واللقحة تنتظر لين تولد */
+const LIFE=[80,90],lifeOf=c=>(LIFE[0]+hash(c.id,9)*(LIFE[1]-LIFE[0]))*24;
 const oldAt=60,stName=(c,st)=>st<5||G.now-c.born<oldAt*24?(c.sex==='f'?STGF:STG)[st]:(c.sex==='m'?'هرش':'فاطر');
 /* الفردية: ناقة جمالها ٨٠٪ وفوق. والفحل ما يصير منتج إلا إذا جاب فرديتين. والمولود بين جمال أمه وأبوه، يزيد أو ينقص ٩ */
 const TOPQ=80,STUD_N=2,brBase=(fq,mq,pen,man)=>(fq+mq)/2+.5*((pen||1)-1)+(man?3:0),brRange=b=>[Math.max(30,Math.round(b-9)),Math.min(99,Math.round(b+9))],brTxt=b=>{const q=brRange(b),x=Math.round(Math.max(0,Math.min(1,(b+9-TOPQ)/18))*50);return'جمال المولود من '+N(q[0])+' إلى '+N(q[1])+'٪، وحظ الفردية '+N(x)+'٪'};
