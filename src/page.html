@@ -54,7 +54,7 @@ input[type=text],input[type=password]{font:inherit;padding:9px;border:2px solid 
 .err{color:var(--bad);font-weight:700}.ok{color:var(--ok)!important}
 </style>
 <canvas id="cv"></canvas><div id="chips"></div>
-<div id="hud"><div class="top"><span class="clock" id="clock"></span><span class="row" id="speed"></span></div><div class="res" id="res"></div><div id="alerts"></div></div>
+<div id="hud"><div class="top"><span class="clock" id="clock"></span><span class="row" id="speed"></span></div><div class="res" id="res"></div><div id="daily"></div><div id="alerts"></div></div>
 <div id="zoomb"><button id="zin" aria-label="قرّب">+</button><button id="zout" aria-label="بعّد">−</button><button id="zhome" aria-label="مخيمي">⛺</button></div>
 <div id="sheet" hidden><button id="shx" data-act="close" aria-label="إغلاق">✕</button><div class="in"><div id="bcard"></div><div id="panel"></div></div></div>
 <div id="tabs"></div>
@@ -107,11 +107,11 @@ const oldAt=60,stName=(c,st)=>st<5||G.now-c.born<oldAt*24?(c.sex==='f'?STGF:STG)
 /* الفردية: ناقة جمالها ٨٠٪ وفوق. والفحل ما يصير منتج إلا إذا جاب فرديتين. والمولود يزيد أو ينقص ٩ */
 const TOPQ=80,STUD_N=2,/* المولود ياخذ ٧٠٪ من جمال أبوه و٣٠٪ من أمه */
 brBase=(fq,mq,pen,man)=>fq*.3+mq*.7+.5*((pen||1)-1)+(man?3:0),brRange=b=>[Math.max(30,Math.round(b-9)),Math.min(99,Math.round(b+9))],brTxt=b=>{const q=brRange(b),x=Math.round(Math.max(0,Math.min(1,(b+9-TOPQ)/18))*50);return'جمال المولود من '+N(q[0])+' إلى '+N(q[1])+'٪، وحظ الفردية '+N(x)+'٪'};
-const dist=(a,b)=>1+Math.hypot(a.x-b.x,a.y-b.y)/141*4;
+const dist=(a,b)=>(1+Math.hypot(a.x-b.x,a.y-b.y)/141*4)*(typeof evTravelMul==='function'?evTravelMul():1);
 function attPower(a){let s=0;for(const k in a)s+=a[k]*SD[k].a;return s}
 function canTrain(p,t,n){const c=SD[t].g*n;if(p.gold<c)return'ذهب ناقص';if(t==='fur'&&p.sol.fur+n+qty(p,'fur')>furCap(p))return'حد الفرسان '+N(furCap(p));if(t==='haj'&&p.sol.haj+n+qty(p,'haj')>p.camels.length)return'ما عندك إبل تكفيهم';return''}
 const qty=(p,t)=>p.tq.filter(x=>x.t===t).reduce((s,x)=>s+x.n,0);
-function train(p,t,n){if(canTrain(p,t,n))return false;p.gold-=SD[t].g*n;const last=p.tq.length?p.tq[p.tq.length-1].end:G.now;p.tq.push({t,n,end:Math.max(last,G.now)+trainH(p,n)});return true}
+function train(p,t,n){if(canTrain(p,t,n))return false;p.gold-=SD[t].g*n;const last=p.tq.length?p.tq[p.tq.length-1].end:G.now;p.tq.push({t,n,end:Math.max(last,G.now)+trainH(p,n)});dailyTask(p,'train');return true}
 function scout(p,tg){if(p.sol.tal<5)return false;p.known[tg.name]={d:defense(tg),t:G.now};log(p,'كشفت دفاع '+tg.name+': '+N(defense(tg)));return true}
 let view='camp',sheet='',selP=null,selT=null,selB=null,tab='c',selPct=1;
 const beauty=k=>'<b'+(k.sp?' style="color:var(--acc)"':'')+'>'+N(k.q)+'٪</b>'+bar(k.q,100);
@@ -161,10 +161,10 @@ function pS(){const me=G.me,a=advice(me),pend=G.vis.filter(v=>v.to===me&&v.state
 function pK0(){const me=G.me,sellList=me.camels.filter(c=>!vip(c)&&!c.fp).sort((a,b)=>a.q-b.q).slice(0,25);
  const room=Math.floor(sheepCap(me)-me.sheep+.001);
  return'<div class="card"><h3><span>🐪 الذلول السريعة</span><span class="mut">'+(me.thalul?'عندك ✔':N(THALUL_G)+' ذهب')+'</span></h3><div class="mut">يركبها شيخك ويوصل بنص الوقت، رايح وراجع. تشتريها مرة وتبقى معك طول الموسم.</div>'+(me.thalul?'':'<div class="row"><button data-act="bt" '+(me.gold<THALUL_G?'disabled':'class="pri"')+'>اشترها بـ '+N(THALUL_G)+' ذهب</button></div>')+'</div>'+
- '<div class="card"><h3><span>🐑 الخرفان</span><span class="mut">'+N(SHEEP_G)+' ذهب للخروف</span></h3><div class="mut">عندك '+N(me.sheep)+' من '+N(sheepCap(me))+'. '+(room>0?'تقدر تشتري لين '+N(room)+'.':'الشبك ممتلئ، رقّه عشان يتسع لأكثر.')+'</div><div class="row">'+[1,5,10].map(n=>'<button data-act="bs" data-v="'+n+'" '+(room<n||me.gold<n*SHEEP_G?'disabled':'class="pri"')+'>'+N(n)+' بـ '+N(n*SHEEP_G)+' ذهب</button>').join('')+'</div></div>'+
+ '<div class="card"><h3><span>🐑 الخرفان</span><span class="mut">'+N(sheepPrice())+' ذهب للخروف</span></h3><div class="mut">عندك '+N(me.sheep)+' من '+N(sheepCap(me))+'. '+(room>0?'تقدر تشتري لين '+N(room)+'.':'الشبك ممتلئ، رقّه عشان يتسع لأكثر.')+'</div><div class="row">'+[1,5,10].map(n=>'<button data-act="bs" data-v="'+n+'" '+(room<n||me.gold<n*sheepPrice()?'disabled':'class="pri"')+'>'+N(n)+' بـ '+N(n*sheepPrice())+' ذهب</button>').join('')+'</div></div>'+
  '<div class="card"><h3><span>شبك الفرديات</span><span>'+(me.b.fpen?'مستوى '+N(me.b.fpen):'غير مشترى')+'</span></h3><div class="mut">للفرديات والفحل المنتج بس، ويرفع دفاعها. المهاجم الأقوى ينهب منه أولاً.</div>'+(me.b.fpen?'<div class="mut">تقدر ترقيه من المخيم.</div>':'<button class="pri" data-act="up" data-v="fpen" '+(canUp(me,'fpen')?'disabled':'')+'>اشتره بـ '+N(300)+' ذهب</button>')+'</div>'+
- '<div class="card"><h3><span>بيع سريع</span></h3><div class="mut">النظام يشتري بـ ٦٠٪ من القيمة ويعرضها بـ ١١٥٪.</div><div class="row"><select data-k="ssel">'+selopt(sellList.map(c=>[c.id,c.name+' · '+N(Math.round(price(c)*.6))+' ذهب']),ui.ssel,'اختر من إبلك')+'</select><button class="pri" data-act="sl" '+(ui.ssel?'':'disabled')+'>بع</button></div></div>'+
- '<div class="card sc"><h3><span>إبل السوق</span></h3><table>'+me.mk.map(c=>'<tr><td>'+(c.sp?'★ ':'')+c.name+'</td><td>'+(c.sex==='f'?'♀':'♂')+' '+stName(c,Math.min(5,Math.floor((G.now-c.born)/240)))+'</td><td style="min-width:64px">'+beauty(c)+'</td><td><button data-act="by" data-v="'+c.id+'" '+(me.gold<c.listP?'disabled':'class="pri"')+'>'+N(c.listP)+'</button></td></tr>').join('')+'</table></div>'}
+ '<div class="card"><h3><span>بيع سريع</span></h3><div class="mut">'+(evIs('caravan')?'قافلة اليوم: البيع السريع بـ ٧٠٪ من القيمة وإبل السوق مخفّضة ١٥٪.':'النظام يشتري بـ ٦٠٪ من القيمة ويعرضها بـ ١١٥٪.')+'</div><div class="row"><select data-k="ssel">'+selopt(sellList.map(c=>[c.id,c.name+' · '+N(camelSellPrice(c))+' ذهب']),ui.ssel,'اختر من إبلك')+'</select><button class="pri" data-act="sl" '+(ui.ssel?'':'disabled')+'>بع</button></div></div>'+
+ '<div class="card sc"><h3><span>إبل السوق</span></h3><table>'+me.mk.map(c=>'<tr><td>'+(c.sp?'★ ':'')+c.name+'</td><td>'+(c.sex==='f'?'♀':'♂')+' '+stName(c,Math.min(5,Math.floor((G.now-c.born)/240)))+'</td><td style="min-width:64px">'+beauty(c)+'</td><td><button data-act="by" data-v="'+c.id+'" '+(me.gold<camelBuyPrice(c)?'disabled':'class="pri"')+'>'+N(c.listP)+'</button></td></tr>').join('')+'</table></div>'}
 function pT(){const me=G.me,out=G.att.filter(a=>a.from===me&&a.kind==='go'),back=me.ret,inc=G.att.filter(a=>a.to===me&&a.kind==='go');
  return(sum(me.sol)?'':'<div class="card"><div class="mut">ما عندك جنود للحين، فما تقدر تهاجم. درّب جنود أول من مخيم الجنود.</div></div>')+'<div class="card"><h3><span>حجم الجيش المرسل</span></h3><div class="row">'+[.25,.5,1].map(p=>'<button data-act="pct" data-v="'+p+'" aria-pressed="'+(selPct===p)+'">'+N(p*100)+'٪</button>').join('')+'</div></div>'+
  (hidN()?'<div class="card"><div class="mut">🌫 باقي '+N(hidN())+' بالضباب. ارفع برجك تشوفهم.</div></div>':'')+G.players.filter(p=>p!==me&&knowP(p)).map(p=>{const k=me.known[p.name];return'<div class="card"><h3><span>'+p.name+'</span><span class="mut">'+T(dist(me,p))+'</span></h3><div class="mut">'+(prot(p)?'🛡 محمي (لاعب جديد) '+T(p.protEnd-G.now)+' · ':'')+(k?'الدفاع المكشوف '+N(k.d)+' (قبل '+T(G.now-k.t)+')':'الدفاع غير معروف')+'</div><div class="row"><button data-act="sc" data-v="'+p.name+'" '+(me.sol.tal<5?'disabled':'')+'>اكشف (٥ طلائع)</button><button class="pri" data-act="go" data-v="'+p.name+'" '+((prot(p)||!sum(me.sol))?'disabled':'')+'>هاجم</button></div></div>'}).join('')+
@@ -185,5 +185,6 @@ function pL(){return'<div class="card"><div class="log">'+(G.me.log.map(l=>'<div
 /*@fair*/
 /*@away*/
 /*@maz*/
+/*@daily*/
 
 </script>
