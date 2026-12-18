@@ -4,7 +4,7 @@ const FX={b:null,gold:null,sp:null,rb:undefined,seenA:{},seenV:{},ctx:null,sw:nu
 (function(){
  const st=document.createElement('style');
  st.textContent='#fxwarn{position:fixed;left:0;right:0;top:var(--hud,120px);z-index:9;display:flex;flex-direction:column;gap:4px;padding:0 8px;pointer-events:none}#fxwarn .v{pointer-events:auto;cursor:pointer}'
- +'#fxwarn div{max-width:624px;width:100%;margin-inline:auto;font-weight:700;font-size:.82rem;padding:4px 10px;border:1.5px solid #fff;border-radius:9px;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);line-height:1.5}'
+ +'#fxwarn div{max-width:624px;width:100%;margin-inline:auto;font-weight:700;font-size:.9rem;padding:4px 10px;border:1.5px solid #fff;border-radius:9px;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);line-height:1.5}'
  +'#fxwarn .a{background:#a82a2a;animation:fxa 1s steps(2) infinite}#fxwarn .v{background:#8a6a1c}'
  +'@keyframes fxa{50%{background:#d13b3b}}'
  +'#fxflash{position:fixed;inset:0;z-index:44;pointer-events:none;opacity:0}#fxflash.go{animation:fxf .7s ease-out}'
