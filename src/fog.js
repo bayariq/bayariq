@@ -16,7 +16,7 @@ const hidN=()=>G.players.filter(p=>!knowP(p)).length;
 /* الجيش الجاي: ما نشوفه ولا نتحذر منه إلا داخل مدى البرج */
 function seenAtt(a){if(a.from===G.me)return true;const s=gateA(a.from.uid),e=field(a.to.uid,a.from.uid);if(!s||!e)return true;const f=Math.max(0,Math.min(1,(G.now-a.dep)/(a.at-a.dep)));return f>=1||inView(s.x+(e.x-s.x)*f,s.y+(e.y-s.y)*f)}
 /* الشيخ: شيخك واللي جاي لك يبانون دايم، وغيرهم داخل المدى بس */
-function seenTrip(p,i){if(p===G.me||tripTo(p)===G.uid||i.ph==='wait'&&tripTo(p)==='MJ')return true;const q=tripAt(p,i);return!!q&&inView(q.x,q.y)}
+function seenTrip(p,i,who){if(p===G.me||tripTo(p,who)===G.uid||i.ph==='wait'&&tripTo(p,who)==='MJ')return true;const q=tripAt(p,i,who);return!!q&&inView(q.x,q.y)}
 /* ---- الرسم ---- */
 const FCV=document.createElement('canvas');let FTL=null;
 function fogTile(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');for(let i=0;i<46;i++){const r=26+hash(i,71)*52,cx=hash(i,72)*256,cy=hash(i,73)*256,w=i%3?'255,246,226':'150,122,88',a=i%3?.2:.15;for(const ox of[-256,0,256])for(const oy of[-256,0,256]){const X=cx+ox,Y=cy+oy;if(X<-r||X>256+r||Y<-r||Y>256+r)continue;const q=x.createRadialGradient(X,Y,0,X,Y,r);q.addColorStop(0,'rgba('+w+','+a+')');q.addColorStop(1,'rgba('+w+',0)');x.fillStyle=q;x.fillRect(X-r,Y-r,2*r,2*r)}}return c}
