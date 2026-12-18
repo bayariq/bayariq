@@ -4,12 +4,12 @@
    التجربة ×١٠ يمر يوم اللعبة في ساعتين و٢٤ دقيقة حقيقية. */
 const dayIdx=(h=G.now)=>Math.floor(Math.max(0,h)/24);
 const DAILY_EVENTS=[
- {k:'rain',t:'🌧 مطر وربيع',d:'المرعى ينتج الضعف اليوم: ماء ورودس أكثر لقطيعك.'},
- {k:'caravan',t:'🧺 قافلة تجار',d:'أسعار السوق أحسن اليوم: الخروف أرخص، وإبل السوق مخفّضة، والبيع السريع أغلى.'},
- {k:'gift',t:'🤝 يوم العطا',d:'العرف من الزيارات والعطا مضاعف اليوم (ضمن السقف اليومي).'},
- {k:'storm',t:'🌪 عاصفة رملية',d:'السفر أبطأ اليوم بـ٣٠٪: الشيخ وشوير والجيش يأخذون وقت أطول.'},
- {k:'drought',t:'☀️ جفاف',d:'إنتاج المرعى النص اليوم. انتبه للماء والرودس.'},
- {k:'guest',t:'🧔🏽 ضيف عابر',d:'مرّ ضيف بمخيمك. أكرمه بخروفين من بطاقة اليوم ويرجع لك بخبر وذهب.'}];
+ {k:'rain',bg:'#14507a',fg:'#ffffff',t:'🌧 مطر وربيع',d:'المرعى ينتج الضعف اليوم: ماء ورودس أكثر لقطيعك.'},
+ {k:'caravan',bg:'#f2c94c',fg:'#2a1c10',t:'🧺 قافلة تجار',d:'أسعار السوق أحسن اليوم: الخروف أرخص، وإبل السوق مخفّضة، والبيع السريع أغلى.'},
+ {k:'gift',bg:'#14663a',fg:'#ffffff',t:'🤝 يوم العطا',d:'العرف من الزيارات والعطا مضاعف اليوم (ضمن السقف اليومي).'},
+ {k:'storm',bg:'#6b4f35',fg:'#ffffff',t:'🌪 عاصفة رملية',d:'السفر أبطأ اليوم بـ٣٠٪: الشيخ وشوير والجيش يأخذون وقت أطول.'},
+ {k:'drought',bg:'#a34d08',fg:'#ffffff',t:'☀️ جفاف',d:'إنتاج المرعى النص اليوم. انتبه للماء والرودس.'},
+ {k:'guest',bg:'#6d3b8a',fg:'#ffffff',t:'🧔🏽 ضيف عابر',d:'مرّ ضيف بمخيمك. أكرمه بخروفين من بطاقة اليوم ويرجع لك بخبر وذهب.'}];
 const dailyEvent=(d=dayIdx())=>DAILY_EVENTS[((G.season.num*3+d)%DAILY_EVENTS.length+DAILY_EVENTS.length)%DAILY_EVENTS.length];
 const evIs=k=>dailyEvent().k===k;
 const evProdMul=()=>evIs('rain')?2:evIs('drought')?.5:1;
@@ -40,8 +40,8 @@ function nextGoal(p){if(p.b.tent<3){const c=cost(p.b.tent+1,'tent').g;return{t:'
  if(ups.length)return{t:'رقّ '+BN[ups[0].b]+' بـ '+N(ups[0].c)+' ذهب',left:ups[0].c-p.gold,unit:'ذهب'};
  return{t:'حافظ على صدارة الترتيب لين نهاية الموسم',left:0,unit:''}}
 function dailyCard(){const me=G.me;if(!me||G.now>=SEASON)return'';const dy=dailyOf(me),ev=dailyEvent(),d=dayIdx(),claimed=dy.last===d,st=claimed?dy.streak:streakNext(me),slot=((st-1)%7)+1,r=STREAK_R[slot-1],done=DAILY_TASKS.filter(t=>dy.tasks[t[0]]).length,goal=nextGoal(me);
- if(ui.dailyClosed===d)return'<div class="alert n" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>'+ev.t+' · مهام اليوم '+N(done)+'/'+N(3)+(claimed?'':' · 🎁 مكافأتك تنتظرك')+'</span><button data-act="daily_open" class="go">اليوم</button></div>';
- return'<div class="card" style="margin-top:4px"><h3><span>'+ev.t+'</span><span class="row"><span class="mut">اليوم '+N(d+1)+'</span><button data-act="daily_close" aria-label="إغلاق بطاقة اليوم">✕</button></span></h3>'
+ if(ui.dailyClosed===d)return'<div class="evbar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:'+ev.bg+';color:'+ev.fg+'"><span>'+ev.t+' · مهام اليوم '+N(done)+'/'+N(3)+(claimed?'':' · 🎁 مكافأتك تنتظرك')+'</span><button data-act="daily_open" class="go">اليوم</button></div>';
+ return'<div class="card" style="margin-top:4px;border-color:'+ev.bg+'"><h3><span class="evpill" style="background:'+ev.bg+';color:'+ev.fg+'">'+ev.t+'</span><span class="row"><span class="mut">اليوم '+N(d+1)+'</span><button data-act="daily_close" aria-label="إغلاق بطاقة اليوم">✕</button></span></h3>'
  +'<div>'+ev.d+'</div>'
  +(claimed?'<div class="mut">🎁 أخذت مكافأة اليوم '+N(slot)+' من السلسلة. ارجع بكرة تكبر مكافأتك.</div>':'<div class="row"><span>🎁 مكافأة دخولك، اليوم '+N(slot)+' من السلسلة: <b>'+rewardTxt(r)+'</b></span><button class="pri" data-act="daily_claim">استلم</button></div>')
  +'<div>'+DAILY_TASKS.map(t=>'<div>'+(dy.tasks[t[0]]?'✔':'⬜')+' '+t[1]+' <span class="mut">(+'+N(t[2])+' ذهب)</span></div>').join('')

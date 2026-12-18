@@ -139,8 +139,10 @@ function drawCamps(t,dt){const z=cam.z,pl=places(),[a,b]=wld(0,0),[c,d]=wld(VWp,
   if(z<.62||!own){const far=ic>.5,ly=far?h.y+(own?52:42)/(z*104)*12:h.y-OY-26/z;label((own?'⛺ مخيمك':p.name)+(prot(p)&&!own?' 🛡':''),far?h.x:h.x-OX+203,ly,own?13:12,own?'#b8392e':alliesOf(G.me).some(q=>q.uid===p.uid)?'#8a6a12':'rgba(42,28,16,.88)','#fff',own?0:4,p.uid,far?68:-30)}}}
 /* ---- الإطار ---- */
 let lastT=0,gap=.03,cost1=0,busyUntil=0;
-function resize(){VWp=innerWidth;VHp=(window.visualViewport?visualViewport.height:innerHeight);const S=Math.min(2,devicePixelRatio||1),cv=$('cv');cv.width=Math.round(VWp*S);cv.height=Math.round(VHp*S);cv.S=S}
-addEventListener('resize',resize);if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
+function resize(){VWp=innerWidth;const vv=window.visualViewport;VHp=(vv?vv.height:innerHeight);/* --vpb: المسافة بين أسفل منطقة العرض المرئية وأسفل viewport التخطيط (شريط متصفح سفاري)؛ تُحسب مباشرة من visualViewport فلا قصّ ولا طفو، وتُسقّف حتى لا ترتفع التبويبات مع لوحة المفاتيح */
+ let gap=vv?(document.documentElement.clientHeight||innerHeight)-(vv.offsetTop+vv.height):0;if(!(gap>0)||gap>140)gap=0;document.documentElement.style.setProperty('--vpb',gap+'px');
+ const S=Math.min(2,devicePixelRatio||1),cv=$('cv');cv.width=Math.round(VWp*S);cv.height=Math.round(VHp*S);cv.S=S}
+addEventListener('resize',resize);addEventListener('orientationchange',resize);if(window.visualViewport){visualViewport.addEventListener('resize',resize);visualViewport.addEventListener('scroll',resize)}resize();
 function frame(ms){requestAnimationFrame(frame);if(!G.me||document.hidden)return;const t=ms/1000,act=ptr.size||fly||vel||performance.now()<busyUntil;if(t-lastT<(act?.012:gap))return;const dt=Math.min(.1,t-lastT);lastT=t;
  if(!ready){if(!home(G.uid))return;hudSize();flyCamp('camp');ready=true}
  if(fly){const f=Math.min(1,(performance.now()-fly.t0)/fly.ms),e=f<.5?4*f*f*f:1-Math.pow(-2*f+2,3)/2,A=fly.a,Bq=fly.b;cam.z=Math.exp(Math.log(A.z)+(Math.log(Bq.z)-Math.log(A.z))*e);const r=Math.abs(Bq.z-A.z)<1e-4?e:(1/A.z-1/cam.z)/(1/A.z-1/Bq.z);cam.x=A.x+(Bq.x-A.x)*r;cam.y=A.y+(Bq.y-A.y)*r;if(f>=1)fly=null}
