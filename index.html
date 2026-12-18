@@ -34,6 +34,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .card h3{margin:0;font-size:1.08rem;line-height:1.45;display:flex;justify-content:space-between;gap:8px}
 .bar{height:8px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
 .alert{border:2px solid var(--warn);color:var(--warn);padding:6px 10px;font-weight:700}
+#updbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0b6b3a;color:#fff;border:2px solid #ffe9a8;border-radius:9px;padding:5px 10px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.3)}#updbar button{background:#ffe9a8;color:#2a1c10;border:0;border-radius:7px;min-height:34px;padding:4px 14px;flex:none}
 .alert.bad{border-color:var(--bad);color:var(--bad)}
 .log{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:.92rem;line-height:1.6}
 .log div{border-bottom:1px solid var(--line);padding-bottom:3px}
@@ -54,7 +55,7 @@ input[type=text],input[type=password]{font:inherit;padding:9px;border:2px solid 
 .err{color:var(--bad);font-weight:700}.ok{color:var(--ok)!important}
 </style>
 <canvas id="cv"></canvas><div id="chips"></div>
-<div id="hud"><div class="top"><span class="clock" id="clock"></span><span class="row" id="speed"></span></div><div class="res" id="res"></div><div id="daily"></div><div id="alerts"></div></div>
+<div id="hud"><div class="top"><span class="clock" id="clock"></span><span class="row" id="speed"></span></div><div class="res" id="res"></div><div id="updbar" hidden></div><div id="daily"></div><div id="alerts"></div></div>
 <div id="zoomb"><button id="zin" aria-label="قرّب">+</button><button id="zout" aria-label="بعّد">−</button><button id="zhome" aria-label="مخيمي">⛺</button></div>
 <div id="sheet" hidden><button id="shx" data-act="close" aria-label="إغلاق">✕</button><div class="in"><div id="bcard"></div><div id="panel"></div></div></div>
 <div id="tabs"></div>
@@ -1458,7 +1459,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن الراس اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='5568291133',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='14a198f751',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1482,11 +1483,20 @@ function closeAway(){$('sheikh').hidden=true;shMode='';$('shopts').innerHTML='';
 /* ننتظر لين توصل الهجمات والزيارات وتنحسم المتأخرة، وبعدها يتكلم */
 function askAway(b){AW={b,at:Date.now()+2500,max:Date.now()+12000}}
 function awayTick(){if(!AW||!G.me)return false;if(G.me.tourDone&&!shMode&&!sheet&&$('sheikh').hidden&&$('cpick').hidden&&Date.now()>=AW.at){const due=G.att.some(a=>(a.to===G.me||a.from===G.me)&&G.now>=a.at)||G.vis.some(v=>v.pre&&G.now>=v.at);if(!due||Date.now()>AW.max){const b=AW.b;AW=null;showAway(b)}}return!!AW}
-/* رجع للعبة وهي مفتوحة ورا: نفس الشي، ونشوف إذا نزلت نسخة جديدة */
-let hidB=null;
-async function checkVer(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const v=(await r.json()).v;awUpd=!!v&&v!==BUILD}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!G.me)return;if(document.hidden){hidB=snapMe(G.me);return}const b=hidB;hidB=null;if(!b||Date.now()-b.t<AWAY_MIN)return;checkVer();askAway(b)});
-$('shopts').addEventListener('click',e=>{const x=e.target.closest('button[data-h]'),k=x&&x.dataset.h;if(!k||!k.startsWith('aw_'))return;e.stopImmediatePropagation();if(k==='aw_up'){location.replace(location.pathname+'?v='+Date.now());return}closeAway();openTab(k==='aw_log'?'l':'n');refresh()},true);
+/* فحص النسخة: عند بدء اللعبة، وكل ٣ دقايق، وكل ما رجع التبويب للظهور.
+   إذا نزل تحديث يطلع شريط واضح، واللاعب يضغطه بنفسه — ما فيه إعادة تحميل قسرية */
+let hidB=null,verNew='',verAt=0;
+const verDiff=(v,b)=>typeof v==='string'&&!!v&&v!==b;
+function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
+ let tried=false;try{tried=sessionStorage.getItem('updTry')===verNew}catch(e){}
+ el.innerHTML='<span>🆕 نزل تحديث للعبة'+(tried?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
+ $('updgo').onclick=()=>{try{sessionStorage.setItem('updTry',verNew)}catch(e){}if(typeof save==='function'&&G.me)try{save()}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(verNew||Date.now()))}}
+async function checkVer(force){if(BUILD==='14a198f751')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+ try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
+  if(verDiff(v,BUILD)){verNew=v;awUpd=true}else{verNew='';awUpd=false}showUpd()}catch(e){}}
+checkVer(true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.me)hidB=snapMe(G.me);return}checkVer(true);if(!G.me)return;const b=hidB;hidB=null;if(!b||Date.now()-b.t<AWAY_MIN)return;askAway(b)});
+$('shopts').addEventListener('click',e=>{const x=e.target.closest('button[data-h]'),k=x&&x.dataset.h;if(!k||!k.startsWith('aw_'))return;e.stopImmediatePropagation();if(k==='aw_up'){try{sessionStorage.setItem('updTry',verNew)}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(verNew||Date.now()));return}closeAway();openTab(k==='aw_log'?'l':'n');refresh()},true);
 GUIDE.push(['وش صار وأنت غايب؟','أول ما تدخل يعلمك الشيخ كم غبت، ووش زاد ونقص، ومن هجم عليك أو ساير عليك، ووش الجديد في اللعبة. وكل شي باقي في تبويب السجل.']);
 
 /* ===== المزاين: الأشواط والجوايز قبل ما تبدأ، وشاح الفايز، وكلام الشيخ بعدها. ولوحة السلالة في مخيم الشيوخ ===== */

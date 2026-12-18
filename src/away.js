@@ -26,9 +26,18 @@ function closeAway(){$('sheikh').hidden=true;shMode='';$('shopts').innerHTML='';
 /* ننتظر لين توصل الهجمات والزيارات وتنحسم المتأخرة، وبعدها يتكلم */
 function askAway(b){AW={b,at:Date.now()+2500,max:Date.now()+12000}}
 function awayTick(){if(!AW||!G.me)return false;if(G.me.tourDone&&!shMode&&!sheet&&$('sheikh').hidden&&$('cpick').hidden&&Date.now()>=AW.at){const due=G.att.some(a=>(a.to===G.me||a.from===G.me)&&G.now>=a.at)||G.vis.some(v=>v.pre&&G.now>=v.at);if(!due||Date.now()>AW.max){const b=AW.b;AW=null;showAway(b)}}return!!AW}
-/* رجع للعبة وهي مفتوحة ورا: نفس الشي، ونشوف إذا نزلت نسخة جديدة */
-let hidB=null;
-async function checkVer(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const v=(await r.json()).v;awUpd=!!v&&v!==BUILD}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(!G.me)return;if(document.hidden){hidB=snapMe(G.me);return}const b=hidB;hidB=null;if(!b||Date.now()-b.t<AWAY_MIN)return;checkVer();askAway(b)});
-$('shopts').addEventListener('click',e=>{const x=e.target.closest('button[data-h]'),k=x&&x.dataset.h;if(!k||!k.startsWith('aw_'))return;e.stopImmediatePropagation();if(k==='aw_up'){location.replace(location.pathname+'?v='+Date.now());return}closeAway();openTab(k==='aw_log'?'l':'n');refresh()},true);
+/* فحص النسخة: عند بدء اللعبة، وكل ٣ دقايق، وكل ما رجع التبويب للظهور.
+   إذا نزل تحديث يطلع شريط واضح، واللاعب يضغطه بنفسه — ما فيه إعادة تحميل قسرية */
+let hidB=null,verNew='',verAt=0;
+const verDiff=(v,b)=>typeof v==='string'&&!!v&&v!==b;
+function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
+ let tried=false;try{tried=sessionStorage.getItem('updTry')===verNew}catch(e){}
+ el.innerHTML='<span>🆕 نزل تحديث للعبة'+(tried?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
+ $('updgo').onclick=()=>{try{sessionStorage.setItem('updTry',verNew)}catch(e){}if(typeof save==='function'&&G.me)try{save()}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(verNew||Date.now()))}}
+async function checkVer(force){if(BUILD==='@BUILD@')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+ try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
+  if(verDiff(v,BUILD)){verNew=v;awUpd=true}else{verNew='';awUpd=false}showUpd()}catch(e){}}
+checkVer(true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.me)hidB=snapMe(G.me);return}checkVer(true);if(!G.me)return;const b=hidB;hidB=null;if(!b||Date.now()-b.t<AWAY_MIN)return;askAway(b)});
+$('shopts').addEventListener('click',e=>{const x=e.target.closest('button[data-h]'),k=x&&x.dataset.h;if(!k||!k.startsWith('aw_'))return;e.stopImmediatePropagation();if(k==='aw_up'){try{sessionStorage.setItem('updTry',verNew)}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(verNew||Date.now()));return}closeAway();openTab(k==='aw_log'?'l':'n');refresh()},true);
 GUIDE.push(['وش صار وأنت غايب؟','أول ما تدخل يعلمك الشيخ كم غبت، ووش زاد ونقص، ومن هجم عليك أو ساير عليك، ووش الجديد في اللعبة. وكل شي باقي في تبويب السجل.']);
