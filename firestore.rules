@@ -43,11 +43,11 @@ service cloud.firestore {
           : own(uid)));
       allow delete: if admin();
     }
-    // أحداث اللعب: إضافة وتحديث للمسجلين، والحذف للأداري فقط
+    // أحداث اللعب وأخبار البر: إضافة وتحديث للمسجلين، والحذف للأداري فقط
     match /{coll}/{id} {
-      allow read: if signed() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader', 'majlis'];
-      allow create, update: if signed() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader', 'majlis'];
-      allow delete: if admin() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader', 'majlis'];
+      allow read: if signed() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader', 'majlis', 'news', 'newsmeta'];
+      allow create, update: if signed() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader', 'majlis', 'news', 'newsmeta'];
+      allow delete: if admin() && coll in ['attacks', 'visits', 'auctions', 'alliances', 'maz', 'offers', 'trader', 'majlis', 'news', 'newsmeta'];
     }
   }
 }

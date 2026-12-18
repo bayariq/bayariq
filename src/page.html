@@ -171,7 +171,7 @@ function pT(){const me=G.me,out=G.att.filter(a=>a.from===me&&a.kind==='go'),back
  return(sum(me.sol)?'':'<div class="card"><div class="mut">ما عندك جنود للحين، فما تقدر تهاجم. درّب جنود أول من مخيم الجنود.</div></div>')+'<div class="card"><h3><span>حجم الجيش المرسل</span></h3><div class="row">'+[.25,.5,1].map(p=>'<button data-act="pct" data-v="'+p+'" aria-pressed="'+(selPct===p)+'">'+N(p*100)+'٪</button>').join('')+'</div></div>'+
  (hidN()?'<div class="card"><div class="mut">'+IC('fog')+' باقي '+N(hidN())+' بالضباب. ارفع برجك تشوفهم.</div></div>':'')+G.players.filter(p=>p!==me&&knowP(p)).map(p=>{const k=me.known[p.name];return'<div class="card"><h3><span>'+p.name+'</span><span class="mut">'+T(dist(me,p))+'</span></h3><div class="mut">'+(prot(p)?''+IC('shield')+' محمي (لاعب جديد) '+T(p.protEnd-G.now)+' · ':'')+(k?'الدفاع المكشوف '+N(k.d)+' (قبل '+T(G.now-k.t)+')':'الدفاع غير معروف')+'</div><div class="row"><button data-act="sc" data-v="'+p.name+'" '+(me.sol.tal<5?'disabled':'')+'>اكشف (٥ طلائع)</button><button class="pri" data-act="go" data-v="'+p.name+'" '+((prot(p)||!sum(me.sol))?'disabled':'')+'>هاجم</button></div></div>'}).join('')+
  (out.length||back.length||inc.length?'<div class="card"><h3>الحركة</h3>'+out.map(a=>'<div class="mut">جيشك إلى '+a.to.name+' يصل بعد '+T(a.at-G.now)+'</div>').join('')+back.map(a=>'<div class="mut">جيشك راجع بعد '+T(a.at-G.now)+'</div>').join('')+inc.filter(seenAtt).map(a=>'<div class="mut" style="color:var(--bad)">'+a.from.name+' يهاجمك بعد '+T(a.at-G.now)+'</div>').join('')+'</div>':'')}
-function pL(){return'<div class="card"><div class="log">'+(G.me.log.map(l=>'<div>'+l+'</div>').join('')||'<div class="mut">ما صار شيء بعد</div>')+'</div></div>'}
+function pL(){return pNews()+'<div class="card"><div class="log">'+(G.me.log.map(l=>'<div>'+l+'</div>').join('')||'<div class="mut">ما صار شيء بعد</div>')+'</div></div>'}
 /*@game*/
 
 /*@fx*/
@@ -188,5 +188,6 @@ function pL(){return'<div class="card"><div class="log">'+(G.me.log.map(l=>'<div
 /*@away*/
 /*@maz*/
 /*@daily*/
+/*@news*/
 
 </script>
