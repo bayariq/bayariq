@@ -34,6 +34,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .card h3{margin:0;font-size:1.08rem;line-height:1.45;display:flex;justify-content:space-between;gap:8px}
 .bar{height:8px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
 .alert{border:2px solid var(--warn);color:var(--warn);padding:6px 10px;font-weight:700}
+#updbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0b6b3a;color:#fff;border:2px solid #ffe9a8;border-radius:9px;padding:5px 10px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.3)}#updbar button{background:#ffe9a8;color:#2a1c10;border:0;border-radius:7px;min-height:34px;padding:4px 14px;flex:none}
 .alert.bad{border-color:var(--bad);color:var(--bad)}
 .log{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:.92rem;line-height:1.6}
 .log div{border-bottom:1px solid var(--line);padding-bottom:3px}
@@ -54,7 +55,7 @@ input[type=text],input[type=password]{font:inherit;padding:9px;border:2px solid 
 .err{color:var(--bad);font-weight:700}.ok{color:var(--ok)!important}
 </style>
 <canvas id="cv"></canvas><div id="chips"></div>
-<div id="hud"><div class="top"><span class="clock" id="clock"></span><span class="row" id="speed"></span></div><div class="res" id="res"></div><div id="daily"></div><div id="alerts"></div></div>
+<div id="hud"><div class="top"><span class="clock" id="clock"></span><span class="row" id="speed"></span></div><div class="res" id="res"></div><div id="updbar" hidden></div><div id="daily"></div><div id="alerts"></div></div>
 <div id="zoomb"><button id="zin" aria-label="قرّب">+</button><button id="zout" aria-label="بعّد">−</button><button id="zhome" aria-label="مخيمي">⛺</button></div>
 <div id="sheet" hidden><button id="shx" data-act="close" aria-label="إغلاق">✕</button><div class="in"><div id="bcard"></div><div id="panel"></div></div></div>
 <div id="tabs"></div>
