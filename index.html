@@ -11,10 +11,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap">
 <style>
 /* Layout: sticky status bar, pixel camp scene, tabs for buildings / camels / army / attack / log */
-:root{--vpb:0px;--bg:#f6f1e7;--fg:#2a2118;--mut:#5f4f3d;--card:#fffaf0;--line:#e3d6bf;--acc:#9c4a22;--accfg:#fff;--ok:#256b30;--bad:#b3261e;--warn:#8a5600}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17120d;--fg:#f1e6d2;--mut:#c9b48f;--card:#241c14;--line:#3a2e20;--acc:#e0914f;--accfg:#1a1008;--ok:#6cc77a;--bad:#ff8a80;--warn:#ffc266;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#17120d;--fg:#f1e6d2;--mut:#c9b48f;--card:#241c14;--line:#3a2e20;--acc:#e0914f;--accfg:#1a1008;--ok:#6cc77a;--bad:#ff8a80;--warn:#ffc266;color-scheme:dark}
-@supports (height:100dvh){:root{--vpb:max(0px,calc(100vh - 100dvh))}}
+:root{--vpb:0px;--bg:#f6f1e7;--fg:#2a2118;--mut:#5f4f3d;--card:#fffaf0;--line:#e3d6bf;--acc:#9c4a22;--accfg:#fff;--ok:#256b30;--bad:#b3261e;--warn:#5f3d00;--warnbg:#ffedb8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17120d;--fg:#f1e6d2;--mut:#c9b48f;--card:#241c14;--line:#3a2e20;--acc:#e0914f;--accfg:#1a1008;--ok:#6cc77a;--bad:#ff8a80;--warn:#ffc266;--warnbg:#3a2c10;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17120d;--fg:#f1e6d2;--mut:#c9b48f;--card:#241c14;--line:#3a2e20;--acc:#e0914f;--accfg:#1a1008;--ok:#6cc77a;--bad:#ff8a80;--warn:#ffc266;--warnbg:#3a2c10;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100vh;height:100dvh}body{background:var(--bg);color:var(--fg);font-family:Tajawal,system-ui,sans-serif;font-size:17px;line-height:1.55;margin:0;direction:rtl;overflow:hidden;position:fixed;inset:0;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -33,8 +32,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .card{background:var(--card);border:2px solid var(--line);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .card h3{margin:0;font-size:1.08rem;line-height:1.45;display:flex;justify-content:space-between;gap:8px}
 .bar{height:8px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
-.alert{border:2px solid var(--warn);color:var(--warn);padding:6px 10px;font-weight:700}
-#updbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0b6b3a;color:#fff;border:2px solid #ffe9a8;border-radius:9px;padding:5px 10px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.3)}#updbar button{background:#ffe9a8;color:#2a1c10;border:0;border-radius:7px;min-height:34px;padding:4px 14px;flex:none}
+.alert{border:2px solid var(--warn);background:var(--warnbg);color:var(--warn);padding:6px 10px;font-weight:700}
+#daily .evbar{border-radius:9px;padding:6px 10px;font-weight:800;box-shadow:0 1px 4px rgba(60,30,5,.25)}#daily .evbar button{background:#fffaf0;color:#2a1c10;border:0;border-radius:7px;min-height:34px;padding:4px 14px;flex:none}#daily .evpill{border-radius:8px;padding:2px 10px;font-weight:800}#updbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0b6b3a;color:#fff;border:2px solid #ffe9a8;border-radius:9px;padding:5px 10px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.3)}#updbar button{background:#ffe9a8;color:#2a1c10;border:0;border-radius:7px;min-height:34px;padding:4px 14px;flex:none}
 .alert.bad{border-color:var(--bad);color:var(--bad)}
 .log{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:.92rem;line-height:1.6}
 .log div{border-bottom:1px solid var(--line);padding-bottom:3px}
@@ -1091,8 +1090,10 @@ function drawCamps(t,dt){const z=cam.z,pl=places(),[a,b]=wld(0,0),[c,d]=wld(VWp,
   if(z<.62||!own){const far=ic>.5,ly=far?h.y+(own?52:42)/(z*104)*12:h.y-OY-26/z;label((own?'⛺ مخيمك':p.name)+(prot(p)&&!own?' 🛡':''),far?h.x:h.x-OX+203,ly,own?13:12,own?'#b8392e':alliesOf(G.me).some(q=>q.uid===p.uid)?'#8a6a12':'rgba(42,28,16,.88)','#fff',own?0:4,p.uid,far?68:-30)}}}
 /* ---- الإطار ---- */
 let lastT=0,gap=.03,cost1=0,busyUntil=0;
-function resize(){VWp=innerWidth;VHp=(window.visualViewport?visualViewport.height:innerHeight);const S=Math.min(2,devicePixelRatio||1),cv=$('cv');cv.width=Math.round(VWp*S);cv.height=Math.round(VHp*S);cv.S=S}
-addEventListener('resize',resize);if(window.visualViewport)visualViewport.addEventListener('resize',resize);resize();
+function resize(){VWp=innerWidth;const vv=window.visualViewport;VHp=(vv?vv.height:innerHeight);/* --vpb: المسافة بين أسفل منطقة العرض المرئية وأسفل viewport التخطيط (شريط متصفح سفاري)؛ تُحسب مباشرة من visualViewport فلا قصّ ولا طفو، وتُسقّف حتى لا ترتفع التبويبات مع لوحة المفاتيح */
+ let gap=vv?(document.documentElement.clientHeight||innerHeight)-(vv.offsetTop+vv.height):0;if(!(gap>0)||gap>140)gap=0;document.documentElement.style.setProperty('--vpb',gap+'px');
+ const S=Math.min(2,devicePixelRatio||1),cv=$('cv');cv.width=Math.round(VWp*S);cv.height=Math.round(VHp*S);cv.S=S}
+addEventListener('resize',resize);addEventListener('orientationchange',resize);if(window.visualViewport){visualViewport.addEventListener('resize',resize);visualViewport.addEventListener('scroll',resize)}resize();
 function frame(ms){requestAnimationFrame(frame);if(!G.me||document.hidden)return;const t=ms/1000,act=ptr.size||fly||vel||performance.now()<busyUntil;if(t-lastT<(act?.012:gap))return;const dt=Math.min(.1,t-lastT);lastT=t;
  if(!ready){if(!home(G.uid))return;hudSize();flyCamp('camp');ready=true}
  if(fly){const f=Math.min(1,(performance.now()-fly.t0)/fly.ms),e=f<.5?4*f*f*f:1-Math.pow(-2*f+2,3)/2,A=fly.a,Bq=fly.b;cam.z=Math.exp(Math.log(A.z)+(Math.log(Bq.z)-Math.log(A.z))*e);const r=Math.abs(Bq.z-A.z)<1e-4?e:(1/A.z-1/cam.z)/(1/A.z-1/Bq.z);cam.x=A.x+(Bq.x-A.x)*r;cam.y=A.y+(Bq.y-A.y)*r;if(f>=1)fly=null}
@@ -1459,7 +1460,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن الراس اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='14a198f751',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='ca5ea0fc68',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1491,7 +1492,7 @@ function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;
  let tried=false;try{tried=sessionStorage.getItem('updTry')===verNew}catch(e){}
  el.innerHTML='<span>🆕 نزل تحديث للعبة'+(tried?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=()=>{try{sessionStorage.setItem('updTry',verNew)}catch(e){}if(typeof save==='function'&&G.me)try{save()}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(verNew||Date.now()))}}
-async function checkVer(force){if(BUILD==='14a198f751')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force){if(BUILD==='ca5ea0fc68')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
@@ -1544,12 +1545,12 @@ GUIDE.push(['المزاين','كل ١٠ أيام، ٨ أشواط حسب الجن
    التجربة ×١٠ يمر يوم اللعبة في ساعتين و٢٤ دقيقة حقيقية. */
 const dayIdx=(h=G.now)=>Math.floor(Math.max(0,h)/24);
 const DAILY_EVENTS=[
- {k:'rain',t:'🌧 مطر وربيع',d:'المرعى ينتج الضعف اليوم: ماء ورودس أكثر لقطيعك.'},
- {k:'caravan',t:'🧺 قافلة تجار',d:'أسعار السوق أحسن اليوم: الخروف أرخص، وإبل السوق مخفّضة، والبيع السريع أغلى.'},
- {k:'gift',t:'🤝 يوم العطا',d:'العرف من الزيارات والعطا مضاعف اليوم (ضمن السقف اليومي).'},
- {k:'storm',t:'🌪 عاصفة رملية',d:'السفر أبطأ اليوم بـ٣٠٪: الشيخ وشوير والجيش يأخذون وقت أطول.'},
- {k:'drought',t:'☀️ جفاف',d:'إنتاج المرعى النص اليوم. انتبه للماء والرودس.'},
- {k:'guest',t:'🧔🏽 ضيف عابر',d:'مرّ ضيف بمخيمك. أكرمه بخروفين من بطاقة اليوم ويرجع لك بخبر وذهب.'}];
+ {k:'rain',bg:'#14507a',fg:'#ffffff',t:'🌧 مطر وربيع',d:'المرعى ينتج الضعف اليوم: ماء ورودس أكثر لقطيعك.'},
+ {k:'caravan',bg:'#f2c94c',fg:'#2a1c10',t:'🧺 قافلة تجار',d:'أسعار السوق أحسن اليوم: الخروف أرخص، وإبل السوق مخفّضة، والبيع السريع أغلى.'},
+ {k:'gift',bg:'#14663a',fg:'#ffffff',t:'🤝 يوم العطا',d:'العرف من الزيارات والعطا مضاعف اليوم (ضمن السقف اليومي).'},
+ {k:'storm',bg:'#6b4f35',fg:'#ffffff',t:'🌪 عاصفة رملية',d:'السفر أبطأ اليوم بـ٣٠٪: الشيخ وشوير والجيش يأخذون وقت أطول.'},
+ {k:'drought',bg:'#a34d08',fg:'#ffffff',t:'☀️ جفاف',d:'إنتاج المرعى النص اليوم. انتبه للماء والرودس.'},
+ {k:'guest',bg:'#6d3b8a',fg:'#ffffff',t:'🧔🏽 ضيف عابر',d:'مرّ ضيف بمخيمك. أكرمه بخروفين من بطاقة اليوم ويرجع لك بخبر وذهب.'}];
 const dailyEvent=(d=dayIdx())=>DAILY_EVENTS[((G.season.num*3+d)%DAILY_EVENTS.length+DAILY_EVENTS.length)%DAILY_EVENTS.length];
 const evIs=k=>dailyEvent().k===k;
 const evProdMul=()=>evIs('rain')?2:evIs('drought')?.5:1;
@@ -1580,8 +1581,8 @@ function nextGoal(p){if(p.b.tent<3){const c=cost(p.b.tent+1,'tent').g;return{t:'
  if(ups.length)return{t:'رقّ '+BN[ups[0].b]+' بـ '+N(ups[0].c)+' ذهب',left:ups[0].c-p.gold,unit:'ذهب'};
  return{t:'حافظ على صدارة الترتيب لين نهاية الموسم',left:0,unit:''}}
 function dailyCard(){const me=G.me;if(!me||G.now>=SEASON)return'';const dy=dailyOf(me),ev=dailyEvent(),d=dayIdx(),claimed=dy.last===d,st=claimed?dy.streak:streakNext(me),slot=((st-1)%7)+1,r=STREAK_R[slot-1],done=DAILY_TASKS.filter(t=>dy.tasks[t[0]]).length,goal=nextGoal(me);
- if(ui.dailyClosed===d)return'<div class="alert n" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>'+ev.t+' · مهام اليوم '+N(done)+'/'+N(3)+(claimed?'':' · 🎁 مكافأتك تنتظرك')+'</span><button data-act="daily_open" class="go">اليوم</button></div>';
- return'<div class="card" style="margin-top:4px"><h3><span>'+ev.t+'</span><span class="row"><span class="mut">اليوم '+N(d+1)+'</span><button data-act="daily_close" aria-label="إغلاق بطاقة اليوم">✕</button></span></h3>'
+ if(ui.dailyClosed===d)return'<div class="evbar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:'+ev.bg+';color:'+ev.fg+'"><span>'+ev.t+' · مهام اليوم '+N(done)+'/'+N(3)+(claimed?'':' · 🎁 مكافأتك تنتظرك')+'</span><button data-act="daily_open" class="go">اليوم</button></div>';
+ return'<div class="card" style="margin-top:4px;border-color:'+ev.bg+'"><h3><span class="evpill" style="background:'+ev.bg+';color:'+ev.fg+'">'+ev.t+'</span><span class="row"><span class="mut">اليوم '+N(d+1)+'</span><button data-act="daily_close" aria-label="إغلاق بطاقة اليوم">✕</button></span></h3>'
  +'<div>'+ev.d+'</div>'
  +(claimed?'<div class="mut">🎁 أخذت مكافأة اليوم '+N(slot)+' من السلسلة. ارجع بكرة تكبر مكافأتك.</div>':'<div class="row"><span>🎁 مكافأة دخولك، اليوم '+N(slot)+' من السلسلة: <b>'+rewardTxt(r)+'</b></span><button class="pri" data-act="daily_claim">استلم</button></div>')
  +'<div>'+DAILY_TASKS.map(t=>'<div>'+(dy.tasks[t[0]]?'✔':'⬜')+' '+t[1]+' <span class="mut">(+'+N(t[2])+' ذهب)</span></div>').join('')
