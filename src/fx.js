@@ -47,8 +47,8 @@ function fxCheck(){const me=G.me;if(!me)return;
  let fireA=false,fireV=false;A.forEach(a=>{if(!FX.seenA[a.id]){FX.seenA[a.id]=1;fireA=true}});V.forEach(v=>{if(!FX.seenV[v.id]){FX.seenV[v.id]=1;fireV=true}});
  if(fireA){SFX.alarm();fxVib([400,150,400,150,400])}else if(fireV){SFX.chime();fxVib([200,100,200])}
  const w=document.getElementById('fxwarn');let h='';
- if(A.length)h+='<div class="a">⚠ هجوم قادم من '+A[0].from.name+' يوصل بعد '+T(Math.max(0,A[0].at-G.now))+(A.length>1?' (و'+N(A.length-1)+' غيره)':'')+'</div>';
- if(V.length){const v=V[0],PU=PURP[v.purpose]||'زيارة';h+='<div class="v" data-id="'+v.id+'">🧔🏽 شيخ '+v.from.name+' جايك'+(v.state==='wait'?' وواقف ينتظر ردّك':' بعد '+T(Math.max(0,v.at-G.now)))+'، '+PU+(V.length>1?' (و'+N(V.length-1)+' غيره)':'')+' <u>رد عليه</u></div>'}
+ if(A.length)h+='<div class="a">'+IC('warn')+' هجوم قادم من '+A[0].from.name+' يوصل بعد '+T(Math.max(0,A[0].at-G.now))+(A.length>1?' (و'+N(A.length-1)+' غيره)':'')+'</div>';
+ if(V.length){const v=V[0],PU=PURP[v.purpose]||'زيارة';h+='<div class="v" data-id="'+v.id+'">'+IC('sheikh')+' شيخ '+v.from.name+' جايك'+(v.state==='wait'?' وواقف ينتظر ردّك':' بعد '+T(Math.max(0,v.at-G.now)))+'، '+PU+(V.length>1?' (و'+N(V.length-1)+' غيره)':'')+' <u>رد عليه</u></div>'}
  if(w.innerHTML!==h)w.innerHTML=h;w.hidden=!h;
  const hb=document.querySelector('#speed .pri');if(hb)hb.style.animationDelay=(-(performance.now()%2400))+'ms';
 }

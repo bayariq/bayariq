@@ -12,7 +12,7 @@
  for(let i=0;(window.TRIAL||i<50)&&!G.me;i++)await new Promise(r=>setTimeout(r,100));
  await act(p=>{p.x=49;p.y=58;deal(p,{b:{tent:5,mine:3,past:4,tower:3,pen:2,store:2,barr:3,fpen:1,spen:2},gold:3000,n:42,c:1,sol:{mush:34,ram:22,haj:8,fur:7,tal:6},sheep:24});p.tourDone=true;p.protEnd=0;p.xp=40;p.sn={B5:1}});endTour();
  /* كأنه غايب من ٩ ساعات */
- {const b={t:Date.now()-33.6e6,g:2790,s:21,c:43,m:70,l:G.me.log.slice(0,2)};await act(p=>{log(p,'اكتملت ترقية المنجم إلى المستوى ٣');log(p,'ولدت ناقتك بكرة جديدة');log(p,'ولدت ناقتك حواراً جديداً');log(p,'صددت هجوم مشعل');log(p,'⚠ ركاض هجم عليك وانتصر ونهب ٣ ناقة و٤٠ ذهب');p.nwv=0});askAway(b)}
+ {const b={t:Date.now()-33.6e6,g:2790,s:21,c:43,m:70,l:G.me.log.slice(0,2)};await act(p=>{log(p,'اكتملت ترقية المنجم إلى المستوى ٣');log(p,'ولدت ناقتك بكرة جديدة');log(p,'ولدت ناقتك حواراً جديداً');log(p,'صددت هجوم مشعل');log(p,'ركاض هجم عليك وانتصر ونهب ٣ ناقة و٤٠ ذهب');p.nwv=0});askAway(b)}
  /* التاجر يمر بعد دقيقة، وفيه عروض جاهزة من اللاعبين */
  const cdx=Math.floor((G.now+trOff())/24);TRAT[cdx]=G.now+1;TRAT[cdx+1]=G.now+9;
  for(const i of[0,2,3]){const p=await DB.get('players/B'+i),c=p.camels.splice(i===2?p.camels.findIndex(k=>k.sp):i+3,1)[0];p.ver++;await DB.set('players/B'+i,p);await DB.set('offers/d'+i,{id:'d'+i,season:1,uid:p.uid,name:p.name,camel:c,price:Math.round(price(c)*(1.1+i*.1)),state:'open'})}
