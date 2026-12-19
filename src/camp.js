@@ -235,4 +235,4 @@ function chipsUI(){const me=G.me,box=$('chips'),b=buildings(me);CHIPS.length=0;
  const sig=CHIPS.map(k=>k[0]).join();if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML=CHIPS.map(k=>'<button class="chip" data-v="'+k[0]+'"></button>').join('')}
  CHIPS.forEach((k,i)=>{const el=box.children[i],b=k[0],isB=!SN[b],q=isB&&me.qs.find(x=>x.b===b);el.className='chip'+(sheet==='obj'&&(b==='barr'||SN[b]?selT:selB)===b?' sel':'')+(q?' bld':isB&&!canUp(me,b)?' can':'');
   const tx=isB?BN[b]+(b==='pen'?' '+N(me.camels.length)+'/'+N(penCap(me.b.pen)):b==='spen'?' '+N(me.sheep)+'/'+N(sheepCap(me)):' '+N(me.b[b])):SN[b]+' '+N(me.sol[b])+(qty(me,b)?' +'+N(qty(me,b)):'');
-  const h=q?tx+'<i><u style="width:'+Math.max(4,Math.min(100,(1-(q.end-G.now)/qDur(q))*100))+'%"></u></i>'+IC('hammer')+' '+T(Math.max(0,q.end-G.now)):tx;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}})}
+  const h=q?tx+'<i><u style="width:'+Math.max(4,Math.min(100,(1-(q.end-Math.min(G.now,SEASON))/qDur(q))*100))+'%"></u></i>'+(G.now>=SEASON?'متوقفة · انتهى الموسم':IC('hammer')+' '+T(Math.max(0,q.end-G.now))):tx;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}})}
