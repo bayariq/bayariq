@@ -210,8 +210,8 @@ function mazCompute(k){const shoots=[],awards=[],by={},en={};for(const [stg,gn] 
  for(const u in en){const b=by[u]=by[u]||{w:[],l:[]},no=en[u].filter(x=>!b.w.some(w=>w.i===x.c.id)).sort((a,z)=>(vip(z.c)?1:0)-(vip(a.c)?1:0)||z.c.q-a.c.q),v=no.filter(x=>vip(x.c));b.w.sort((a,z)=>a.r-z.r);b.l=(v.length?v.slice(0,3):b.w.length?[]:no.slice(0,1)).map(x=>({c:x.c.name,x:x.c.sex==='m'?'m':x.st<3?'b':'f'}))}
  return{shoots,awards,by}}
 let mazBusy=false,mazErr='';
-async function maybeMaz(){const k=G.maz.length+1;if(k>3||G.now<240*k||mazBusy||!G.me)return;mazBusy=true;try{const sn=G.season.num,r=mazCompute(k),key='maz/s'+sn+'_'+k;
- await wtxn(r.awards.map(a=>a.uid),[key],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;tx.set(key,{season:sn,k,day:k*10,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;giveSash(p,a);log(p,a.msg);if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_'+k+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}});mazErr=''}catch(e){console.warn(e);mazErr=(e&&e.code)||String(e&&e.message||e)}finally{mazBusy=false}}
+async function maybeMaz(){const k=G.maz.length+1;if(k>6||G.now<120*k||mazBusy||!G.me)return;mazBusy=true;try{const sn=G.season.num,r=mazCompute(k),key='maz/s'+sn+'_'+k;
+ await wtxn(r.awards.map(a=>a.uid),[key],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;tx.set(key,{season:sn,k,day:k*5,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;giveSash(p,a);log(p,a.msg);if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_'+k+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}});mazErr=''}catch(e){console.warn(e);mazErr=(e&&e.code)||String(e&&e.message||e)}finally{mazBusy=false}}
 /* ---- مزاد الفرديات المميزة (كل ٣ أيام، ٢٤ ساعة، يتمدد ساعة لو زايد أحد بآخر ساعة) ---- */
 const AK={stud:'فحل منتج',special:'ناقة فردية مميزة'};
 let aucBusy=false;
@@ -424,7 +424,7 @@ const HELPS={
  camels:[{t:'الإبل: هذا قطيعك. تتكاثر بالضراب لحالها، والحمل ٤٨ ساعة.',tg:'#panel .card',pre:()=>{setV('camp');openTab('c')}},{t:'«شبك الفرديات» يحمي الفردية والفحل المنتج، «يدوي» يستثنيها من الضراب التلقائي، «مزاين» تدخلها المزاين.',tg:'#panel table'}],
  visit:[{t:'«سير على فلان» تزور لاعب: تحالف، هدنة، ضراب فحل منتج، أخبار، أو عطا. والتحالف حتى ٣ لاعبين.',tg:'#panel .card',pre:()=>{setV('camp');openTab('s')}}],
  market:[{t:'السوق: تشتري إبل بالذهب أو تبيع بيع سريع. وكل ٣ أيام مزاد فرديات مميزة، زايد قبل لا يخلص.',tg:'#panel .card',pre:()=>{setV('camp');openTab('k')}}],
- maz:[{t:'المزاين: كل ١٠ أيام، ٨ أشواط. الأول ١٠٠ ذهب والثاني ٣٠، والثلاثة الأوائل لهم وشاح. وهنا تشوف الأشواط ومين يدخل من إبلك.',tg:'#panel .card',pre:()=>{setV('camp');openTab('m')}}]};
+ maz:[{t:'المزاين: كل ٥ أيام، ٨ أشواط. الأول ١٠٠ ذهب والثاني ٣٠، والثلاثة الأوائل لهم وشاح. وهنا تشوف الأشواط ومين يدخل من إبلك.',tg:'#panel .card',pre:()=>{setV('camp');openTab('m')}}]};
 let shMode='',stepsList=[],stepI=0,stepEnd=null,spotSel=null,spotOn=false;
 const fillT=t=>t.replace('{name}',G.me.name).replace('{shn}',G.me.shn).replace('{type}',sheikhOf(G.me).type);
 function shSay(t){$('sheikh').classList.remove('up');$('shn').textContent='الشيخ '+G.me.shn;$('shm').textContent=t;$('sheikh').hidden=false}
