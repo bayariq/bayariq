@@ -495,8 +495,19 @@ function mazCompute(k){const shoots=[],awards=[],by={},en={};for(const [stg,gn] 
  for(const u in en){const b=by[u]=by[u]||{w:[],l:[]},no=en[u].filter(x=>!b.w.some(w=>w.i===x.c.id)).sort((a,z)=>(vip(z.c)?1:0)-(vip(a.c)?1:0)||z.c.q-a.c.q),v=no.filter(x=>vip(x.c));b.w.sort((a,z)=>a.r-z.r);b.l=(v.length?v.slice(0,3):b.w.length?[]:no.slice(0,1)).map(x=>({c:x.c.name,x:x.c.sex==='m'?'m':x.st<3?'b':'f'}))}
  return{shoots,awards,by}}
 let mazBusy=false,mazErr='';
-async function maybeMaz(){const k=G.maz.length+1;if(k>6||G.now<120*k||mazBusy||!G.me)return;mazBusy=true;try{const sn=G.season.num,r=mazCompute(k),key='maz/s'+sn+'_'+k;
- await wtxn(r.awards.map(a=>a.uid),[key],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;tx.set(key,{season:sn,k,day:k*5,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;giveSash(p,a);log(p,a.msg);if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_'+k+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}});mazErr=''}catch(e){console.warn(e);mazErr=(e&&e.code)||String(e&&e.message||e)}finally{mazBusy=false}}
+async function maybeMaz(){if(mazBusy||!G.me)return;const done=G.maz.length;let lastK=done;while(lastK<6&&G.now>=120*(lastK+1))lastK++;if(lastK<=done)return;mazBusy=true;try{const sn=G.season.num;
+ /* هل مزاين الأخير (يوم ٣٠) انجازت جوائزه من قبل؟ بالمجدول القديم وثيقته k=3 وday=30. لو انجاز، كل المستحق الباقي يُتخطى بصمت ولا تتكرر الجوائز */
+ let finDone=G.maz.some(m=>(m.day||0)>=30);
+ if(!finDone&&done<3){const od=await DB.get('maz/s'+sn+'_3').catch(()=>null);if(od&&od.season===sn&&(od.day||0)>=30)finDone=true}
+ /* ولو وثيقة آخر مستحق موجودة بالقاعدة أصلاً (انحسم من جهاز ثانٍ وعرضنا المحلي متأخر) لا نعيد حسابه ولا جوائزه */
+ let lastDone=false;
+ if(!finDone){const ld=await DB.get('maz/s'+sn+'_'+lastK).catch(()=>null);if(ld&&ld.season===sn)lastDone=true}
+ /* اللحاق المتأخر: أكثر من مزاين مستحق بدورة حسم وحدة (تغيير جدول أو غياب طويل) — الوسيطة تُتخطى بدون جوائز: لا ذهب ولا انتصارات ولا أوشحة ولا أخبار، وثيقة فاضية تقدّم العداد بس. والأخير وحده ينحسم بجوائزه */
+ const upto=(finDone||lastDone)?lastK:lastK-1,sk=[];for(let k=done+1;k<=upto;k++)sk.push(k);
+ if(sk.length)await wtxn([],sk.map(k=>'maz/s'+sn+'_'+k),(docs,ex,tx)=>{if(G.season.num!==sn)return false;for(const k of sk){const key='maz/s'+sn+'_'+k;if(!ex[key])tx.set(key,{season:sn,k,day:k*5,shoots:[],by:{},skip:1})}});
+ if(!finDone&&!lastDone){const k=lastK,r=mazCompute(k),key='maz/s'+sn+'_'+k,okey='maz/s'+sn+'_3';
+  await wtxn(r.awards.map(a=>a.uid),[key,okey],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;if(k===6&&ex[okey]&&(ex[okey].day||0)>=30)return false;tx.set(key,{season:sn,k,day:k*5,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;giveSash(p,a);log(p,a.msg);if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_'+k+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}})}
+ mazErr=''}catch(e){console.warn(e);mazErr=(e&&e.code)||String(e&&e.message||e)}finally{mazBusy=false}}
 /* ---- مزاد الفرديات (كل ٣ أيام، ٢٤ ساعة، يتمدد ساعة لو زايد أحد بآخر ساعة) ---- */
 const AK={stud:'فحل منتج',special:'ناقة فردية'};
 let aucBusy=false;
@@ -1588,7 +1599,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن الراس اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='8672cd5eb0',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='8ea8d07c04',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1625,7 +1636,7 @@ function updGo(){try{localStorage.setItem('updTry',JSON.stringify({v:verNew,t:Da
 function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
  el.innerHTML='<span>'+IC('sparkle')+' نزل تحديث للعبة'+(updTried(verNew)?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=updGo}
-async function checkVer(force,boot){if(BUILD==='8672cd5eb0')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force,boot){if(BUILD==='8ea8d07c04')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true;if(boot&&!updTried(v)){updGo();return}}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true,true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
@@ -1650,7 +1661,7 @@ function pM(){const me=G.me,k=G.mazDone+1,nxt=120*k,on=k<=6,left=nxt-G.now;let h
  '<div><b>الجوايز في كل شوط</b></div><div>'+IC('medal')+' الأول: ١٠٠ ذهب ووشاح أخضر<br>'+IC('medal')+' الثاني: ٣٠ ذهب ووشاح أزرق<br>'+IC('medal')+' الثالث: وشاح بنفسجي</div><div class="mut">٥ محكّمين يحكمون على الجمال، والفردية والفحل المنتج لهم ٥ درجات زيادة. والوشاح يبقى عليها ما ينشال.</div></div>';
  if(on&&left<=0)h+='<div class="card goldc"><h3><span>'+IC('maz')+' نتائج المزاين جاهزة للحساب</span></h3><div>انتهى وقت هالمزاين ونتائجها ما انحسبت بعد. اضغط الزر وتنحسم قدامك: الجوائز والأوشحة توصل للفائزين ونتائج الأشواط تطلع تحت.</div><div class="row"><button class="pri" data-act="maznow">احسم نتائج المزاين الآن</button></div>'+(mazErr?'<div class="mut">آخر محاولة للحسم وقفها خطأ ('+esc(mazErr)+'). جرّب مرة ثانية، وإذا تكرر صوّر الشاشة وأرسلها لفالح.</div>':'')+'</div>';
  if(on)h+='<div class="card sc"><h3><span>الأشواط الثمانية</span></h3><table><tr><th>الشوط</th><th>مين يدخله</th><th>من إبلك</th></tr>'+GRP.map(([stg,gn])=>['m','f'].map(sx=>{const e=mazEnt(me,stg,sx);return'<tr><td><b>'+shN(gn,sx)+'</b></td><td>'+shAges(stg,sx)+'</td><td>'+(e.length?e.slice(0,3).map(c=>c.name+' '+N(c.q)+'٪').join('<br>')+(e.length>3?'<br>و'+N(e.length-3)+' غيرها':''):'<span class="mut">ما عندك</span>')+'</td></tr>'}).join('')).join('')+'</table><label><input type="checkbox" data-k="ae" '+(me.autoEnter?'checked':'')+'> أدخل أفضل ٣ من إبلي تلقائياً في كل شوط</label><div class="mut">الصح يعني أفضل ٣ من إبلك يدخلون كل شوط تلقائياً. شل الصح إذا تبي تختار بنفسك، وتقدر تدخل أي راس بزر «مزاين» من تبويب الإبل.</div></div>';
- G.maz.slice().reverse().forEach(m=>{h+='<div class="card sc"><h3><span>نتائج اليوم '+N(m.day)+'</span></h3><table>'+m.shoots.map(s=>'<tr><td><b>'+s.n+'</b></td><td>'+(s.rows.length?s.rows.map((r,i)=>MEDAL[i]+' '+r.c+' ('+r.o+') '+D1(r.s)).join('<br>'):'-')+'</td></tr>').join('')+'</table></div>'});return h}
+ G.maz.filter(m=>!m.skip).slice().reverse().forEach(m=>{h+='<div class="card sc"><h3><span>نتائج اليوم '+N(m.day)+'</span></h3><table>'+m.shoots.map(s=>'<tr><td><b>'+s.n+'</b></td><td>'+(s.rows.length?s.rows.map((r,i)=>MEDAL[i]+' '+r.c+' ('+r.o+') '+D1(r.s)).join('<br>'):'-')+'</td></tr>').join('')+'</table></div>'});return h}
 function mazAlerts(){const n=120*(G.mazDone+1)-G.now;return G.mazDone<6&&n>0&&n<=24?['<div class="alert tr">'+IC('maz')+' المزاين بعد '+T(n)+'، ٨ أشواط والأول ١٠٠ ذهب ووشاح <button data-act="tab" data-v="m" class="go">شوف الأشواط</button></div>']:[]}
 /* ---- كلام الشيخ بعد النتيجة ---- */
 const smal=l=>l.map(q=>(q.x==='m'?'بعيرك':q.x==='b'?'بكرتك':'ناقتك')+' '+esc(q.c)).join('، و')+' '+(l.length>1?'طلعوا':l[0].x==='m'?'طلع':'طلعت')+' سمل';

@@ -210,8 +210,19 @@ function mazCompute(k){const shoots=[],awards=[],by={},en={};for(const [stg,gn] 
  for(const u in en){const b=by[u]=by[u]||{w:[],l:[]},no=en[u].filter(x=>!b.w.some(w=>w.i===x.c.id)).sort((a,z)=>(vip(z.c)?1:0)-(vip(a.c)?1:0)||z.c.q-a.c.q),v=no.filter(x=>vip(x.c));b.w.sort((a,z)=>a.r-z.r);b.l=(v.length?v.slice(0,3):b.w.length?[]:no.slice(0,1)).map(x=>({c:x.c.name,x:x.c.sex==='m'?'m':x.st<3?'b':'f'}))}
  return{shoots,awards,by}}
 let mazBusy=false,mazErr='';
-async function maybeMaz(){const k=G.maz.length+1;if(k>6||G.now<120*k||mazBusy||!G.me)return;mazBusy=true;try{const sn=G.season.num,r=mazCompute(k),key='maz/s'+sn+'_'+k;
- await wtxn(r.awards.map(a=>a.uid),[key],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;tx.set(key,{season:sn,k,day:k*5,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;giveSash(p,a);log(p,a.msg);if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_'+k+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}});mazErr=''}catch(e){console.warn(e);mazErr=(e&&e.code)||String(e&&e.message||e)}finally{mazBusy=false}}
+async function maybeMaz(){if(mazBusy||!G.me)return;const done=G.maz.length;let lastK=done;while(lastK<6&&G.now>=120*(lastK+1))lastK++;if(lastK<=done)return;mazBusy=true;try{const sn=G.season.num;
+ /* هل مزاين الأخير (يوم ٣٠) انجازت جوائزه من قبل؟ بالمجدول القديم وثيقته k=3 وday=30. لو انجاز، كل المستحق الباقي يُتخطى بصمت ولا تتكرر الجوائز */
+ let finDone=G.maz.some(m=>(m.day||0)>=30);
+ if(!finDone&&done<3){const od=await DB.get('maz/s'+sn+'_3').catch(()=>null);if(od&&od.season===sn&&(od.day||0)>=30)finDone=true}
+ /* ولو وثيقة آخر مستحق موجودة بالقاعدة أصلاً (انحسم من جهاز ثانٍ وعرضنا المحلي متأخر) لا نعيد حسابه ولا جوائزه */
+ let lastDone=false;
+ if(!finDone){const ld=await DB.get('maz/s'+sn+'_'+lastK).catch(()=>null);if(ld&&ld.season===sn)lastDone=true}
+ /* اللحاق المتأخر: أكثر من مزاين مستحق بدورة حسم وحدة (تغيير جدول أو غياب طويل) — الوسيطة تُتخطى بدون جوائز: لا ذهب ولا انتصارات ولا أوشحة ولا أخبار، وثيقة فاضية تقدّم العداد بس. والأخير وحده ينحسم بجوائزه */
+ const upto=(finDone||lastDone)?lastK:lastK-1,sk=[];for(let k=done+1;k<=upto;k++)sk.push(k);
+ if(sk.length)await wtxn([],sk.map(k=>'maz/s'+sn+'_'+k),(docs,ex,tx)=>{if(G.season.num!==sn)return false;for(const k of sk){const key='maz/s'+sn+'_'+k;if(!ex[key])tx.set(key,{season:sn,k,day:k*5,shoots:[],by:{},skip:1})}});
+ if(!finDone&&!lastDone){const k=lastK,r=mazCompute(k),key='maz/s'+sn+'_'+k,okey='maz/s'+sn+'_3';
+  await wtxn(r.awards.map(a=>a.uid),[key,okey],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;if(k===6&&ex[okey]&&(ex[okey].day||0)>=30)return false;tx.set(key,{season:sn,k,day:k*5,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;giveSash(p,a);log(p,a.msg);if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_'+k+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}})}
+ mazErr=''}catch(e){console.warn(e);mazErr=(e&&e.code)||String(e&&e.message||e)}finally{mazBusy=false}}
 /* ---- مزاد الفرديات المميزة (كل ٣ أيام، ٢٤ ساعة، يتمدد ساعة لو زايد أحد بآخر ساعة) ---- */
 const AK={stud:'فحل منتج',special:'ناقة فردية مميزة'};
 let aucBusy=false;
