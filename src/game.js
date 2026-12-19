@@ -209,9 +209,9 @@ function mazCompute(k){const shoots=[],awards=[],by={},en={};for(const [stg,gn] 
  /* اللي ما خذوا مركز: الفرديات والفحول المنتجة، وإذا ما فاز بشي نذكر أجمل وحدة دخلت */
  for(const u in en){const b=by[u]=by[u]||{w:[],l:[]},no=en[u].filter(x=>!b.w.some(w=>w.i===x.c.id)).sort((a,z)=>(vip(z.c)?1:0)-(vip(a.c)?1:0)||z.c.q-a.c.q),v=no.filter(x=>vip(x.c));b.w.sort((a,z)=>a.r-z.r);b.l=(v.length?v.slice(0,3):b.w.length?[]:no.slice(0,1)).map(x=>({c:x.c.name,x:x.c.sex==='m'?'m':x.st<3?'b':'f'}))}
  return{shoots,awards,by}}
-let mazBusy=false;
+let mazBusy=false,mazErr='';
 async function maybeMaz(){const k=G.maz.length+1;if(k>3||G.now<240*k||mazBusy||!G.me)return;mazBusy=true;try{const sn=G.season.num,r=mazCompute(k),key='maz/s'+sn+'_'+k;
- await wtxn(r.awards.map(a=>a.uid),[key],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;tx.set(key,{season:sn,k,day:k*10,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;giveSash(p,a);log(p,a.msg);if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_'+k+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}})}catch(e){console.warn(e)}finally{mazBusy=false}}
+ await wtxn(r.awards.map(a=>a.uid),[key],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;tx.set(key,{season:sn,k,day:k*10,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;giveSash(p,a);log(p,a.msg);if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_'+k+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}});mazErr=''}catch(e){console.warn(e);mazErr=(e&&e.code)||String(e&&e.message||e)}finally{mazBusy=false}}
 /* ---- مزاد الفرديات المميزة (كل ٣ أيام، ٢٤ ساعة، يتمدد ساعة لو زايد أحد بآخر ساعة) ---- */
 const AK={stud:'فحل منتج',special:'ناقة فردية مميزة'};
 let aucBusy=false;
@@ -315,6 +315,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='sl'){const id=+ui.ssel;ui.ssel='';await act(()=>sellC(id))}
  else if(a==='la')await leaveAl();
  else if(a==='bid')await bidAuction(v);
+ else if(a==='maznow'){await resolveDue();refresh()}
  else if(a==='vs'){const tg=G.players.find(p=>p.name===ui.tgt),terms=['peace','aid','trade'].filter(t=>ui['t'+t[0]]),t3=G.players.find(p=>p.name===ui.t3);if(tg&&ui.purp==='gift'&&me.sheep>=3&&!(me.away>G.now)&&giveOver(me,tg,0,3)){askOver(tg,'٣ خرفان');return}const r=await startVisit(tg&&tg.uid,ui.purp,{terms,stud:ui.stud,fem:ui.fem,target:t3&&t3.uid,who:ui.who});if(r){log(G.me,r);await save()}else{ui.note='';const id=(ui.who==='shuwair'?G.me.strip:G.me.trip)&&((ui.who==='shuwair'?G.me.strip:G.me.trip).id);flyRoute(G.uid,tg.uid);if(id){selP={uid:G.uid,trip:1,who:ui.who};sheet='obj';showSheet()}}}
  else if(a==='hd'){const s=+b.dataset.s,cm=b.dataset.c?+ui.hcam:0;ui.hcam='';const rep=cleanNote(ui.rep);const gv=G.vis.find(x=>x.id===b.dataset.id);if(s>=0&&gv&&gv.purpose!=='gift'){const pr=gv.pre,l=giveLeft(me,gv.from),c=cm?1:0;if(c>l.c+(pr&&pr.camel?1:0)||s>l.s+(pr&&pr.sheep||0)){askOver(gv.from,cm?'راس من الإبل':sheepN(s));return}}ui.rep='';await decideVisit(b.dataset.id,s<0?{refuse:true,rep}:{sheep:s,camel:cm,rep})}
  else if(a==='vback'){await recallVisit(v)}
