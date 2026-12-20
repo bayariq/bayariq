@@ -393,7 +393,7 @@ $('pgo').onclick=async e=>{e.preventDefault();const n=nameOk($('pname').value),x
 /* الأداري يعطي رقم سري جديد لأي مخيم، حتى اللي دخوله بقوقل */
 async function adminPin(u){const pl=G.byUid[u];if(!pl)return;const path='names/'+hexName(pl.name),d=await DB.get(path)||{uid:u,name:pl.name};let x;do{x=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)}while(pinWeak(x));let id,g=d.p?(d.g||0)+1:1;for(let i=0;;i++,g++){try{id=await DB.pinFor(pl.name,x,g);break}catch(e){if(e.code!=='auth/email-already-in-use'||i>=5)throw e}}
  await DB.set('links/'+id,{uid:u,name:pl.name});await DB.set(path,{...d,p:1,g});ui.np={u,n:pl.name,x}}
-const npTxt=()=>'البيارق\nاسمك: '+ui.np.n+'\nرقمك السري: '+ui.np.x+'\nhttps://fale7battal-hub.github.io/bayariq/';
+const npTxt=()=>'البيارق\nاسمك: '+ui.np.n+'\nرقمك السري: '+ui.np.x+'\nhttps://bayariq.github.io/bayariq/';
 const npCard=()=>ui.np?'<div class="card goldc"><h3><span>'+IC('key')+' الرقم السري الجديد</span></h3><div>'+esc(ui.np.n)+': <b style="font-size:1.3em;direction:ltr;unicode-bidi:isolate">'+ui.np.x+'</b></div><div class="mut">أرسله له الحين، ما يطلع لك مرة ثانية. ورقمه القديم وقف.</div><div class="row"><button class="pri" data-act="npcp">انسخ الرسالة</button><button data-act="npx">تمام</button></div></div>':ui.npe?'<div class="card"><div class="err">'+ui.npe+'</div></div>':'';
 $('bother').onclick=$('bother2').onclick=async()=>{await DB.signOut();location.reload()};
 /* الاسم ما يتكرر: كل اسم له مستند باسم صاحبه */
