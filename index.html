@@ -678,7 +678,7 @@ $('pgo').onclick=async e=>{e.preventDefault();const n=nameOk($('pname').value),x
 /* الأداري يعطي رقم سري جديد لأي مخيم، حتى اللي دخوله بقوقل */
 async function adminPin(u){const pl=G.byUid[u];if(!pl)return;const path='names/'+hexName(pl.name),d=await DB.get(path)||{uid:u,name:pl.name};let x;do{x=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)}while(pinWeak(x));let id,g=d.p?(d.g||0)+1:1;for(let i=0;;i++,g++){try{id=await DB.pinFor(pl.name,x,g);break}catch(e){if(e.code!=='auth/email-already-in-use'||i>=5)throw e}}
  await DB.set('links/'+id,{uid:u,name:pl.name});await DB.set(path,{...d,p:1,g});ui.np={u,n:pl.name,x}}
-const npTxt=()=>'البيارق\nاسمك: '+ui.np.n+'\nرقمك السري: '+ui.np.x+'\nhttps://fale7battal-hub.github.io/bayariq/';
+const npTxt=()=>'البيارق\nاسمك: '+ui.np.n+'\nرقمك السري: '+ui.np.x+'\nhttps://bayariq.github.io/bayariq/';
 const npCard=()=>ui.np?'<div class="card goldc"><h3><span>'+IC('key')+' الرقم السري الجديد</span></h3><div>'+esc(ui.np.n)+': <b style="font-size:1.3em;direction:ltr;unicode-bidi:isolate">'+ui.np.x+'</b></div><div class="mut">أرسله له الحين، ما يطلع لك مرة ثانية. ورقمه القديم وقف.</div><div class="row"><button class="pri" data-act="npcp">انسخ الرسالة</button><button data-act="npx">تمام</button></div></div>':ui.npe?'<div class="card"><div class="err">'+ui.npe+'</div></div>':'';
 $('bother').onclick=$('bother2').onclick=async()=>{await DB.signOut();location.reload()};
 /* الاسم ما يتكرر: كل اسم له مستند باسم صاحبه */
@@ -1599,7 +1599,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن الراس اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='8ea8d07c04',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='9142683f05',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1636,7 +1636,7 @@ function updGo(){try{localStorage.setItem('updTry',JSON.stringify({v:verNew,t:Da
 function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
  el.innerHTML='<span>'+IC('sparkle')+' نزل تحديث للعبة'+(updTried(verNew)?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=updGo}
-async function checkVer(force,boot){if(BUILD==='8ea8d07c04')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force,boot){if(BUILD==='9142683f05')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true;if(boot&&!updTried(v)){updGo();return}}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true,true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
