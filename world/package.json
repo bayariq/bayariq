@@ -1,0 +1,7 @@
+{
+  "name": "bayariq-world",
+  "private": true,
+  "description": "شيوخ البر في البيارق",
+  "scripts": { "start": "node run.js" },
+  "dependencies": { "playwright": "1.49.1" }
+}
