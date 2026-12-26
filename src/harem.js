@@ -4,13 +4,11 @@ const ARD=[['ard1','الحرايب لاقامت حضرناها'],['ard3','عرض
 const hrmReal=h=>h*3.6e6/(G.season.scale||1); // ساعات اللعبة إلى ملي ثانية حقيقية
 const hrmGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},hrmSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const hrmArd=()=>{const k=hrmGet('hrmArd','');return ARD.find(a=>a[0]===k)||ARD[0]};
-/* الجيش المنتصر الراجع نحفظه، عشان نعرف متى وصل ونبدأ العرضة */
-function hrmMode(){const me=G.me;if(!me)return'';let go=false,win=false,lose=false,ard=false;const W=hrmGet('hrmW',{});let ch=false;
+/* العرضة تبدأ لما يوافق اللاعب على سؤال الشيخ بعد الانتصار (hrmA وقت البداية) */
+function hrmMode(){const me=G.me;if(!me)return'';let go=false,win=false,lose=false;const ard=Date.now()-hrmGet('hrmA',0)<HRM_ARD;
  for(const a of G.att||[])if(a.kind==='go'&&a.from===me&&a.dep!==undefined&&hrmReal(G.now-a.dep)<HRM_GO)go=true;
  for(const r of me.ret||[]){if(!r.rp)continue;const f=(G.now-r.dep)/((r.at-r.dep)||1);
-  if(r.rp.w){const id=r.dep.toFixed(4)+r.fr;if(!W[id]){W[id]=r.at;ch=true}if(f<1&&hrmReal(r.at-G.now)<=60000)win=true}else if(hrmReal(G.now-r.dep)<HRM_LOSE)lose=true}
- for(const id in W){const e=hrmReal(G.now-W[id]);if(e>=0&&e<HRM_ARD)ard=true;else if(e>=HRM_ARD||e<-hrmReal(48)){delete W[id];ch=true}}
- if(ch)hrmSet('hrmW',W);
+  if(r.rp.w){if(f<1&&hrmReal(r.at-G.now)<=60000)win=true}else if(hrmReal(G.now-r.dep)<HRM_LOSE)lose=true}
  return lose?'lose':ard?'ard':win?'win':go?'cheer':''}
 function hrmBuf(k){if(HRM.buf[k]||HRM.ld[k]||!FX.ctx)return HRM.buf[k];HRM.ld[k]=1;fetch('snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>FX.ctx.decodeAudioData(b)).then(d=>{HRM.buf[k]=d}).catch(()=>{HRM.ld[k]=0});return null}
 /* want: {اسم الملف: قوة الصوت}. نشغّل اللي ناقص، ونوقف اللي ما عاد مطلوب، بتلاشي ناعم */
@@ -86,3 +84,4 @@ function drawHarem(t){const me=G.me;if(!me)return;let m='';try{m=hrmMode()}catch
   for(let i=0;i<6;i++){const d0=Math.max(0,Math.min(1,HRM.pos*1.6-i*.12)),tx=[120,144,168,240,264,288][i],ty=162+(i%2)*7,x=203+(tx-203)*d0,y=146+(ty-146)*d0;
    if(d0<=0)continue;g.globalAlpha=Math.min(1,d0*3);woman(bx+x,by+y,out?(mode==='lose'?'k':'c'):'w',t,i,out?1:(wm?(tx<203?-1:1):(tx<203?1:-1)),mode==='lose');g.globalAlpha=1}}
  if(HRM.apos>0){g.globalAlpha=HRM.apos;for(const q of ARD_L.slice().sort((a,b)=>a.y-b.y)){if(q.k==='w')woman(bx+q.x,by+q.y,'c',t*.7,q.i,1,false,true);else ardMan(bx+q.x,by+q.y,t,q.k,q.i,q.d)}g.globalAlpha=1}}
+function hrmStartArd(){hrmSet('hrmA',Date.now());const h=home(G.uid);if(h)flyTo(h.x-OX+210,h.y-OY+160,1.2,900)}

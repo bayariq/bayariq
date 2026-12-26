@@ -738,7 +738,7 @@ function endTour(){stopSpot();$('sheikh').hidden=true;shMode='';setV('camp');ref
 function showMenu(){stopSpot();shMode='menu';shSay('وش تبي أساعدك فيه يا '+G.me.name+'؟');$('shnext').hidden=true;$('shskip').hidden=false;$('shskip').textContent='إغلاق';
  $('shopts').innerHTML=HELPT.map(h=>'<button data-h="'+h[0]+'">'+h[1]+'</button>').join('')}
 const showHelp=showMenu;
-$('shopts').onclick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;const k=b.dataset.h;if(k==='over_no'||k==='over_yes'){$('sheikh').hidden=true;shMode='';const f=askYes;askYes=null;if(k==='over_yes'&&f)f().catch(e=>netFail(e));return}if(k==='fight'){const f=G.me.reps&&G.me.reps[0]&&G.me.reps[0].f;$('shnext').click();if(f){selP={trip:1,ft:f};sheet='obj';showSheet()}return}$('shopts').innerHTML='';if(k==='start')runSteps(TOURSTEPS,()=>{endTour()});else if(k==='guide'){$('sheikh').hidden=true;shMode='';openTab('gd');refresh()}else runSteps(HELPS[k],sk=>{if(!sk)showMenu()})};
+$('shopts').onclick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;const k=b.dataset.h;if(k==='over_no'||k==='over_yes'){$('sheikh').hidden=true;shMode='';const f=askYes;askYes=null;if(k==='over_yes'&&f)f().catch(e=>netFail(e));return}if(k==='ardah'){$('shnext').click();hrmStartArd();return}if(k==='fight'){const f=G.me.reps&&G.me.reps[0]&&G.me.reps[0].f;$('shnext').click();if(f){selP={trip:1,ft:f};sheet='obj';showSheet()}return}$('shopts').innerHTML='';if(k==='start')runSteps(TOURSTEPS,()=>{endTour()});else if(k==='guide'){$('sheikh').hidden=true;shMode='';openTab('gd');refresh()}else runSteps(HELPS[k],sk=>{if(!sk)showMenu()})};
 /* الشيخ يعلّم فالح وش صار بالهجوم أول ما يرجع الجيش */
 const camelsN=n=>n===1?'راس من الإبل':n===2?'راسين من الإبل':N(n)+(n<11?' رؤوس':' راس')+' من الإبل';
 function repText(r){const me=G.me.name,lost=r.sent-r.back,L=[];
@@ -746,7 +746,7 @@ function repText(r){const me=G.me.name,lost=r.sent-r.back,L=[];
  else{L.push('كسروك القوم يا '+me+'. \u0001sad\u0001');L.push(r.nm+' صد هجومك ورجعنا بدون غنيمة.')}
  if(r.w&&r.f&&r.f.rn)L.push(r.f.rn>=2?'نهبته مرتين قبلها بنفس اليوم، فما لك غنيمة.':'نهبته قبلها بنفس اليوم، فالغنيمة النص.');
  L.push(lost>0?'أرسلت '+N(r.sent)+' جندي، رجع '+N(r.back)+' وراح '+N(lost)+'.':'رجعوا كلهم سالمين، '+N(r.back)+' جندي.');if(r.dead)L.push('والشيخ '+r.dead+' مات بالمعركة، وأنا توليت مكانه.');if(!r.w)L.push('اكشف دفاعه بالطلائع قبل ما ترجع له.');return L.join('\n')}
-function checkReps(){const me=G.me;if(!me||shMode||!$('sheikh').hidden||!me.reps||!me.reps.length||!me.tourDone)return;const r=me.reps[0];closeSheet();shMode='rep';shSay(repText(r));$('shopts').innerHTML=r.f?'<button data-h="fight">'+IC('swords')+' أحداث المعركة</button>':'';$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(r.w)SFX.star();else fxVib([200])}
+function checkReps(){const me=G.me;if(!me||shMode||!$('sheikh').hidden||!me.reps||!me.reps.length||!me.tourDone)return;const r=me.reps[0];closeSheet();shMode='rep';shSay(repText(r));$('shopts').innerHTML=(r.w?'<button data-h="ardah">🥁 إيه، نلعب عرضة</button>':'')+(r.f?'<button data-h="fight">'+IC('swords')+' أحداث المعركة</button>':'');if(r.w)$('shm').appendChild(document.createTextNode('\n\nتبي نلعب عرضة؟'));$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(r.w)SFX.star();else fxVib([200])}
 $('shnext').onclick=()=>{if(shMode==='rep0'||shMode==='maz'){$('sheikh').hidden=true;shMode='';$('shopts').innerHTML='';return}if(shMode==='rep'){$('sheikh').hidden=true;shMode='';act(p=>{if(!p.reps||!p.reps.length)return false;p.reps.shift()}).then(checkReps);return}if(shMode==='away'){closeAway();return}if(shMode!=='steps')return;stepI++;if(stepI>=stepsList.length)finishSteps(false);else showStep()};
 $('shskip').onclick=()=>{if(shMode==='steps')finishSteps(true);else{stopSpot();$('sheikh').hidden=true;shMode=''}};
 let started=false,subs=[],tickN=0;
@@ -791,9 +791,12 @@ const FX={b:null,gold:null,sp:null,rb:undefined,seenA:{},seenV:{},ctx:null,sw:nu
  document.head.appendChild(st);
  const w=document.createElement('div');w.id='fxwarn';w.hidden=true;document.body.appendChild(w);
  const f=document.createElement('div');f.id='fxflash';document.body.appendChild(f);
- const un=()=>{try{if(!FX.ctx){const A=window.AudioContext||window.webkitAudioContext;if(A)FX.ctx=new A()}const x=FX.ctx;if(!x)return;try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){} /* الآيفون: يطلع الصوت حتى لو زر الصامت شغّال */if(x.state!=='running')x.resume();
+ const un=()=>{try{if(!FX.ctx){const A=window.AudioContext||window.webkitAudioContext;if(A)FX.ctx=new A()}const x=FX.ctx;if(!x)return;if(FX.mute){if(x.state==='running')x.suspend();return}try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){} /* الآيفون: يطلع الصوت حتى لو زر الصامت شغّال */if(x.state!=='running')x.resume();
   if(!FX.unl){FX.unl=1;const b=x.createBuffer(1,1,22050),s=x.createBufferSource();s.buffer=b;s.connect(x.destination);s.start(0)}}catch(e){}}; // الآيفون يفتح الصوت بس من داخل ضغطة
  for(const ev of['pointerdown','touchend','click','keydown'])document.addEventListener(ev,un,{passive:true,capture:true});
+ FX.mute=(()=>{try{return localStorage.getItem('mute')==='1'}catch(e){return false}})();
+ const zb=document.getElementById('zoomb');if(zb){const mb=document.createElement('button');mb.id='zmute';const lbl=()=>{mb.textContent=FX.mute?'🔇':'🔊';mb.setAttribute('aria-label',FX.mute?'شغّل الصوت':'اكتم الصوت')};lbl();
+  mb.addEventListener('click',e=>{e.stopPropagation();FX.mute=!FX.mute;try{localStorage.setItem('mute',FX.mute?'1':'0')}catch(er){}lbl();const x=FX.ctx;if(x){if(FX.mute)x.suspend();else x.resume()}});zb.appendChild(mb)} // زر كتم الصوت
 })();
 function fxTone(f,d,type,vol,delay){try{const x=FX.ctx;if(!x||x.state!=='running')return;const o=x.createOscillator(),g=x.createGain(),t=x.currentTime+(delay||0);o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(vol||.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(x.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 const SFX={
@@ -1279,13 +1282,11 @@ const ARD=[['ard1','الحرايب لاقامت حضرناها'],['ard3','عرض
 const hrmReal=h=>h*3.6e6/(G.season.scale||1); // ساعات اللعبة إلى ملي ثانية حقيقية
 const hrmGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},hrmSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const hrmArd=()=>{const k=hrmGet('hrmArd','');return ARD.find(a=>a[0]===k)||ARD[0]};
-/* الجيش المنتصر الراجع نحفظه، عشان نعرف متى وصل ونبدأ العرضة */
-function hrmMode(){const me=G.me;if(!me)return'';let go=false,win=false,lose=false,ard=false;const W=hrmGet('hrmW',{});let ch=false;
+/* العرضة تبدأ لما يوافق اللاعب على سؤال الشيخ بعد الانتصار (hrmA وقت البداية) */
+function hrmMode(){const me=G.me;if(!me)return'';let go=false,win=false,lose=false;const ard=Date.now()-hrmGet('hrmA',0)<HRM_ARD;
  for(const a of G.att||[])if(a.kind==='go'&&a.from===me&&a.dep!==undefined&&hrmReal(G.now-a.dep)<HRM_GO)go=true;
  for(const r of me.ret||[]){if(!r.rp)continue;const f=(G.now-r.dep)/((r.at-r.dep)||1);
-  if(r.rp.w){const id=r.dep.toFixed(4)+r.fr;if(!W[id]){W[id]=r.at;ch=true}if(f<1&&hrmReal(r.at-G.now)<=60000)win=true}else if(hrmReal(G.now-r.dep)<HRM_LOSE)lose=true}
- for(const id in W){const e=hrmReal(G.now-W[id]);if(e>=0&&e<HRM_ARD)ard=true;else if(e>=HRM_ARD||e<-hrmReal(48)){delete W[id];ch=true}}
- if(ch)hrmSet('hrmW',W);
+  if(r.rp.w){if(f<1&&hrmReal(r.at-G.now)<=60000)win=true}else if(hrmReal(G.now-r.dep)<HRM_LOSE)lose=true}
  return lose?'lose':ard?'ard':win?'win':go?'cheer':''}
 function hrmBuf(k){if(HRM.buf[k]||HRM.ld[k]||!FX.ctx)return HRM.buf[k];HRM.ld[k]=1;fetch('snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>FX.ctx.decodeAudioData(b)).then(d=>{HRM.buf[k]=d}).catch(()=>{HRM.ld[k]=0});return null}
 /* want: {اسم الملف: قوة الصوت}. نشغّل اللي ناقص، ونوقف اللي ما عاد مطلوب، بتلاشي ناعم */
@@ -1361,6 +1362,7 @@ function drawHarem(t){const me=G.me;if(!me)return;let m='';try{m=hrmMode()}catch
   for(let i=0;i<6;i++){const d0=Math.max(0,Math.min(1,HRM.pos*1.6-i*.12)),tx=[120,144,168,240,264,288][i],ty=162+(i%2)*7,x=203+(tx-203)*d0,y=146+(ty-146)*d0;
    if(d0<=0)continue;g.globalAlpha=Math.min(1,d0*3);woman(bx+x,by+y,out?(mode==='lose'?'k':'c'):'w',t,i,out?1:(wm?(tx<203?-1:1):(tx<203?1:-1)),mode==='lose');g.globalAlpha=1}}
  if(HRM.apos>0){g.globalAlpha=HRM.apos;for(const q of ARD_L.slice().sort((a,b)=>a.y-b.y)){if(q.k==='w')woman(bx+q.x,by+q.y,'c',t*.7,q.i,1,false,true);else ardMan(bx+q.x,by+q.y,t,q.k,q.i,q.d)}g.globalAlpha=1}}
+function hrmStartArd(){hrmSet('hrmA',Date.now());const h=home(G.uid);if(h)flyTo(h.x-OX+210,h.y-OY+160,1.2,900)}
 
 /* ===== سوق اللاعبين: كل لاعب يعرض ناقته بسعره ===== */
 let OFFERS=[],offErr='';
@@ -1699,7 +1701,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن الراس اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='8fdbed2398',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='022e830d6c',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1736,7 +1738,7 @@ function updGo(){try{localStorage.setItem('updTry',JSON.stringify({v:verNew,t:Da
 function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
  el.innerHTML='<span>'+IC('sparkle')+' نزل تحديث للعبة'+(updTried(verNew)?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=updGo}
-async function checkVer(force,boot){if(BUILD==='8fdbed2398')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force,boot){if(BUILD==='022e830d6c')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true;if(boot&&!updTried(v)){updGo();return}}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true,true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
