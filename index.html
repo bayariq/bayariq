@@ -1235,7 +1235,7 @@ function frame(ms){requestAnimationFrame(frame);if(!G.me||document.hidden)return
  cam.x=Math.max(-6*U,Math.min(106*U,cam.x));cam.y=Math.max(-6*U,Math.min(106*U,cam.y));const a=performance.now();render(t,dt);cost1=cost1*.9+(performance.now()-a)*.1;gap=cost1>24?.12:cost1>13?.066:.03}
 function render(t,dt){const cv=$('cv'),S=cv.S,z=cam.z;g=cv.getContext('2d');g.setTransform(S*z,0,0,S*z,S*(VWp/2-cam.x*z),S*(VHp/2-cam.y*z));
  drawGround();drawScatter(t);const[mx,my]=scr(MK.x,MK.y),mr=420*z;if(mx>-mr&&mx<VWp+mr&&my>-mr&&my<VHp+mr){if(z>.1)drawMarket(t,true);else{put(sprite('mkt',120,92,60,74,()=>{shadow(0,2,50,8);roof(0,0,88,56,5,'#8f2a22',[['#efe6d2',4,.16],['#211a17',4,.3]]);for(let i=0;i<5;i++)Ln('#7a5530',2.4,[-46+i*23,-24],[-46+i*23,2])}),MK.x,MK.y,46/(z*104));ICO.push({k:'mk',b:[mx-24,my-32,48,36]});label('السوق',MK.x,MK.y+8/z,12,'#9c4a22','#fff',2,'mk',62)}}
- drawCamps(t,dt);TRIPS=[];drawMajlis(t);drawBattles(t);drawTripLines(false);drawMarches(t,1);drawFog(t);drawGrey();drawTripLines(true);drawTrips(t);drawCaptives(t);drawParties(t);drawMarches(t);drawTrader(t);flushLabels();placeChips()}
+ drawCamps(t,dt);drawHarem(t);TRIPS=[];drawMajlis(t);drawBattles(t);drawTripLines(false);drawMarches(t,1);drawFog(t);drawGrey();drawTripLines(true);drawTrips(t);drawCaptives(t);drawParties(t);drawMarches(t);drawTrader(t);flushLabels();placeChips()}
 function placeChips(){const box=$('chips'),z=cam.z,h=home(G.uid),on=!!(z>=.6&&h);if(box.hidden===on)box.hidden=!on;if(!on)return;const k=Math.max(.82,Math.min(1.25,z/.95));CHIPS.forEach((c,i)=>{const el=box.children[i];if(!el)return;const[x,y]=scr(h.x-OX+c[1],h.y-OY+c[2]),off=x<-90||x>VWp+90||y<-40||y>VHp+40;el.style.visibility=off?'hidden':'';if(!off)el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-50%) scale('+k.toFixed(3)+')'})}
 /* ---- الأصابع ---- */
 const ptr=new Map();let tap=null,lastTap=0,hist=[];
@@ -1272,6 +1272,37 @@ const _tapAt=tapAt;tapAt=function(sx,sy){const near=TRIPS.some(q=>{const[a,b]=sc
  if(!v)return _tapAt(sx,sy);const h=home(G.uid),arm=v==='barr'||SN[v],c=CHIPS.find(k=>k[0]===v);closeSheet();sheet='obj';if(arm)selT=v;else selB=v;refresh();showSheet();flyTo(h.x-OX+(arm?AX+200:c[1]),h.y-OY+c[2]+40,cam.z,420)};
 /* ارتفاع الشريط مع تحذير الضيف أو الهجوم، عشان ما يغطون المخيم */
 const hudSize=()=>{const a=$('hud').offsetHeight,w=$('fxwarn');document.documentElement.style.setProperty('--hud',a+6+'px');hudH=a+(w.hidden?0:w.offsetHeight+6)},hudRO=new ResizeObserver(hudSize);hudRO.observe($('hud'));hudRO.observe($('fxwarn'));
+/* ===== الحريم: يطلعن من عند خيمة الشيخ يرفعن المعنويات لما يطلع الجيش، ويستقبلنه إذا رجع منتصر، ويبكين إذا انكسر ===== */
+const HRM={pos:0,buf:null,src:null,gain:null,load:false,mode:''},HRM_GO=600000,HRM_LOSE=60000;
+const hrmReal=h=>h*3.6e6/(G.season.scale||1); // ساعات اللعبة إلى ملي ثانية حقيقية
+function hrmMode(){const me=G.me;if(!me)return'';let go=false,win=false,lose=false;
+ for(const a of G.att||[])if(a.kind==='go'&&a.from===me&&a.dep!==undefined&&hrmReal(G.now-a.dep)<HRM_GO)go=true;
+ for(const r of me.ret||[]){if(!r.rp)continue;const f=(G.now-r.dep)/((r.at-r.dep)||1);if(r.rp.w&&f>=.8&&f<1)win=true;if(!r.rp.w&&hrmReal(G.now-r.dep)<HRM_LOSE)lose=true}
+ return lose?'lose':go||win?'cheer':''}
+function hrmLoad(){if(HRM.load||!FX.ctx)return;HRM.load=true;fetch('snd/hareem.mp3').then(r=>r.arrayBuffer()).then(b=>FX.ctx.decodeAudioData(b)).then(d=>{HRM.buf=d}).catch(()=>{HRM.load=false})}
+function hrmSound(on){const x=FX.ctx;if(!x)return;
+ if(on){if(HRM.src)return;hrmLoad();if(!HRM.buf||x.state!=='running')return;const s=x.createBufferSource(),gn=x.createGain();s.buffer=HRM.buf;s.loop=true;gn.gain.setValueAtTime(.0001,x.currentTime);gn.gain.exponentialRampToValueAtTime(.7,x.currentTime+1.5);s.connect(gn);gn.connect(x.destination);s.start();HRM.src=s;HRM.gain=gn}
+ else if(HRM.src){const s=HRM.src,gn=HRM.gain,t=x.currentTime;HRM.src=null;try{gn.gain.cancelScheduledValues(t);gn.gain.setValueAtTime(gn.gain.value,t);gn.gain.exponentialRampToValueAtTime(.0001,t+1.5);s.stop(t+1.6)}catch(e){}}}
+/* امرأة ببرقع. pose: w يمشي، c يهزّج، k يبكي ويكب التراب */
+function woman(x,y,pose,t,i,dir){const k=1.15,bl='#141212',ph=t*6+i*1.7;g.save();g.translate(x,y);g.scale(dir*k,k);
+ const bob=pose==='c'?Math.abs(Math.sin(ph))*1.4:pose==='w'?Math.abs(Math.sin(ph*1.3))*.8:0,bend=pose==='k'?2.2:0;
+ shadow(0,0,5.6,1.5);g.translate(0,-bob);
+ P(bl,[[-3+bend*.4,-15],[3+bend,-15],[5.4,0],[-5.4,0]]);P('rgba(255,255,255,.07)',[[1+bend,-15],[3+bend,-15],[5.4,0],[2.6,0]]);
+ const hx=bend,hy=-17.6+bend*.6;E(bl,hx,hy,3.3,3.5);B('#a8853a',hx-1.9,hy-1.6,4.4,3.4,.9);Ln('#6b5320',.5,[hx+.3,hy-1.6],[hx+.3,hy+1.8]);E('#d2a273',hx-.7,hy-.4,.55,.32);E('#d2a273',hx+1.3,hy-.4,.55,.32);
+ if(pose==='c'){const u=Math.sin(ph)>0;Ln(bl,1.7,[-2.6,-13.5],[-4.6,u?-21:-18]);Ln(bl,1.7,[2.6,-13.5],[4.6,u?-18:-21])}
+ else if(pose==='k'){const th=Math.sin(t*2.2+i)>.1,uh=th?hy-4.6:hy-1.2;
+  P(bl,[[-2+bend,-13.5],[-4.6+bend,-17.2],[hx-1.2,uh]],false);Ln(bl,1.8,[-2+bend,-13.5],[-4.6+bend,-17.2],[hx-1,uh]);Ln(bl,1.8,[2+bend,-13.5],[4.8+bend,-17.2],[hx+1.2,uh]);
+  for(let j=0;j<8;j++){const f=(t*.85+i*.37+j*.125)%1;g.globalAlpha=Math.max(0,1-f*1.1);E(j%3?'#8f6535':'#b8925a',hx+(j%4-1.5)*1.6+Math.sin(j*5+f*5)*1.4*f,hy-4+f*22,1.25-f*.4,1-f*.3)}
+  g.globalAlpha=.35;E('#a07a48',bend*.5,-.6,6.5+Math.sin(t*3+i)*.8,1.8);g.globalAlpha=1}
+ else{const s=Math.sin(ph*1.3)*1.2;Ln(bl,1.7,[-2.6,-13.5],[-3.4-s,-6]);Ln(bl,1.7,[2.6,-13.5],[3.4+s,-6])}
+ g.restore()}
+function drawHarem(t){const me=G.me;if(!me)return;let m='';try{m=hrmMode()}catch(e){}
+ hrmSound(m==='cheer');if(m)HRM.mode=m;
+ const dt=Math.min(.1,t-(HRM.t||t));HRM.t=t;HRM.pos=Math.max(0,Math.min(1,HRM.pos+(m?1:-1)*dt/3));
+ if(HRM.pos<=0||cam.z<.1)return;const h=home(G.uid);if(!h)return;const bx=h.x-OX,by=h.y-OY,mode=HRM.mode;
+ const out=m&&HRM.pos>=1,n=6;
+ for(let i=0;i<n;i++){const d0=Math.max(0,Math.min(1,HRM.pos*1.6-i*.12)),tx=[124,146,168,240,262,284][i],ty=162+(i%2)*7,x=203+(tx-203)*d0,y=146+(ty-146)*d0;
+  if(d0<=0)continue;g.globalAlpha=Math.min(1,d0*3);woman(bx+x,by+y,out?(mode==='lose'?'k':'c'):'w',t,i,out?1:(m?(tx<203?-1:1):(tx<203?1:-1)));g.globalAlpha=1}}
 
 /* ===== سوق اللاعبين: كل لاعب يعرض ناقته بسعره ===== */
 let OFFERS=[],offErr='';
@@ -1610,7 +1641,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن الراس اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='b1983845e0',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='1799542f50',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1647,7 +1678,7 @@ function updGo(){try{localStorage.setItem('updTry',JSON.stringify({v:verNew,t:Da
 function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
  el.innerHTML='<span>'+IC('sparkle')+' نزل تحديث للعبة'+(updTried(verNew)?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=updGo}
-async function checkVer(force,boot){if(BUILD==='b1983845e0')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force,boot){if(BUILD==='1799542f50')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true;if(boot&&!updTried(v)){updGo();return}}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true,true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
