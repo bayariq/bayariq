@@ -17,8 +17,9 @@ const FX={b:null,gold:null,sp:null,rb:undefined,seenA:{},seenV:{},ctx:null,sw:nu
  document.head.appendChild(st);
  const w=document.createElement('div');w.id='fxwarn';w.hidden=true;document.body.appendChild(w);
  const f=document.createElement('div');f.id='fxflash';document.body.appendChild(f);
- const un=()=>{try{if(!FX.ctx){const A=window.AudioContext||window.webkitAudioContext;if(A)FX.ctx=new A()}if(FX.ctx&&FX.ctx.state==='suspended')FX.ctx.resume()}catch(e){}};
- document.addEventListener('pointerdown',un,{passive:true});
+ const un=()=>{try{if(!FX.ctx){const A=window.AudioContext||window.webkitAudioContext;if(A)FX.ctx=new A()}const x=FX.ctx;if(!x)return;if(x.state!=='running')x.resume();
+  if(!FX.unl){FX.unl=1;const b=x.createBuffer(1,1,22050),s=x.createBufferSource();s.buffer=b;s.connect(x.destination);s.start(0)}}catch(e){}}; // الآيفون يفتح الصوت بس من داخل ضغطة
+ for(const ev of['pointerdown','touchend','click','keydown'])document.addEventListener(ev,un,{passive:true,capture:true});
 })();
 function fxTone(f,d,type,vol,delay){try{const x=FX.ctx;if(!x||x.state!=='running')return;const o=x.createOscillator(),g=x.createGain(),t=x.currentTime+(delay||0);o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(vol||.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(x.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 const SFX={
