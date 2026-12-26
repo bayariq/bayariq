@@ -2,7 +2,7 @@
 /* ===== رسم المخيم: بيت شعر، منجم، إبل بعددها الحقيقي، خيام الجنود والعشاء ===== */
 const VW=400,TAU=Math.PI*2;
 const hash=(id,k)=>{const s=Math.sin((+id%100003)*12.9898+k*78.233)*43758.5453;return s-Math.floor(s)};
-let g=null,selC=0,HIT=[],BOX={};
+let g=null,selC=0,selF=null,HIT=[],FLAGHIT=[],BOX={};
 const SPR=new Map(),POSM=new Map();
 (function(){const st=document.createElement('style');
  st.textContent='.chip{position:absolute;left:0;top:0;padding:1px 7px;min-height:28px;font-size:.8rem;line-height:1.4;background:#2a1c10;color:#f5e3bd;border:1.5px solid #f5e3bd;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.45);white-space:nowrap}.chip.sel{background:var(--acc);color:var(--accfg)}.chip.can{border-color:#7bd88f}.chip i{display:block;height:4px;margin:1px -3px 2px;background:#5b4630;border-radius:2px;overflow:hidden}.chip i u{display:block;height:100%;background:#ffd36a}.chip.bld{border-color:#ffd36a}'
@@ -17,6 +17,14 @@ const mix=(h,a,d)=>{const n=parseInt(h.slice(1),16),f=s=>Math.round(((n>>s)&255)
 function sprite(key,w,h,ox,oy,fn){let s=SPR.get(key);if(!s){const K=3,cn=document.createElement('canvas');cn.width=Math.ceil(w*K);cn.height=Math.ceil(h*K);const o=g;g=cn.getContext('2d');g.scale(K,K);g.translate(ox,oy);fn();g=o;s={cn,w,h,ox,oy};SPR.set(key,s)}return s}
 const put=(s,x,y,k=1,flip)=>{g.save();g.translate(x,y);g.scale(flip?-k:k,k);g.drawImage(s.cn,-s.ox,-s.oy,s.w,s.h);g.restore()};
 function flag(x,y,t,col,h=26){Ln('#4a2f18',1.6,[x,y],[x,y-h]);const w=i=>Math.sin(t*4+i*.9)*1.6;P(col,[[x,y-h],[x+6,y-h+w(1),x+14,y-h+w(2)],[x+14,y-h+8+w(2)],[x+6,y-h+9+w(1),x,y-h+9]])}
+/* ---- بيارق الفوز بالمزاين: صف قدام خيمة الشيخ، بيرق لكل راس فايز (أحسن مركز له) ---- */
+const BIRQ=['#0b7a43','#1c56b0','#b02020'],BIRQ_N=['١','٢','٣'];
+function flagWins(p){return (p.camels||[]).filter(c=>c.sash).sort((a,b)=>a.sash.r-b.sash.r||(b.sash.s||b.q)-(a.sash.s||a.q)).slice(0,8)}
+function flagSpots(p){const w=flagWins(p),n=w.length;if(!n)return[];const sp=n>1?Math.min(34,240/(n-1)):0,x0=203-sp*(n-1)/2;return w.map((c,i)=>({cid:c.id,r:c.sash.r,x:x0+sp*i,y:118}))}
+function drawBirq(x,gy,t,col,num){Ln('#4a2f18',2.6,[x,gy],[x,gy-46]);E('#e9b93b',x,gy-48.5,2.3,2.3);const wv=i=>Math.sin(t*4+x*.3+i*.9)*1.8;
+ P(col,[[x,gy-46],[x+15,gy-45+wv(1),x+27,gy-44+wv(2)],[x+27,gy-29+wv(2)],[x+15,gy-30+wv(1),x,gy-31]]);
+ for(let i=0;i<5;i++)Ln('#e9b93b',1,[x+2.5+i*5.8,gy-28.4+wv(2)],[x+2.5+i*5.8,gy-24.6+wv(2)]);
+ g.save();g.fillStyle='#f3c63f';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText(num,x+13.5,gy-33.5+wv(1));g.restore()}
 /* ---- الناقة ---- */
 const SIZE=[.46,.6,.72,.84,.94,1];
 function drawCamel(col,male,st,sp,pose,fr,sash){const pal=PAL[col],b=pal[0],hl=pal[1],sh=pal[2],dk=mix(sh,.35,'#1a100a'),stud=male&&st>=3,young=st<2;
@@ -170,6 +178,7 @@ function campScene(t,me,dt,own){const bl=buildings(me),l=bl.l,fc=FLAGC[me.color]
  const BX={};for(const b of['tent','mine','tower','past','store','spen','fpen','pen'])if(bl[b])BX[b]=bl[b];if(own){BOX=BX;HIT=[]}
  wallAdd(me,t,fc,own,l.H,add);
  add(136,()=>{beit(203,136,me.b.tent,t,fc);if(q('tent'))works(203,138,BX.tent.w+10,60,t)});
+ const fspots=flagSpots(me);if(fspots.length)add(152,()=>fspots.forEach(sp=>drawBirq(sp.x,152,t,BIRQ[sp.r-1],BIRQ_N[sp.r-1])));
  add(160,()=>{fire(203,164,t);dallah(189,167,.95);dallah(217,168,.8);});
  add(118,()=>{mineArt(64,118,me.b.mine,t);if(q('mine'))works(64,122,96,66,t)});
  add(150,()=>{watch(352,150,me.b.tower,t,fc);if(q('tower'))works(352,152,36,60+me.b.tower*3,t)});
