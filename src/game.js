@@ -438,7 +438,7 @@ const HELPS={
  maz:[{t:'المزاين: كل ٥ أيام، ٨ أشواط. الأول ١٠٠ ذهب والثاني ٣٠، والثلاثة الأوائل لهم وشاح. وهنا تشوف الأشواط ومين يدخل من إبلك.',tg:'#panel .card',pre:()=>{setV('camp');openTab('m')}}]};
 let shMode='',stepsList=[],stepI=0,stepEnd=null,spotSel=null,spotOn=false;
 const fillT=t=>t.replace('{name}',G.me.name).replace('{shn}',G.me.shn).replace('{type}',sheikhOf(G.me).type);
-function shSay(t){$('sheikh').classList.remove('up');$('shn').textContent='الشيخ '+G.me.shn;$('shm').textContent=t;$('sheikh').hidden=false}
+function shSay(t){$('sheikh').classList.remove('up');$('shn').textContent='الشيخ '+G.me.shn;const m=$('shm');m.textContent='';String(t).split(/\u0001(\w+)\u0001/).forEach((x,i)=>{if(i%2){const sp=document.createElement('span');sp.innerHTML=IC(x);m.appendChild(sp)}else if(x)m.appendChild(document.createTextNode(x))});$('sheikh').hidden=false} // \u0001اسم\u0001 = أيقونة، والباقي نص
 function spotLoop(){const r=$('spot');if(!spotSel){r.hidden=true;$('spotblock').hidden=true;spotOn=false;return}$('spotblock').hidden=false;const e=document.querySelector(spotSel);
  if(e){const b=e.getBoundingClientRect();$('sheikh').classList.toggle('up',b.top+b.height/2>innerHeight*.5);r.hidden=false;r.style.left=b.left-6+'px';r.style.top=b.top-6+'px';r.style.width=b.width+12+'px';r.style.height=b.height+12+'px'}else r.hidden=true;requestAnimationFrame(spotLoop)}
 function focusEl(sel){const e=document.querySelector(sel);if(!e)return;const b=e.getBoundingClientRect();const s=e.closest('#sheet .in');if(s&&(b.top<s.getBoundingClientRect().top||b.bottom>s.getBoundingClientRect().bottom))e.scrollIntoView({block:'center'})}
@@ -457,8 +457,8 @@ $('shopts').onclick=e=>{const b=e.target.closest('button[data-h]');if(!b)return;
 /* الشيخ يعلّم فالح وش صار بالهجوم أول ما يرجع الجيش */
 const camelsN=n=>n===1?'راس من الإبل':n===2?'راسين من الإبل':N(n)+(n<11?' رؤوس':' راس')+' من الإبل';
 function repText(r){const me=G.me.name,lost=r.sent-r.back,L=[];
- if(r.w){L.push('أبشر يا '+me+'، كسرت القوم! '+IC('muscle')+'');L.push(r.c||r.g?'رجع جيشك من '+r.nm+' ومعه '+[r.c?camelsN(r.c)+(r.sp?' (منها '+N(r.sp)+' فردية ★)':''):'',r.g?N(r.g)+' ذهب':''].filter(Boolean).join(' و')+'.':'رجع جيشك من '+r.nm+'، وما لقينا عنده شي ننهبه.')}
- else{L.push('كسروك القوم يا '+me+'. '+IC('sad')+'');L.push(r.nm+' صد هجومك ورجعنا بدون غنيمة.')}
+ if(r.w){L.push('أبشر يا '+me+'، كسرت القوم! \u0001muscle\u0001');L.push(r.c||r.g?'رجع جيشك من '+r.nm+' ومعه '+[r.c?camelsN(r.c)+(r.sp?' (منها '+N(r.sp)+' فردية ★)':''):'',r.g?N(r.g)+' ذهب':''].filter(Boolean).join(' و')+'.':'رجع جيشك من '+r.nm+'، وما لقينا عنده شي ننهبه.')}
+ else{L.push('كسروك القوم يا '+me+'. \u0001sad\u0001');L.push(r.nm+' صد هجومك ورجعنا بدون غنيمة.')}
  if(r.w&&r.f&&r.f.rn)L.push(r.f.rn>=2?'نهبته مرتين قبلها بنفس اليوم، فما لك غنيمة.':'نهبته قبلها بنفس اليوم، فالغنيمة النص.');
  L.push(lost>0?'أرسلت '+N(r.sent)+' جندي، رجع '+N(r.back)+' وراح '+N(lost)+'.':'رجعوا كلهم سالمين، '+N(r.back)+' جندي.');if(r.dead)L.push('والشيخ '+r.dead+' مات بالمعركة، وأنا توليت مكانه.');if(!r.w)L.push('اكشف دفاعه بالطلائع قبل ما ترجع له.');return L.join('\n')}
 function checkReps(){const me=G.me;if(!me||shMode||!$('sheikh').hidden||!me.reps||!me.reps.length||!me.tourDone)return;const r=me.reps[0];closeSheet();shMode='rep';shSay(repText(r));$('shopts').innerHTML=r.f?'<button data-h="fight">'+IC('swords')+' أحداث المعركة</button>':'';$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(r.w)SFX.star();else fxVib([200])}
