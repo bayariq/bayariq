@@ -1273,21 +1273,40 @@ const _tapAt=tapAt;tapAt=function(sx,sy){const near=TRIPS.some(q=>{const[a,b]=sc
 /* ارتفاع الشريط مع تحذير الضيف أو الهجوم، عشان ما يغطون المخيم */
 const hudSize=()=>{const a=$('hud').offsetHeight,w=$('fxwarn');document.documentElement.style.setProperty('--hud',a+6+'px');hudH=a+(w.hidden?0:w.offsetHeight+6)},hudRO=new ResizeObserver(hudSize);hudRO.observe($('hud'));hudRO.observe($('fxwarn'));
 /* ===== الحريم: يطلعن من عند خيمة الشيخ يرفعن المعنويات لما يطلع الجيش، ويستقبلنه إذا رجع منتصر، ويبكين إذا انكسر ===== */
-const HRM={pos:0,buf:null,src:null,gain:null,load:false,mode:''},HRM_GO=600000,HRM_LOSE=60000;
+const HRM={pos:0,apos:0,buf:{},ld:{},pl:{},mode:''},HRM_GO=600000,HRM_LOSE=60000,HRM_ARD=120000;
+const ARD=[['ard1','الحرايب لاقامت حضرناها'],['ard3','عرضة الدواسر'],['ard2','دحة'],['ard4','عرضة قديمة'],['ard5','عرضة جنوبية']];
 const hrmReal=h=>h*3.6e6/(G.season.scale||1); // ساعات اللعبة إلى ملي ثانية حقيقية
-function hrmMode(){const me=G.me;if(!me)return'';let go=false,win=false,lose=false;
+const hrmGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},hrmSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const hrmArd=()=>{const k=hrmGet('hrmArd','');return ARD.find(a=>a[0]===k)||ARD[0]};
+/* الجيش المنتصر الراجع نحفظه، عشان نعرف متى وصل ونبدأ العرضة */
+function hrmMode(){const me=G.me;if(!me)return'';let go=false,win=false,lose=false,ard=false;const W=hrmGet('hrmW',{});let ch=false;
  for(const a of G.att||[])if(a.kind==='go'&&a.from===me&&a.dep!==undefined&&hrmReal(G.now-a.dep)<HRM_GO)go=true;
- for(const r of me.ret||[]){if(!r.rp)continue;const f=(G.now-r.dep)/((r.at-r.dep)||1);if(r.rp.w&&f>=.8&&f<1)win=true;if(!r.rp.w&&hrmReal(G.now-r.dep)<HRM_LOSE)lose=true}
- return lose?'lose':go||win?'cheer':''}
-function hrmLoad(){if(HRM.load||!FX.ctx)return;HRM.load=true;fetch('snd/hareem.mp3').then(r=>r.arrayBuffer()).then(b=>FX.ctx.decodeAudioData(b)).then(d=>{HRM.buf=d}).catch(()=>{HRM.load=false})}
-function hrmSound(on){const x=FX.ctx;if(!x)return;
- if(on){if(HRM.src)return;hrmLoad();if(!HRM.buf||x.state!=='running')return;const s=x.createBufferSource(),gn=x.createGain();s.buffer=HRM.buf;s.loop=true;gn.gain.setValueAtTime(.0001,x.currentTime);gn.gain.exponentialRampToValueAtTime(.7,x.currentTime+1.5);s.connect(gn);gn.connect(x.destination);s.start();HRM.src=s;HRM.gain=gn}
- else if(HRM.src){const s=HRM.src,gn=HRM.gain,t=x.currentTime;HRM.src=null;try{gn.gain.cancelScheduledValues(t);gn.gain.setValueAtTime(gn.gain.value,t);gn.gain.exponentialRampToValueAtTime(.0001,t+1.5);s.stop(t+1.6)}catch(e){}}}
+ for(const r of me.ret||[]){if(!r.rp)continue;const f=(G.now-r.dep)/((r.at-r.dep)||1);
+  if(r.rp.w){const id=r.dep.toFixed(4)+r.fr;if(!W[id]){W[id]=r.at;ch=true}if(f>=.8&&f<1)win=true}else if(hrmReal(G.now-r.dep)<HRM_LOSE)lose=true}
+ for(const id in W){const e=hrmReal(G.now-W[id]);if(e>=0&&e<HRM_ARD)ard=true;else if(e>=HRM_ARD||e<-hrmReal(48)){delete W[id];ch=true}}
+ if(ch)hrmSet('hrmW',W);
+ return lose?'lose':ard?'ard':win?'win':go?'cheer':''}
+function hrmBuf(k){if(HRM.buf[k]||HRM.ld[k]||!FX.ctx)return HRM.buf[k];HRM.ld[k]=1;fetch('snd/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>FX.ctx.decodeAudioData(b)).then(d=>{HRM.buf[k]=d}).catch(()=>{HRM.ld[k]=0});return null}
+/* want: {اسم الملف: قوة الصوت}. نشغّل اللي ناقص، ونوقف اللي ما عاد مطلوب، بتلاشي ناعم */
+function hrmSound(want){const x=FX.ctx;if(!x)return;const t=x.currentTime;
+ for(const k in HRM.pl)if(!(k in want)){const q=HRM.pl[k];delete HRM.pl[k];try{q.g.gain.cancelScheduledValues(t);q.g.gain.setValueAtTime(Math.max(.0001,q.g.gain.value),t);q.g.gain.exponentialRampToValueAtTime(.0001,t+1.5);q.s.stop(t+1.6)}catch(e){}}
+ for(const k in want){const v=want[k],q=HRM.pl[k];if(q){if(Math.abs(q.v-v)>.01){q.v=v;q.g.gain.cancelScheduledValues(t);q.g.gain.setValueAtTime(Math.max(.0001,q.g.gain.value),t);q.g.gain.exponentialRampToValueAtTime(v,t+1)}continue}
+  const bf=hrmBuf(k);if(!bf||x.state!=='running')continue;const s=x.createBufferSource(),g2=x.createGain();s.buffer=bf;s.loop=true;g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(v,t+1.5);s.connect(g2);g2.connect(x.destination);s.start();HRM.pl[k]={s,g:g2,v}}}
+/* زر اختيار العرضة: يطلع وقت رجعة الجيش المنتصر والعرضة */
+function hrmChip(show){let c=document.getElementById('hrmchip');
+ if(!c){const st=document.createElement('style');st.textContent='#hrmchip{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--hud,120px) + 44px);z-index:9;background:#7e1410;color:#fff;border:1.5px solid #e3b54d;border-radius:18px;padding:5px 14px;font-weight:700;font-size:.9rem;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap}#hrmlist{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--hud,120px) + 84px);z-index:10;background:#fff8ea;border:1.5px solid #e3b54d;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;box-shadow:0 4px 14px rgba(0,0,0,.35)}#hrmlist button{font-weight:700;padding:7px 16px;border-radius:9px;border:1px solid #d9c49a;background:#fff;color:#3a2410}#hrmlist button[aria-pressed=true]{background:#7e1410;color:#fff;border-color:#7e1410}';document.head.appendChild(st);
+  c=document.createElement('div');c.id='hrmchip';c.hidden=true;document.body.appendChild(c);
+  c.addEventListener('click',()=>{let l=document.getElementById('hrmlist');if(l){l.remove();return}l=document.createElement('div');l.id='hrmlist';const cur=hrmArd()[0];
+   l.innerHTML=ARD.map(a=>'<button data-k="'+a[0]+'" aria-pressed="'+(a[0]===cur)+'">'+a[1]+'</button>').join('');
+   l.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hrmSet('hrmArd',b.dataset.k);l.remove();hrmChip(true)});document.body.appendChild(l)})}
+ const txt='🥁 عرضتك: '+hrmArd()[1]+' ▾';if(c.textContent!==txt)c.textContent=txt;if(c.hidden===show)c.hidden=!show;
+ if(!show){const l=document.getElementById('hrmlist');if(l)l.remove()}}
 /* امرأة بثوب بدوي أحمر مطرّز وشيلة وبرقع. pose: w يمشي، c يهزّج، k يبكي ويكب التراب */
 const HRM_C=[['#b3241d','#7e1410','#e3b54d'],['#a51f2c','#741420','#e8c062'],['#bf2f1f','#861b10','#d9a843']];
-function woman(x,y,pose,t,i,dir){const k=1.3,bl='#121010',[rd,dk,gd]=HRM_C[i%3],ph=t*6+i*1.7;g.save();g.translate(x,y);g.scale(dir*k,k);
+function woman(x,y,pose,t,i,dir,blk,old){const k=1.3,bl='#121010',[rd,dk,gd]=blk?['#221e1d','#0e0c0c','#6b5a3a']:HRM_C[i%3],ph=t*6+i*1.7;g.save();g.translate(x,y);g.scale(dir*k,k);
  const bob=pose==='c'?Math.abs(Math.sin(ph))*1.4:pose==='w'?Math.abs(Math.sin(ph*1.3))*.8:0,bend=pose==='k'?2.2:0,sw=pose==='c'?Math.sin(ph)*.9:pose==='w'?Math.sin(ph*1.3)*.6:0;
  shadow(0,0,6.6,1.7);g.translate(0,-bob);
+ if(old)P(bl,[[-3.8,-19],[3.8,-19],[6.6+sw,-.6],[-6.6+sw,-.6]]); // عباة الراس
  // الثوب: واسع من تحت ويتمايل
  P(rd,[[-2.8+bend*.4,-15.2],[2.8+bend,-15.2],[4.4+bend*.5,-8],[6.2+sw,0],[3,.5],[0,.1],[-3,.5],[-6.2+sw,0],[-4.2,-8]]);
  P(dk,[[1.2+bend,-15.2],[2.8+bend,-15.2],[4.4+bend*.5,-8],[6.2+sw,0],[3,.5],[2.4,-7]]);
@@ -1316,13 +1335,31 @@ function woman(x,y,pose,t,i,dir){const k=1.3,bl='#121010',[rd,dk,gd]=HRM_C[i%3],
   g.globalAlpha=.35;E('#a07a48',bend*.5,-.6,7+Math.sin(t*3+i)*.8,1.9);g.globalAlpha=1}
  else{const s2=Math.sin(ph*1.3)*1.2;arm([-2.6,-13.6],[-3.6-s2,-6.2]);arm([2.6,-13.6],[3.6+s2,-6.2])}
  g.restore()}
+/* رجل العرضة: kind r صف، s يلعب بالسيف بالنص، d طبّال، h الشيخ */
+function ardMan(x,y,t,kind,i,dir){const k=1.3,bt=t*1.8+(kind==='r'?0:i*.5),wh='#f4f1e8',sk='#c99a6a',sw=Math.sin(bt*Math.PI)*1.1,jp=kind==='s'?Math.abs(Math.sin(bt*Math.PI))*3.2:0;
+ g.save();g.translate(x+(kind==='r'?sw*.8:0),y);g.scale(dir*k,k);shadow(0,0,5.6,1.5);g.translate(0,-jp);
+ P(wh,[[-2.9,-15],[2.9,-15],[4.3,0],[-4.3,0]]);P('rgba(120,110,90,.22)',[[1,-15],[2.9,-15],[4.3,0],[2,0]]);
+ if(kind==='h'){P('#5a3a1e',[[-3.6,-15.2],[-.6,-15.2],[-1.4,0],[-4.8,0]]);P('#5a3a1e',[[.6,-15.2],[3.6,-15.2],[4.8,0],[1.4,0]]);Ln('#e3b54d',.6,[-.6,-15.2],[-1.4,0]);Ln('#e3b54d',.6,[.6,-15.2],[1.4,0])}
+ P('#c8332b',[[-3.5,-19.6],[3.5,-19.6],[4.4,-13.6],[2.4,-14.6],[-2.4,-14.6],[-4.4,-13.6]]);E(sk,0,-17.3,2.4,2.7);E('#2a1a10',0,-15.9,1.5,.8);
+ E('#c8332b',0,-19.7,3.5,1.7);for(const q of[-2,0,2])E('#f4f1e8',q,-19.9,.45,.45);Ln('#111',.9,[-3.2,-20.2],[3.2,-20.2]);
+ const hand=(a,b)=>{Ln(wh,1.9,a,b);E(sk,b[0],b[1],.65,.65)},sword=(h,ang,len)=>{const ex=h[0]+Math.cos(ang)*len,ey=h[1]+Math.sin(ang)*len;Ln('#dfe4ea',.9,h,[ex,ey]);Ln('#e3b54d',1.2,[h[0]-Math.sin(ang)*1.2,h[1]+Math.cos(ang)*1.2],[h[0]+Math.sin(ang)*1.2,h[1]-Math.cos(ang)*1.2])};
+ if(kind==='r'){const up=Math.sin(bt*Math.PI)>0,h=up?[3.8,-21]:[3.6,-17];hand([2.5,-13.6],h);sword(h,up?-1.5:-2.3,9);hand([-2.5,-13.6],[-3.4,-7])}
+ else if(kind==='s'){const an=t*5+i*2,h=[Math.cos(an)*2.5,-22+Math.sin(an)*1];hand([2.5,-13.6],h);sword(h,an+Math.PI*.15,10);hand([-2.5,-13.6],[-5,-16+Math.sin(bt*Math.PI)*2])}
+ else if(kind==='d'){E('#8a5a2a',-3.8,-11,3.9,3.9);E('#ead6aa',-3.8,-11,3.3,3.3);hand([-2.5,-13.6],[-5.6,-11]);const hit=Math.sin(bt*Math.PI*2)>0;hand([2.5,-13.6],hit?[-2.2,-11.5]:[1.8,-15])}
+ else{const h=[3.6,-21.5];hand([2.5,-13.6],h);sword(h,-1.45+Math.sin(bt*Math.PI)*.15,10);hand([-2.5,-13.6],[-3.2,-7.5])}
+ g.restore()}
+const ARD_L=(()=>{const l=[];for(let j=0;j<5;j++){l.push({k:'r',x:116-j*2,y:150+j*13,d:1,i:j});l.push({k:'r',x:290+j*2,y:150+j*13,d:-1,i:j})}
+ [[150,145],[203,141],[256,145]].forEach(([x,y],j)=>l.push({k:'d',x,y,d:j<1?1:-1,i:j}));[[186,174],[222,174]].forEach(([x,y],j)=>l.push({k:'s',x,y,d:j?-1:1,i:j}));
+ l.push({k:'h',x:204,y:194,d:1,i:0});[162,183,204,225,246].forEach((x,j)=>l.push({k:'w',x,y:212,d:1,i:j}));return l})();
 function drawHarem(t){const me=G.me;if(!me)return;let m='';try{m=hrmMode()}catch(e){}
- hrmSound(m==='cheer');if(m)HRM.mode=m;
- const dt=Math.min(.1,t-(HRM.t||t));HRM.t=t;HRM.pos=Math.max(0,Math.min(1,HRM.pos+(m?1:-1)*dt/3));
- if(HRM.pos<=0||cam.z<.1)return;const h=home(G.uid);if(!h)return;const bx=h.x-OX,by=h.y-OY,mode=HRM.mode;
- const out=m&&HRM.pos>=1,n=6;
- for(let i=0;i<n;i++){const d0=Math.max(0,Math.min(1,HRM.pos*1.6-i*.12)),tx=[120,144,168,240,264,288][i],ty=162+(i%2)*7,x=203+(tx-203)*d0,y=146+(ty-146)*d0;
-  if(d0<=0)continue;g.globalAlpha=Math.min(1,d0*3);woman(bx+x,by+y,out?(mode==='lose'?'k':'c'):'w',t,i,out?1:(m?(tx<203?-1:1):(tx<203?1:-1)));g.globalAlpha=1}}
+ const ak=hrmArd()[0];hrmSound(m==='ard'?{[ak]:.85,hareem:.28}:m==='cheer'||m==='win'?{hareem:.7}:{});hrmChip(m==='win'||m==='ard');
+ const wm=m==='ard'?'':m;if(wm)HRM.mode=wm;
+ const dt=Math.min(.1,t-(HRM.t||t));HRM.t=t;HRM.pos=Math.max(0,Math.min(1,HRM.pos+(wm?1:-1)*dt/3));HRM.apos=Math.max(0,Math.min(1,HRM.apos+(m==='ard'?1:-1)*dt/1.5));
+ if(cam.z<.1)return;const h=home(G.uid);if(!h)return;const bx=h.x-OX,by=h.y-OY,mode=HRM.mode;
+ if(HRM.pos>0){const out=wm&&HRM.pos>=1;
+  for(let i=0;i<6;i++){const d0=Math.max(0,Math.min(1,HRM.pos*1.6-i*.12)),tx=[120,144,168,240,264,288][i],ty=162+(i%2)*7,x=203+(tx-203)*d0,y=146+(ty-146)*d0;
+   if(d0<=0)continue;g.globalAlpha=Math.min(1,d0*3);woman(bx+x,by+y,out?(mode==='lose'?'k':'c'):'w',t,i,out?1:(wm?(tx<203?-1:1):(tx<203?1:-1)),mode==='lose');g.globalAlpha=1}}
+ if(HRM.apos>0){g.globalAlpha=HRM.apos;for(const q of ARD_L.slice().sort((a,b)=>a.y-b.y)){if(q.k==='w')woman(bx+q.x,by+q.y,'c',t*.7,q.i,1,false,true);else ardMan(bx+q.x,by+q.y,t,q.k,q.i,q.d)}g.globalAlpha=1}}
 
 /* ===== سوق اللاعبين: كل لاعب يعرض ناقته بسعره ===== */
 let OFFERS=[],offErr='';
@@ -1661,7 +1698,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن الراس اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='d2caea769c',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='9a3cfc6c29',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1698,7 +1735,7 @@ function updGo(){try{localStorage.setItem('updTry',JSON.stringify({v:verNew,t:Da
 function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
  el.innerHTML='<span>'+IC('sparkle')+' نزل تحديث للعبة'+(updTried(verNew)?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=updGo}
-async function checkVer(force,boot){if(BUILD==='d2caea769c')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force,boot){if(BUILD==='9a3cfc6c29')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true;if(boot&&!updTried(v)){updGo();return}}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true,true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
