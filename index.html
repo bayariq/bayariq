@@ -1274,7 +1274,7 @@ const _tapAt=tapAt;tapAt=function(sx,sy){const near=TRIPS.some(q=>{const[a,b]=sc
 /* ارتفاع الشريط مع تحذير الضيف أو الهجوم، عشان ما يغطون المخيم */
 const hudSize=()=>{const a=$('hud').offsetHeight,w=$('fxwarn');document.documentElement.style.setProperty('--hud',a+6+'px');hudH=a+(w.hidden?0:w.offsetHeight+6)},hudRO=new ResizeObserver(hudSize);hudRO.observe($('hud'));hudRO.observe($('fxwarn'));
 /* ===== الحريم: يطلعن من عند خيمة الشيخ يرفعن المعنويات لما يطلع الجيش، ويستقبلنه إذا رجع منتصر، ويبكين إذا انكسر ===== */
-const HRM={pos:0,apos:0,buf:{},ld:{},pl:{},mode:''},HRM_GO=600000,HRM_LOSE=60000,HRM_ARD=120000;
+const HRM={pos:0,apos:0,buf:{},ld:{},pl:{},mode:''},HRM_GO=60000,HRM_LOSE=60000,HRM_ARD=120000;
 const ARD=[['ard1','الحرايب لاقامت حضرناها'],['ard3','عرضة الدواسر'],['ard2','دحة'],['ard4','عرضة قديمة'],['ard5','عرضة جنوبية']];
 const hrmReal=h=>h*3.6e6/(G.season.scale||1); // ساعات اللعبة إلى ملي ثانية حقيقية
 const hrmGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},hrmSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -1283,7 +1283,7 @@ const hrmArd=()=>{const k=hrmGet('hrmArd','');return ARD.find(a=>a[0]===k)||ARD[
 function hrmMode(){const me=G.me;if(!me)return'';let go=false,win=false,lose=false,ard=false;const W=hrmGet('hrmW',{});let ch=false;
  for(const a of G.att||[])if(a.kind==='go'&&a.from===me&&a.dep!==undefined&&hrmReal(G.now-a.dep)<HRM_GO)go=true;
  for(const r of me.ret||[]){if(!r.rp)continue;const f=(G.now-r.dep)/((r.at-r.dep)||1);
-  if(r.rp.w){const id=r.dep.toFixed(4)+r.fr;if(!W[id]){W[id]=r.at;ch=true}if(f>=.8&&f<1)win=true}else if(hrmReal(G.now-r.dep)<HRM_LOSE)lose=true}
+  if(r.rp.w){const id=r.dep.toFixed(4)+r.fr;if(!W[id]){W[id]=r.at;ch=true}if(f<1&&hrmReal(r.at-G.now)<=60000)win=true}else if(hrmReal(G.now-r.dep)<HRM_LOSE)lose=true}
  for(const id in W){const e=hrmReal(G.now-W[id]);if(e>=0&&e<HRM_ARD)ard=true;else if(e>=HRM_ARD||e<-hrmReal(48)){delete W[id];ch=true}}
  if(ch)hrmSet('hrmW',W);
  return lose?'lose':ard?'ard':win?'win':go?'cheer':''}
@@ -1699,7 +1699,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن الراس اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='fa42051298',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='8fdbed2398',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1736,7 +1736,7 @@ function updGo(){try{localStorage.setItem('updTry',JSON.stringify({v:verNew,t:Da
 function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
  el.innerHTML='<span>'+IC('sparkle')+' نزل تحديث للعبة'+(updTried(verNew)?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=updGo}
-async function checkVer(force,boot){if(BUILD==='fa42051298')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force,boot){if(BUILD==='8fdbed2398')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true;if(boot&&!updTried(v)){updGo();return}}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true,true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);

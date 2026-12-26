@@ -1,5 +1,5 @@
 /* ===== الحريم: يطلعن من عند خيمة الشيخ يرفعن المعنويات لما يطلع الجيش، ويستقبلنه إذا رجع منتصر، ويبكين إذا انكسر ===== */
-const HRM={pos:0,apos:0,buf:{},ld:{},pl:{},mode:''},HRM_GO=600000,HRM_LOSE=60000,HRM_ARD=120000;
+const HRM={pos:0,apos:0,buf:{},ld:{},pl:{},mode:''},HRM_GO=60000,HRM_LOSE=60000,HRM_ARD=120000;
 const ARD=[['ard1','الحرايب لاقامت حضرناها'],['ard3','عرضة الدواسر'],['ard2','دحة'],['ard4','عرضة قديمة'],['ard5','عرضة جنوبية']];
 const hrmReal=h=>h*3.6e6/(G.season.scale||1); // ساعات اللعبة إلى ملي ثانية حقيقية
 const hrmGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},hrmSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -8,7 +8,7 @@ const hrmArd=()=>{const k=hrmGet('hrmArd','');return ARD.find(a=>a[0]===k)||ARD[
 function hrmMode(){const me=G.me;if(!me)return'';let go=false,win=false,lose=false,ard=false;const W=hrmGet('hrmW',{});let ch=false;
  for(const a of G.att||[])if(a.kind==='go'&&a.from===me&&a.dep!==undefined&&hrmReal(G.now-a.dep)<HRM_GO)go=true;
  for(const r of me.ret||[]){if(!r.rp)continue;const f=(G.now-r.dep)/((r.at-r.dep)||1);
-  if(r.rp.w){const id=r.dep.toFixed(4)+r.fr;if(!W[id]){W[id]=r.at;ch=true}if(f>=.8&&f<1)win=true}else if(hrmReal(G.now-r.dep)<HRM_LOSE)lose=true}
+  if(r.rp.w){const id=r.dep.toFixed(4)+r.fr;if(!W[id]){W[id]=r.at;ch=true}if(f<1&&hrmReal(r.at-G.now)<=60000)win=true}else if(hrmReal(G.now-r.dep)<HRM_LOSE)lose=true}
  for(const id in W){const e=hrmReal(G.now-W[id]);if(e>=0&&e<HRM_ARD)ard=true;else if(e>=HRM_ARD||e<-hrmReal(48)){delete W[id];ch=true}}
  if(ch)hrmSet('hrmW',W);
  return lose?'lose':ard?'ard':win?'win':go?'cheer':''}
