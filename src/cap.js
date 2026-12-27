@@ -15,7 +15,7 @@ function grabNow(p){const i=tripInfo(p),h=tripTo(p);if(!i||p===G.me)return'را�
 /* يرجع من الأسر لبيته */
 function freeSheikh(p,at){const c=p.cap;if(!c)return;p.cap=null;p.capFree=at+24;p.trip={...(p.trip||{}),s:p.season,to:c.by,dep:at-c.bd,at,dur:c.bd,back:at,bd:c.bd,bf:1,mad:1,rc:0,rob:'',fr:1,done:0,hd:null};p.away=at+c.bd}
 function capTick(p){const hd=p.trip&&p.trip.hd;if(hd&&!hd.lg&&G.now>=hd.at){hd.lg=1;log(p,hd.tx)}
- if(p.pt&&G.now>=p.pt.end){const q=p.pt;p.pt=null;for(const k in q.n)p.sol[k]=(p.sol[k]||0)+q.n[k];p.sheep+=q.s||0;p.camels.push(...(q.cs||[]));log(p,q.k==='rob'?'رجع فرسانك ومعهم من شيخ '+q.nm+': '+q.tx:'وصل فرسانك بشيخ '+q.nm+' وربطوه جنب خيمتك')}
+ if(p.pt&&G.now>=p.pt.end){const q=p.pt;p.pt=null;for(const k in q.n)p.sol[k]=(p.sol[k]||0)+q.n[k];p.sheep+=q.s||0;p.camels.push(...(q.cs||[]).map(c=>Object.assign(c,{hold:true,auto:false})));log(p,q.k==='rob'?'رجع فرسانك ومعهم من شيخ '+q.nm+': '+q.tx:'وصل فرسانك بشيخ '+q.nm+' وربطوه جنب خيمتك')}
  if(p.cap&&G.now>=p.cap.end){const c=p.cap;freeSheikh(p,c.end);newsQ(p,'e'+c.by+'_'+c.end+'_'+p.uid,'escape','chain','هرب شيخ '+p.name+' من أسر '+c.nm+' ورجع لمخيمه، ما اندفعت فيه فدية');log(p,'هرب شيخك من أسر '+c.nm+' وهو راجع لك')}if(p.cp&&G.now>=p.cp.end){log(p,'هرب أسيرك شيخ '+p.cp.nm);p.cp=null}}
 /* اللي كسر الآسر يفك الأسير */
 function breakCap(d,docs,a){const c=capMine(d);if(!c||G.now<(c.arr||0))return'';const p=docs&&docs[c.u];d.cp=null;if(!p||!p.cap||p.cap.by!==d.uid)return'';freeSheikh(p,G.now);if(p===a)log(p,'فكيت شيخك من أسر '+d.name);else log(p,a.name+' كسر '+d.name+' وانفك شيخك من الأسر');log(d,'انفك أسيرك شيخ '+p.name);return p.name}

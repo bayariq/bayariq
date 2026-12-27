@@ -19,6 +19,8 @@ window.__botRun = async function (cfg) {
     if (typeof closeSheet === 'function') closeSheet();
   });
   await nap();
+  /* الضراب صار يدوي افتراضياً: البوت يخلي قطيعه تلقائي */
+  await safe('قطيع', async () => { if (me().herdAuto) return ''; await act(p => { p.herdAuto = true; for (const k of p.camels) { k.hold = false; k.auto = false } }); return 'تلقائي' });
   await safe('مكافأة', async () => (await act(p => claimDaily(p))) ? 'أخذها' : '');
 
   /* الضيوف اللي جوا مخيمه */
