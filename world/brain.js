@@ -70,12 +70,13 @@ window.__botRun = async function (cfg) {
 
   /* غزو: على قده، وما يدوس على الضعيف */
   if (left() > 20000 && chance(P.force ? 1 : .15 + P.agg * .35)) await safe('غزو', async () => {
-    const m = me(); if (away() || sum(m.sol) < 15) return P.force ? 'ما يقدر' : '';
-    const myP = attPower(m.sol) * .6, ms = score(m);
+    const m = me(), army = { fur: m.sol.fur || 0, mush: m.sol.mush || 0, haj: 0, ram: 0 };
+    if (away() || sum(army) < 10) return P.force ? 'ما يقدر' : '';
+    const myP = attPower(army), ms = score(m);
     const tg = others().filter(x => allowed(m, x) && raidCount(m, x.uid) === 0 && score(x) > ms * .55 && defense(x) * 1.25 < myP)
       .sort((a, b) => score(b) - score(a))[0];
     if (!tg) return P.force ? 'ما فيه هدف مناسب' : '';
-    selPct = .6; await doSend(tg);
+    selArmy = army; await doSend(tg);
     return 'على ' + tg.name;
   });
 

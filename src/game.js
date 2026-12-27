@@ -21,7 +21,7 @@ const ui={who:'sheikh',tgt:'',purp:'ally',t3:'',tp:1,ta:0,tt:0,fsel:'',msel:'',s
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 const sheepCap=p=>20+20*(p.b.spen-1),fpCap=p=>p.b.fpen?1+2*p.b.fpen:0;
 const cap=p=>prodDay(p.b.past)*2*(1+.25*(p.b.store-1));
-const cost=(n,b)=>b==='fpen'&&n===1?{g:300,w:0,r:0}:{g:20+8*n*n,w:0,r:0};
+const cost=(n,b)=>b==='fpen'&&n===1?{g:300,w:0,r:0}:{g:(20+8*n*n)*2*(b==='tower'?1.5:1),w:0,r:0};
 const gnow=()=>G.season.g0+(Date.now()-G.season.t0)/3.6e6*G.season.scale;
 function log(p,m){p.log.unshift('اليوم '+N(Math.floor(G.now/24)+1)+' · '+N(G.now%24)+'س: '+m);if(p.log.length>60)p.log.pop()}
 function canUp(p,b){if(G.now>=SEASON)return'انتهى الموسم';const n=p.b[b]+1;if(n>10)return'أقصى مستوى';if(p.qs.some(q=>q.b===b))return'الترقية شغالة';if(b!=='tent'&&n>p.b.tent)return'ارفع الخيمة أولاً';const c=cost(n,b);if(p.gold<c.g)return'ذهب ناقص';return''}
@@ -40,7 +40,7 @@ const alOf=p=>p&&p.alId?G.alliances.find(a=>a.id===p.alId&&a.mem.length>=2)||nul
 const alliesOf=(p,t)=>{const al=alOf(p);return al&&(!t||al.terms.includes(t))?al.mem.filter(m=>m.uid!==p.uid).map(m=>G.byUid[m.uid]).filter(Boolean):[]};
 const tradeN=p=>{const al=alOf(p);return al&&al.terms.includes('trade')?al.mem.length-1:0};
 const dRaw=p=>{let s=0;for(const k in SD)s+=p.sol[k]*SD[k].d;return s};
-function defense(p,allies){let aid=0;for(const a of(allies||alliesOf(p,'aid')))aid+=dRaw(a)*.3;return dRaw(p)*(1+.08*(p.b.tower-1)+rankBonus(p))*p.eff+10*p.b.tower+aid}
+function defense(p,allies){let aid=0;for(const a of(allies||alliesOf(p,'aid')))aid+=dRaw(a)*.3;return dRaw(p)*(1+Math.min(.25,.025*p.b.tower)+rankBonus(p))*p.eff+aid} /* البرج: ٢٫٥٪ لكل مستوى، وأقصاه ٢٥٪ */
 function score(p){let s=p.camels.length*10+Math.round(p.sheep)+p.gold+p.wins*30;for(const k in p.b)s+=p.b[k]*50;for(const k in p.sol)s+=p.sol[k]*SD[k].g/2;return Math.round(s)}
 const prot=p=>G.now<p.protEnd;
 const allowed=(p,x)=>{if(prot(x))return false;if(p.truce[x.name]>G.now)return false;const al=alOf(p);return!(al&&al.terms.includes('peace')&&al.mem.some(m=>m.uid===x.uid))};
@@ -128,12 +128,12 @@ async function wtxn(uids,paths,fn,raw){const my=uids.includes(G.uid);if(my&&need
   const res=fn(docs,ex,tx);if(res===false)return{res,docs:null};if(my)docs[G.uid].ls=snapMe(docs[G.uid]);for(const u in docs){docs[u].ver=(docs[u].ver||0)+1;tx.set('players/'+u,docs[u])}return{res,docs}}));
  if(out.docs&&out.docs[G.uid]){lastSave=Date.now();adoptMe(out.docs[G.uid]);refresh()}return out.res}
 /* ---- الهجوم ---- */
-function mkAttack(tx,p,tg,pct,alDoc){if(prot(tg))return tg.name+' تحت حماية اللاعب الجديد';if(p.truce[tg.name]>G.now)return'بينكم هدنة';if(alDoc&&alDoc.terms.includes('peace')&&alDoc.mem.some(m=>m.uid===tg.uid))return'بينكم تحالف عدم اعتداء، اطلع منه أولاً';
- const a={};let any=0;for(const k of['mush','ram','haj','fur']){const n=Math.floor(p.sol[k]*pct);if(n>0){a[k]=n;p.sol[k]-=n;any+=n}}if(!any)return'ما عندك جنود';
+function mkAttack(tx,p,tg,army,alDoc){if(prot(tg))return tg.name+' تحت حماية اللاعب الجديد';if(p.truce[tg.name]>G.now)return'بينكم هدنة';if(alDoc&&alDoc.terms.includes('peace')&&alDoc.mem.some(m=>m.uid===tg.uid))return'بينكم تحالف عدم اعتداء، اطلع منه أولاً';
+ const a={};let any=0;for(const k of['mush','ram','haj','fur']){const n=Math.max(0,Math.min(p.sol[k]||0,Math.floor((army||{})[k]||0)));if(n>0){a[k]=n;p.sol[k]-=n;any+=n}}if(!any)return'اختر الجنود اللي ترسلهم';
  if(prot(p)){p.protEnd=0;log(p,'انتهت حمايتك لأنك هاجمت')}const id='a'+nid(),t=dist(p,tg);tx.set('attacks/'+id,{id,season:G.season.num,from:p.uid,to:tg.uid,fromName:p.name,toName:tg.name,army:a,dep:G.now,at:G.now+t,state:'go'});log(p,'أرسلت جيشاً على '+tg.name+' يصل بعد '+T(t));return''}
 async function doSend(tg){if(!tg)return;if(G.now>=SEASON)return;const me=G.me;let msg='';
  const alp=me.alId?['alliances/'+me.alId]:[];
- await wtxn([me.uid,tg.uid],alp,(docs,ex,tx)=>{const p=docs[me.uid],t=docs[tg.uid];if(!t){msg='اللاعب مو موجود';return false}msg=mkAttack(tx,p,t,selPct,alp.length?ex[alp[0]]:null);if(msg)return false});
+ await wtxn([me.uid,tg.uid],alp,(docs,ex,tx)=>{const p=docs[me.uid],t=docs[tg.uid];if(!t){msg='اللاعب مو موجود';return false}msg=mkAttack(tx,p,t,armyOf(G.me),alp.length?ex[alp[0]]:null);if(msg)return false});if(!msg)selArmy=null;
  if(msg){log(G.me,msg);await save();refresh()}else flyRoute(me.uid,tg.uid)}
 function battleDocs(a,d,army,allies,docs,ctx){const A=attPower(army)*(1+rankBonus(a))*a.eff+a.aidBonus;a.aidBonus=0;const Dv=defense(d,allies),D0={...d.sol},fg={ts:Date.now(),w:0,au:a.uid,du:d.uid,an:a.name,dn:d.name,ac:a.color,dc:d.color,army:{...army},df:D0,na:sum(army),nd:sum(D0),tw:d.b.tower,la:0,ld:0,c:0,g:0};
  if(A>Dv){const lost=Math.min(.9,Dv/A*.3),back={};for(const k in army)back[k]=Math.ceil(army[k]*(1-lost));
@@ -141,10 +141,10 @@ function battleDocs(a,d,army,allies,docs,ctx){const A=attPower(army)*(1+rankBonu
   if(strong)pool.sort((x,y)=>(y.fp?1:0)-(x.fp?1:0)||Math.random()-.5);else pool.sort(()=>Math.random()-.5);
   const ls=pool.slice(0,nC);d.camels=d.camels.filter(c=>!ls.includes(c));ls.forEach(c=>{c.fp=false;c.hold=false;c.ent=false});
   addRaid(a,d.uid);fg.rn=rn;const g=Math.floor(d.gold*.1*(1-.05*(d.b.store-1))*fac);d.gold-=g;for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*.7);
-  a.xp+=Math.ceil(Dv/10)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army),f:fg}});fg.w=1;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);fg.c=ls.length;fg.g=g;fg.fr=breakCap(d,docs,a);
-  if(ctx&&ctx.tx&&(g>0||ls.length))newsTx(ctx.tx,'b'+fg.ts,'war','swords','كسر '+a.name+' مخيم '+d.name+' ورجع بـ'+[g?N(g)+' ذهب':'',ls.length?camelsN(ls.length):''].filter(Boolean).join(' و'));
+  a.xp+=Math.ceil(Dv/100)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army),f:fg}});fg.w=1;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);fg.c=ls.length;fg.g=g;fg.fr=breakCap(d,docs,a);
+  if(ctx&&ctx.tx&&(g>0||ls.length))newsTx(ctx.tx,'b'+fg.ts,'war','swords','كسر '+a.name+' مخيم '+d.name+' وغنم '+[g?N(g)+' ذهب':'',ls.length?camelsN(ls.length):''].filter(Boolean).join(' و')+(ls.some(vip)?'، منها '+ls.filter(vip).map(c=>'«'+c.name+'» ★').join(' و'):''));
   if(ctx&&ctx.tx&&fg.fr)newsTx(ctx.tx,'b'+fg.ts+'f','free','chain',fg.fr===a.name?'فك '+a.name+' شيخه من أسر '+d.name+' بالقوة، بدون فدية':'كسر '+a.name+' مخيم '+d.name+' وانفك شيخ '+fg.fr+' من الأسر');
-  log(a,'انتصرت على '+d.name+' وراح ينهب '+N(ls.length)+' من الإبل و'+N(g)+' ذهب');log(d,''+a.name+' هجم عليك وانتصر ونهب '+N(ls.length)+' من الإبل و'+N(g)+' ذهب'+(ls.some(c=>c.sp)?' (منها مميزة)':''))}
+  const lsN=ls.length?': '+ls.map(c=>'«'+c.name+'»'+(vip(c)?' ★':'')).join(' و'):'';log(a,'انتصرت على '+d.name+' وغنمت '+N(ls.length)+' من الإبل و'+N(g)+' ذهب'+lsN);log(d,''+a.name+' هجم عليك وانتصر وغنم '+N(ls.length)+' من الإبل و'+N(g)+' ذهب'+lsN)}
  else{const back={},rp={w:0,nm:d.name,sent:sum(army),f:fg};for(const k in army)back[k]=Math.floor(army[k]*.5);a.ret.push({rp,at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:[],gold:0});
   for(const k in d.sol)d.sol[k]=Math.floor(d.sol[k]*(1-A/Dv*.2));a.xp=Math.floor(a.xp*.8);d.xp+=5;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);
   if(ctx&&ctx.tx&&fg.na>=150)newsTx(ctx.tx,'b'+fg.ts+'r','repel','shield',ctx.big?'صدّ '+d.name+' أكبر جيش بالموسم: جيش '+a.name+' بـ'+N(fg.na)+' جندي وانكسر':'صدّ '+d.name+' هجوم '+a.name+' الكبير بـ'+N(fg.na)+' جندي');
@@ -259,7 +259,7 @@ const SHED_H=25,SHED_CD=24,CHEX={'حمر':'#a5502e','شقح':'#e3c59a','شعل':
 function shedPlan(me,al){const dx=me.x<al.x?-6:6,x=Math.max(4,Math.min(96,al.x+dx)),y=Math.max(4,Math.min(96,al.y+6)),t=dist(me,{x,y});return{x,y,t,cost:Math.round(SHED_H*t)}}
 function shedWhy(me,al){if(!al||!alliesOf(me).some(a=>a.uid===al.uid))return'الشدّ يكون بجانب حليف فقط.';if(me.mv)return'مخيمك في الطريق أصلاً.';if(me.away>G.now)return'ما تقدر تشد وشيخك مسافر.';const cd=(me.shedAt||-1e9)+SHED_CD-G.now;if(cd>0)return'ما تقدر تشد إلا بعد '+T(cd)+'.';const pl=shedPlan(me,al);if(Math.hypot(me.x-pl.x,me.y-pl.y)<4)return'أنت جنبه أصلاً.';if(me.gold<pl.cost)return'ذهبك ما يكفي ('+N(pl.cost)+' ذهب).';return''}
 function doShed(uid){const me=G.me,al=G.byUid[uid],w=shedWhy(me,al);if(w){log(me,w);return false}const pl=shedPlan(me,al);me.gold-=pl.cost;me.mv={x:pl.x,y:pl.y,at:G.now+pl.t};me.away=G.now+pl.t;me.shedAt=G.now;log(me,'شددت جنب '+al.name+': يوصل مخيمك بعد '+T(pl.t)+' بتكلفة '+N(pl.cost)+' ذهب')}
-function pR(){const r=G.players.map(p=>({p,s:score(p)})).sort((a,b)=>b.s-a.s);return'<div class="card sc"><table><tr><th>#</th><th>اللاعب</th><th>إبل</th><th>غنم</th><th>جنود</th><th>نقاط</th></tr>'+r.map((x,i)=>'<tr'+(x.p.uid===G.uid?' style="font-weight:800"':'')+'><td>'+N(i+1)+'</td><td>'+x.p.name+(alOf(x.p)?' '+IC('flag')+'':'')+'</td><td>'+N(x.p.camels.length)+'</td><td>'+N(x.p.sheep)+'</td><td>'+N(sum(x.p.sol))+'</td><td>'+N(x.s)+'</td></tr>').join('')+'</table>'+(G.players.length<2?'<div class="mut">أنت أول لاعب. شارك الرابط مع أصحابك.</div>':'')+'</div>'}
+function pR(){const r=G.players.map(p=>({p,s:score(p)})).sort((a,b)=>b.s-a.s);return'<div class="card sc"><table><tr><th>#</th><th>اللاعب</th><th>إبل</th><th>نقاط</th></tr>'+r.map((x,i)=>'<tr'+(x.p.uid===G.uid?' style="font-weight:800"':'')+'><td>'+N(i+1)+'</td><td>'+x.p.name+(alOf(x.p)?' '+IC('flag')+'':'')+'</td><td>'+N(x.p.camels.length)+'</td><td>'+N(x.s)+'</td></tr>').join('')+'</table><div class="mut">عندك '+N(Math.round(G.me.sheep))+' من الغنم و'+N(sum(G.me.sol))+' جندي. أرقام الجيش والغنم ما يشوفها غيرك.</div>'+(G.players.length<2?'<div class="mut">أنت أول لاعب. شارك الرابط مع أصحابك.</div>':'')+'</div>'}
 function pAd(){const sc=G.season.scale,all=[G.me,...G.others];const act24=all.filter(p=>Date.now()-p.seen<864e5).length;
  let h='<div class="card"><h3><span>الأداري</span><span class="mut">الموسم '+N(G.season.num)+'</span></h3><div class="mut">لاعبين '+N(all.length)+' · نشطين آخر ٢٤ ساعة '+N(act24)+' · اليوم '+N(Math.min(30,Math.floor(G.now/24)+1))+' من ٣٠</div></div>'+
  '<div class="card"><h3><span>سرعة الوقت</span></h3><div class="row">'+[1,10,60,360].map(s=>'<button data-act="ad_scale" data-v="'+s+'" aria-pressed="'+(sc===s)+'">×'+N(s)+'</button>').join('')+'</div><div class="mut">للتجربة فقط. ×١ هو الوقت الحقيقي، وبه يسير الموسم ٣٠ يوماً.</div></div>'+
@@ -292,7 +292,7 @@ document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.datase
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(['ann','rn','note','rep','mjt'].includes(k))ui[k]=e.target.value});
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b||!G.me)return;const ae=document.activeElement;if(ae&&ae!==b&&(ae.tagName==='INPUT'||ae.tagName==='SELECT'))ae.blur();const a=b.dataset.act,v=b.dataset.v,me=G.me,find=n=>G.players.find(p=>p.name===n);
  try{
- if(a==='tab'){if(sheet==='tab'&&tab===v)closeSheet();else{openTab(v);if(v==='k')flyMarket()}}else if(a==='close')closeSheet();else if(a==='pct')selPct=+v;else if(a==='who'){ui.who=v;if(v==='shuwair'&&!SW_PURP.includes(ui.purp))ui.purp='news'}
+ if(a==='tab'){if(sheet==='tab'&&tab===v)closeSheet();else{openTab(v);if(v==='k')flyMarket()}}else if(a==='close')closeSheet();else if(a==='pct')selPct=+v;else if(a==='as'){const s=armyOf(G.me),h=G.me.sol[v]||0,dd=b.dataset.d;s[v]=dd==='all'?(s[v]===h?0:h):Math.max(0,Math.min(h,s[v]+(+dd)));selArmy=s}else if(a==='trn'){const el=document.querySelector('[data-tn="'+v+'"]'),n=Math.floor(+(el&&el.value)||0);if(n>0)await act(p=>train(p,v,n))}else if(a==='who'){ui.who=v;if(v==='shuwair'&&!SW_PURP.includes(ui.purp))ui.purp='news'}
  else if(a==='al')ui.al=!ui.al;
  else if(a==='daily_claim')await act(p=>claimDaily(p));
  else if(a==='daily_guest')await act(p=>guestDaily(p));
@@ -486,3 +486,14 @@ async function openCamp(user,me){const awB=me.ls||(me.tourDone&&me.seen?{t:me.se
  addEventListener('offline',()=>netFail({code:'unavailable'},needSave));addEventListener('online',()=>{if(needSave)save();else netOk()})}
 DB.onAuth(u=>{if(u)startSession(u).catch(e=>{console.warn(e);if(G.me){netFail(e,true);return}started=false;lshow('lform');lerr('ما قدرنا نفتح مخيمك. '+(NETMSG[e&&e.code]||'حدّث الصفحة وجرّب مرة ثانية.'))});else lshow('lform')});
 requestAnimationFrame(frame);
+
+/* ===== اختيار الجيش بالعدد، والتدريب برقم ===== */
+const ATK=['fur','mush','haj','ram'];
+function armyOf(me){const a={};for(const k of ATK){const h=me.sol[k]||0,v=selArmy&&selArmy[k]!=null?selArmy[k]:(k==='fur'||k==='mush'?h:0);a[k]=Math.max(0,Math.min(h,Math.floor(+v||0)))}return a}
+const armyTot=a=>'الجيش: '+N(sum(a))+' جندي · قوة الهجوم: '+N(attPower(a));
+function armyPick(me){const a=armyOf(me);return ATK.map(k=>'<div class="row"><span style="min-width:4.2em">'+SN[k]+'</span><span class="mut" style="min-width:4.5em">عندك '+N(me.sol[k]||0)+'</span><button data-act="as" data-v="'+k+'" data-d="-1" aria-label="أنقص">−</button><input type="number" inputmode="numeric" min="0" max="'+(me.sol[k]||0)+'" data-as="'+k+'" value="'+a[k]+'" style="width:4.2em;text-align:center"><button data-act="as" data-v="'+k+'" data-d="1" aria-label="زِد">+</button><button data-act="as" data-v="'+k+'" data-d="all">الكل</button></div>').join('')+'<div class="mut" id="atot">'+armyTot(a)+'</div>'}
+function trainMax(p,t){let n=Math.floor(p.gold/SD[t].g);if(t==='fur')n=Math.min(n,furCap(p)-p.sol.fur-qty(p,'fur'));if(t==='haj')n=Math.min(n,p.camels.length-p.sol.haj-qty(p,'haj'));return Math.max(0,n)}
+function trainRow(me,t){const mx=G.now>=SEASON?0:trainMax(me,t),v=Math.min(mx,Math.max(1,+((ui.tn||{})[t])||1));return'<div class="row"><input type="number" inputmode="numeric" min="1" max="'+mx+'" data-tn="'+t+'" value="'+(mx?v:0)+'" style="width:5em;text-align:center"><button class="pri" data-act="trn" data-v="'+t+'" '+(mx?'':'disabled')+'>درّب</button><span class="mut">تقدر تجنّد '+N(mx)+' · الواحد '+N(SD[t].m)+' دقيقة</span></div>'}
+addEventListener('input',e=>{const d=e.target.dataset||{};if(!G.me)return;
+ if(d.as){const s=armyOf(G.me);s[d.as]=Math.max(0,Math.min(G.me.sol[d.as]||0,Math.floor(+e.target.value||0)));selArmy=s;const t=document.getElementById('atot');if(t)t.textContent=armyTot(s)}
+ else if(d.tn){(ui.tn=ui.tn||{})[d.tn]=+e.target.value||0}});
