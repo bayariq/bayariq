@@ -287,6 +287,7 @@ function hdr(){const me=G.me,d=Math.floor(G.now/24)+1,hh=Math.floor(hourNow()),r
  setH('daily',dailyCard());const a=advice(me),al=[];
  if(G.now>=SEASON)al.push('<div class="alert">انتهى الموسم. ننتظر الموسم الجديد.'+((me.qs.length||me.tq.length)?' ترقياتك وتدريباتك اللي ما اكتملت متوقفة، وما تكتمل إلا بالموسم الجاي.':'')+'</div>');
  G.att.filter(a=>a.to===me&&seenAtt(a)).forEach(a=>al.push('<div class="alert bad">هجوم قادم من '+a.from.name+' بعد '+T(Math.max(0,a.at-G.now))+'</div>'));
+ (me.wreq||[]).forEach(r=>al.push('<div class="alert n">'+IC('camel')+' '+esc(r.name)+' يبي يشاركك وسمك، رد عليه من تبويب الشيخ</div>'));
  if(me.short>0)al.push('<div class="alert bad">عجز علف منذ '+T(me.short)+'. بعد ٢٤ ساعة تبدأ الإبل بالهلاك.</div>');
  al.push(...capAlerts());const mf=myFight();if(mf)al.push('<div class="alert bad">'+IC('swords')+' '+(fSide(mf.f)===1?'جيشك اشتبك مع '+mf.f.dn:mf.f.an+' يهاجم مخيمك الحين')+'! <button data-act="fgt" class="go">شوف المعركة</button></div>');
  const nr=visList().find(v=>v.from===G.uid&&v.rep&&v.state==='done'&&nNew(v));if(nr)al.push('<div class="alert n">'+IC('note')+' رد '+esc(nr.toName)+': «'+esc(nr.rep)+'» <button data-act="tab" data-v="n" class="go">شوفه</button></div>');
