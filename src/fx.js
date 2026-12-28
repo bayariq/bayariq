@@ -22,7 +22,11 @@ const FX={b:null,gold:null,sp:null,rb:undefined,seenA:{},seenV:{},ctx:null,sw:nu
  for(const ev of['pointerdown','touchend','click','keydown'])document.addEventListener(ev,un,{passive:true,capture:true});
  FX.mute=(()=>{try{return localStorage.getItem('mute')==='1'}catch(e){return false}})();
  const zb=document.getElementById('zoomb');if(zb){const mb=document.createElement('button');mb.id='zmute';const lbl=()=>{mb.textContent=FX.mute?'🔇':'🔊';mb.setAttribute('aria-label',FX.mute?'شغّل الصوت':'اكتم الصوت')};lbl();
-  mb.addEventListener('click',e=>{e.stopPropagation();FX.mute=!FX.mute;try{localStorage.setItem('mute',FX.mute?'1':'0')}catch(er){}lbl();const x=FX.ctx;if(x){if(FX.mute)x.suspend();else x.resume()}});zb.appendChild(mb)} // زر كتم الصوت
+  mb.addEventListener('click',e=>{e.stopPropagation();FX.mute=!FX.mute;try{localStorage.setItem('mute',FX.mute?'1':'0')}catch(er){}lbl();const x=FX.ctx;if(x){if(FX.mute)x.suspend();else x.resume()}});zb.appendChild(mb);
+  /* زر كبّر الخط: ثلاث درجات تنحفظ في الجوال، والخريطة تبقى بحجمها */
+  const FZ=[1,1.15,1.3],fb=document.createElement('button');fb.id='zfont';fb.dir='ltr';let fz=0;try{fz=Math.max(0,FZ.indexOf(+localStorage.getItem('fz')))}catch(er){}
+  const fset=()=>{document.documentElement.style.setProperty('--fz',FZ[fz]);fb.textContent=['أA','أA+','أA++'][fz];fb.setAttribute('aria-label','حجم الخط: '+['عادي','كبير','أكبر'][fz]+'. اضغط للتغيير');try{localStorage.setItem('fz',FZ[fz])}catch(er){}};fset();
+  fb.addEventListener('click',e=>{e.stopPropagation();fz=(fz+1)%FZ.length;fset();dispatchEvent(new Event('resize'))});zb.appendChild(fb)} // زر كتم الصوت
 })();
 function fxTone(f,d,type,vol,delay){try{const x=FX.ctx;if(!x||x.state!=='running')return;const o=x.createOscillator(),g=x.createGain(),t=x.currentTime+(delay||0);o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(vol||.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(x.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 const SFX={
