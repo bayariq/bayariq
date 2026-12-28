@@ -20,7 +20,7 @@ service cloud.firestore {
     match /names/{n} {
       allow get: if true; // الاسم قبل الدخول: مأخوذ أو لا
       allow list: if signed();
-      allow create: if own(next().uid);
+      allow create: if own(next().uid) || admin();
       allow update, delete: if admin();
     }
     // ربط الرقم السري الجديد بالمخيم: الأداري فقط، وكل واحد يقرا حقه
