@@ -90,6 +90,10 @@ function buyC(id){const me=G.me,i=me.mk.findIndex(c=>c.id===id);if(i<0)return fa
 const SHEEP_G=15,THALUL_G=500; // الذلول: تنشرى مرة وتبقى طول الموسم، وتقصّر سفر الشيخ للنصف
 function buyThalul(p){if(p.thalul||p.gold<THALUL_G)return false;p.gold-=THALUL_G;p.thalul=1;log(p,'اشتريت ذلول سريعة لشيخك')}
 const sDist=(p,q)=>dist(p,q)*(p.thalul?.5:1);
+/* الماء والرودس من السوق: ذهب لكل واحد، ولين يمتلي المخزن بس */
+const FEED_G=1,FEED_N={water:'الماء',rodes:'الرودس'};
+const feedMax=(p,k)=>Math.max(0,Math.floor(Math.min(cap(p)-p[k],p.gold/FEED_G)));
+function buyFeed(p,k,n){if(!FEED_N[k])return false;n=Math.floor(+n||0);if(n<1||n>feedMax(p,k))return false;p.gold-=n*FEED_G;p[k]+=n;log(p,'اشتريت '+N(n)+' من '+FEED_N[k]+' بـ '+N(n*FEED_G)+' ذهب')}
 function buySheep(p,n){const pr=sheepPrice();if(p.gold<pr*n||p.sheep+n>sheepCap(p)+.001)return false;p.gold-=pr*n;p.sheep+=n;log(p,'اشتريت '+N(n)+' من الخرفان بـ '+N(pr*n)+' ذهب')}
 function sellC(id){const me=G.me,i=me.camels.findIndex(c=>c.id===id);if(i<0)return false;const c=me.camels[i];const v=camelSellPrice(c);me.camels.splice(i,1);me.gold+=v;c.listP=Math.round(price(c)*1.15);c.fp=false;if(me.mk.length>=8)me.mk.shift();me.mk.push(c);log(me,'بعت '+c.name+' بيع سريع بـ '+N(v)+' ذهب')}
 function manualStrike(fid,mid){const me=G.me,f=me.camels.find(c=>c.id===fid);if(!f||f.sex!=='f'||f.preg||G.now<f.cd||stage(me,f)<3)return'الناقة مو جاهزة';
@@ -244,7 +248,7 @@ async function bidAuction(id){const me=G.me,a0=G.auc.find(a=>a.id===id);if(!a0)r
 async function settleAuction(id){const a0=G.auc.find(a=>a.id===id);if(!a0)return;const path='auctions/'+id;
  await wtxn([a0.bidder].filter(Boolean),[path],(docs,ex,tx)=>{const a=ex[path];if(!a||a.state!=='open'||a.season!==G.season.num||gnow()<a.end)return false;a.state='done';tx.set(path,a);
   if(a.bidder&&docs[a.bidder]){const c=a.camel;c.fp=false;docs[a.bidder].camels.push(c);log(docs[a.bidder],'فزت بالمزاد: '+c.name+' ('+AK[a.kind]+') بـ '+N(a.bid)+' ذهب')}})}
-function pK(){const me=G.me;let h='';const open=G.auc.filter(a=>a.state==='open'),done=G.auc.filter(a=>a.state==='done').sort((x,y)=>y.end-x.end).slice(0,2);
+function pK(){const me=G.me;let h=feedCard(me);const open=G.auc.filter(a=>a.state==='open'),done=G.auc.filter(a=>a.state==='done').sort((x,y)=>y.end-x.end).slice(0,2);
  const nxt=72*(Math.floor(G.now/72)+1);
  h+='<div class="card"><h3><span>مزاد الفرديات</span><span class="mut">'+(G.now<SEASON-24?'القادم بعد '+T(nxt-G.now):'انتهت المزادات')+'</span></h3><div class="mut">كل ٣ أيام يُعرض فحل منتج أو ناقة فردية مميزة، والمزاد ٢٤ ساعة. لو زايد أحد بآخر ساعة يتمدد المزاد ساعة. ذهب المزايدة يُحجز ويرجع لك إذا زُوِيد عليك.</div></div>';
  open.forEach(a=>{const c=a.camel,m=aucMin(a),mine=a.bidder===me.uid;h+='<div class="card"><h3><span>'+(c.sex==='f'?'★ ':'')+c.name+'</span><span class="mut">'+AK[a.kind]+'</span></h3><div class="mut">'+(c.sex==='f'?'♀':'♂')+' · الجمال '+N(c.q)+'٪</div><div>الأعلى: '+(a.bidder?'<b>'+N(a.bid)+'</b> ذهب ('+a.bidderName+')':'لا يوجد، يبدأ من '+N(a.bid)+'')+'</div><div class="mut">باقي '+T(Math.max(0,a.end-G.now))+'</div><button class="pri" data-act="bid" data-v="'+a.id+'" '+(mine||me.gold<m||G.now>=a.end?'disabled':'')+'>'+(mine?'أنت الأعلى':'زايد بـ '+N(m))+'</button></div>'});
@@ -305,6 +309,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='daily_close')ui.dailyClosed=dayIdx();
  else if(a==='daily_open')ui.dailyClosed=-1;
  else if(a==='bs')await act(p=>buySheep(p,+v));
+ else if(a==='bfd'){const i=document.querySelector('[data-fd="'+v+'"]'),n=Math.floor(+toEn(i&&i.value)||0);(ui.fd=ui.fd||{})[v]='';await act(p=>buyFeed(p,v,n))}
  else if(a==='bt')await act(buyThalul);
  else if(a==='oput'){const i=document.getElementById('opr');if(i)i.blur();offErr=await offerCamel(+ui.osel,i?+i.value:0);if(!offErr)ui.osel=ui.opr=''}
  else if(a==='ocan')await cancelOffer(v);
@@ -549,3 +554,7 @@ async function adminRename(u,n){const pl=G.byUid[u]||G.others.find(x=>x.uid===u)
  if(od&&od.uid===u)await DB.del(op);
  ui.rnm='';ui.rnu='';if(pin){ui.np={u,n,x:pin}}return'تم: صار اسمه '+n+(pin?'. رقمه السري الجديد تحت، أرسله له.':'. دخوله بقوقل مثل قبل.')}
 addEventListener('input',e=>{const d=e.target.dataset||{};if(d.rnm)ui.rnm=e.target.value});
+
+function feedCard(me){const row=k=>{const mx=feedMax(me,k),room=Math.max(0,Math.floor(cap(me)-me[k])),v=Math.min(mx,Math.max(1,Math.floor(+((ui.fd||{})[k])||Math.min(50,mx))));return'<div><b>'+IC(k==='water'?'water':'wheat')+' '+FEED_N[k]+'</b> <span class="mut">عندك '+N(me[k])+' من '+N(cap(me))+(room?'، يتسع '+N(room):'، المخزن ممتلئ')+'</span></div><div class="row"><input type="number" inputmode="numeric" min="1" max="'+mx+'" data-fd="'+k+'" value="'+(mx?v:0)+'" style="width:5em;text-align:center"><button class="pri" data-act="bfd" data-v="'+k+'" '+(mx?'':'disabled')+'>اشترِ</button><span class="mut">تقدر تشتري '+N(mx)+'</span></div>'};
+ return'<div class="card"><h3><span>'+IC('water')+IC('wheat')+' الماء والرودس</span><span class="mut">'+N(FEED_G)+' ذهب للواحد</span></h3>'+row('water')+row('rodes')+'<div class="mut">المخزن يكبر مع المرعى والمخزن. والتاجر المتجول يبيع أرخص لما يمر.</div></div>'}
+addEventListener('input',e=>{const d=e.target.dataset||{};if(d.fd)(ui.fd=ui.fd||{})[d.fd]=e.target.value});
