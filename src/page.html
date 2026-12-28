@@ -103,7 +103,7 @@ const T=h=>{const m=Math.round(Math.max(0,h)*60),u=(n,a,b,c,e)=>n===1?a:n===2?b:
 const furCap=p=>4+2*p.b.barr;
 const trainH=(p,n,t)=>Math.max(5/60,n*(SD[t]?SD[t].m:8)/60/(1+.15*(p.b.barr-1)));
 /* العمر: مرحلة كل ٣ أيام. الإبل اللي قبل التحديث ينحسب عمرها القديم ×٠٫٣ عشان تبقى بنفس مرحلتها */
-const AGE_SW={s:3,h:154},ageD=c=>{const sw=G.season&&G.season.num===AGE_SW.s&&!c.v2?AGE_SW.h:-1e9,b=c.born,n=G.now;return(b<sw?(Math.min(n,sw)-b)*.3+Math.max(0,n-sw):n-b)/24};
+const AGE_SW={s:3,h:160},ageD=c=>{const sw=G.season&&G.season.num===AGE_SW.s&&!c.v2?AGE_SW.h:-1e9,b=c.born,n=G.now;return(b<sw?(Math.min(n,sw)-b)*.3+Math.max(0,n-sw):n-b)/24};
 const stage=(p,c)=>Math.min(5,Math.floor(ageD(c)/3));
 /* الموت من الكبر: كل راس وله أجله، وما ينكتب للاعب متى. واللقحة تنتظر لين تولد */
 const LIFE=[25,35],lifeOf=c=>(LIFE[0]+hash(c.id,9)*(LIFE[1]-LIFE[0]))*24;
