@@ -248,12 +248,12 @@ async function bidAuction(id){const me=G.me,a0=G.auc.find(a=>a.id===id);if(!a0)r
 async function settleAuction(id){const a0=G.auc.find(a=>a.id===id);if(!a0)return;const path='auctions/'+id;
  await wtxn([a0.bidder].filter(Boolean),[path],(docs,ex,tx)=>{const a=ex[path];if(!a||a.state!=='open'||a.season!==G.season.num||gnow()<a.end)return false;a.state='done';tx.set(path,a);
   if(a.bidder&&docs[a.bidder]){const c=a.camel;c.fp=false;docs[a.bidder].camels.push(c);log(docs[a.bidder],'فزت بالمزاد: '+c.name+' ('+AK[a.kind]+') بـ '+N(a.bid)+' ذهب')}})}
-function pK(){const me=G.me;let h=feedCard(me);const open=G.auc.filter(a=>a.state==='open'),done=G.auc.filter(a=>a.state==='done').sort((x,y)=>y.end-x.end).slice(0,2);
+function pK(){const me=G.me;let h='';const open=G.auc.filter(a=>a.state==='open'),done=G.auc.filter(a=>a.state==='done').sort((x,y)=>y.end-x.end).slice(0,2);
  const nxt=72*(Math.floor(G.now/72)+1);
  h+='<div class="card"><h3><span>مزاد الفرديات</span><span class="mut">'+(G.now<SEASON-24?'القادم بعد '+T(nxt-G.now):'انتهت المزادات')+'</span></h3><div class="mut">كل ٣ أيام يُعرض فحل منتج أو ناقة فردية مميزة، والمزاد ٢٤ ساعة. لو زايد أحد بآخر ساعة يتمدد المزاد ساعة. ذهب المزايدة يُحجز ويرجع لك إذا زُوِيد عليك.</div></div>';
  open.forEach(a=>{const c=a.camel,m=aucMin(a),mine=a.bidder===me.uid;h+='<div class="card"><h3><span>'+(c.sex==='f'?'★ ':'')+c.name+'</span><span class="mut">'+AK[a.kind]+'</span></h3><div class="mut">'+(c.sex==='f'?'♀':'♂')+' · الجمال '+N(c.q)+'٪</div><div>الأعلى: '+(a.bidder?'<b>'+N(a.bid)+'</b> ذهب ('+a.bidderName+')':'لا يوجد، يبدأ من '+N(a.bid)+'')+'</div><div class="mut">باقي '+T(Math.max(0,a.end-G.now))+'</div><button class="pri" data-act="bid" data-v="'+a.id+'" '+(mine||me.gold<m||G.now>=a.end?'disabled':'')+'>'+(mine?'أنت الأعلى':'زايد بـ '+N(m))+'</button></div>'});
  done.forEach(a=>{h+='<div class="card"><div class="mut">انتهى: '+a.camel.name+' ('+AK[a.kind]+') '+(a.bidder?'فاز فيه '+a.bidderName+' بـ '+N(a.bid):'بدون مزايد')+'</div></div>'});
- return pOffers()+h+pK0()}
+ return feedCard(me)+pOffers()+h+pK0()}
 /* ---- حل الأحداث المستحقة ---- */
 const busy={};
 async function resolveDue(){if(!G.me)return;if(G.now>=SEASON){const sv=G.now;G.now=SEASON;try{await maybeMaz()}finally{G.now=sv}return}
