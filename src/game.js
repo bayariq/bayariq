@@ -47,7 +47,7 @@ const allowed=(p,x)=>{if(prot(x))return false;if(p.truce[x.name]>G.now)return fa
 /* ساعة اليوم بتوقيت السعودية، محسوبة من وقت الموسم */
 const clockH=h=>G.season.t0/3.6e6+3+h-G.season.g0,dinnerNo=h=>Math.floor((clockH(h)-20)/24),hourNow=()=>((clockH(G.now)%24)+24)%24;
 const dinnerOn=()=>hourNow()>=20&&hourNow()<21,dinnerIn=()=>(20-hourNow()+24)%24;
-function deliver(p){const tr=p.trip;if(!tr||!tr.back||tr.done||p.cap||G.now<tr.back+(tr.bd||tr.dur)-1e-6)return;tr.done=1;if(tr.bs){p.sheep+=tr.bs;log(p,'رجع شيخك ومعه '+(tr.bs===1?'خروف':tr.bs===2?'خروفين':N(tr.bs)+' خرفان'))}if(tr.bc){tr.bc.hold=true;tr.bc.auto=false;p.camels.push(tr.bc);log(p,'رجع شيخك ومعه '+tr.bc.name);tr.bc=null}if(tr.bl&&tr.bl.length){tr.bl.forEach(c=>{c.hold=true;c.auto=false});p.camels.push(...tr.bl);log(p,'رجع شيخك ومعه '+camL(tr.bl));tr.bl=[]}}
+function deliver(p){if(p.trip&&p.trip.esc&&!p.cap&&!(p.away>G.now)){addSol(p,p.trip.esc);p.trip.esc=null}const tr=p.trip;if(!tr||!tr.back||tr.done||p.cap||G.now<tr.back+(tr.bd||tr.dur)-1e-6)return;tr.done=1;if(tr.bs){p.sheep+=tr.bs;log(p,'رجع شيخك ومعه '+(tr.bs===1?'خروف':tr.bs===2?'خروفين':N(tr.bs)+' خرفان'))}if(tr.bc){tr.bc.hold=true;tr.bc.auto=false;p.camels.push(tr.bc);log(p,'رجع شيخك ومعه '+tr.bc.name);tr.bc=null}if(tr.bl&&tr.bl.length){tr.bl.forEach(c=>{c.hold=true;c.auto=false});p.camels.push(...tr.bl);log(p,'رجع شيخك ومعه '+camL(tr.bl));tr.bl=[]}}
 /* ---- المحاكاة (تشتغل على حالة اللاعب نفسه، وتتقدم بالوقت الفعلي) ---- */
 const AUTO_WAIT=0;
 const isAuto=(p,k)=>k.sex==='m'?!k.hold:!!(k.auto||(!k.hold&&p.herdAuto));
@@ -81,7 +81,7 @@ function advanceTo(p,tg){fixNames(p);const save=G.now;const st=Math.max(1/60,(tg
 /* مخيم أوقاته متقدمة على وقت الموسم (من تبديل موسم قديم): نرجّع كل أوقاته للوقت الحالي */
 function unfreeze(p){const d=p.lastG-G.now;if(!(d>6))return false;const sh=(o,k)=>{if(o&&o[k])o[k]-=d};
  for(const c of(p.camels||[]).concat(p.mk||[]))['born','preg','cd'].forEach(k=>sh(c,k));
- (p.tq||[]).forEach(q=>sh(q,'end'));(p.ret||[]).forEach(q=>{sh(q,'at');sh(q,'dep')});(p.qs||[]).forEach(q=>sh(q,'end'));sh(p.mv,'at');sh(p.raidedBy,'at');['away','shedAt','protEnd','capFree'].forEach(k=>sh(p,k));['at','arr','end'].forEach(k=>{sh(p.cap,k);sh(p.cp,k)});['dep','at','end'].forEach(k=>sh(p.pt,k));if(p.trip)sh(p.trip.hd,'at');sh(p.shame,'t');['dep','at','back'].forEach(k=>sh(p.trip,k));
+ (p.tq||[]).forEach(q=>sh(q,'end'));(p.ret||[]).forEach(q=>{sh(q,'at');sh(q,'dep')});(p.qs||[]).forEach(q=>sh(q,'end'));sh(p.mv,'at');sh(p.raidedBy,'at');['away','shedAt','protEnd','capFree'].forEach(k=>sh(p,k));['at','arr','end'].forEach(k=>{sh(p.cap,k);sh(p.swcap,k);(Array.isArray(p.cp)?p.cp:[p.cp]).forEach(c=>sh(c,k))});['dep','at','end'].forEach(k=>sh(p.pt,k));if(p.trip)sh(p.trip.hd,'at');if(p.strip)sh(p.strip.hd,'at');for(const t of[p.trip,p.strip])if(t)sh(t.ef,'at');sh(p.escB,'at');['dep','at','back'].forEach(k=>sh(p.rs,k));sh(p.shame,'t');['dep','at','back'].forEach(k=>sh(p.trip,k));
  for(const k in p.truce||{})p.truce[k]-=d;for(const k in p.known||{})sh(p.known[k],'t');
  p.protEnd=Math.min(p.protEnd,G.now+72);p.lastG=G.now;return true}
 /* ---- أفعال محلية ---- */
@@ -116,7 +116,7 @@ async function resetCamp(){if(resetting||!G.me)return;resetting=true;const nm=G.
  resetting=false;rebuild();refresh();if(blocked(G.me))showBlocked()}
 function rebuild(){G.others.forEach(migrate);G.players=[G.me,...G.others.filter(p=>p.season===G.season.num&&!blocked(p))].filter(Boolean);G.byUid={};G.players.forEach(p=>G.byUid[p.uid]=p);mapEvents()}
 function mapEvents(){const pl=u=>G.byUid[u]||{uid:u,name:'؟',x:50,y:50};
- const seen={};G.attAll.concat([]).forEach(a=>seen[a.id]=a);G.sc=Object.values(seen).filter(a=>a.k==='sc'&&a.state==='go'&&inSeason(a)).map(a=>({id:a.id,from:pl(a.from),to:pl(a.to),army:a.army,dep:a.dep,at:a.at}));G.att=Object.values(seen).filter(a=>!a.k&&a.state==='go'&&inSeason(a)).map(a=>({id:a.id,from:pl(a.from),to:pl(a.to),army:a.army,dep:a.dep,at:a.at,kind:'go'}));
+ const seen={};G.attAll.concat([]).forEach(a=>seen[a.id]=a);G.sc=Object.values(seen).filter(a=>a.k==='sc'&&a.state==='go'&&inSeason(a)).map(a=>({id:a.id,from:pl(a.from),to:pl(a.to),army:a.army,dep:a.dep,at:a.at}));G.att=Object.values(seen).filter(a=>!a.k&&a.state==='go'&&inSeason(a)).map(a=>({id:a.id,from:pl(a.from),to:pl(a.to),army:a.army,dep:a.dep,at:a.at,kind:'go',lead:a.lead}));
  const sv={};G.visAll.forEach(v=>sv[v.id]=v);G.vis=Object.values(sv).filter(v=>v.state==='go'&&inSeason(v)).map(v=>({id:v.id,from:pl(v.from),to:pl(v.to),purpose:v.purpose,opt:v.opt||{},note:v.note||'',rep:v.rep||'',pre:v.pre||null,at:v.at,wait:v.at+WAIT_H,state:G.now>=v.at?'wait':'go'}));
  G.maz=G.mazAll?G.mazAll.filter(m=>m.season===G.season.num).sort((a,b)=>a.k-b.k):[];G.mazDone=G.maz.length;G.auc=(G.aucAll||[]).filter(a=>a.season===G.season.num)}
 async function save(){if(saving||!G.me||resetting)return'busy';const d=G.me;if(d.season!==G.season.num)return'busy';saving=true;needSave=false;const tag=nid();let ver=0;try{
@@ -132,34 +132,34 @@ async function wtxn(uids,paths,fn,raw){const my=uids.includes(G.uid);if(my&&need
   const res=fn(docs,ex,tx);if(res===false)return{res,docs:null};if(my)docs[G.uid].ls=snapMe(docs[G.uid]);for(const u in docs){docs[u].ver=(docs[u].ver||0)+1;tx.set('players/'+u,docs[u])}return{res,docs}}));
  if(out.docs&&out.docs[G.uid]){lastSave=Date.now();adoptMe(out.docs[G.uid]);refresh()}return out.res}
 /* ---- الهجوم ---- */
-function mkAttack(tx,p,tg,army,alDoc){if(prot(tg))return tg.name+' تحت حماية اللاعب الجديد';if(p.truce[tg.name]>G.now)return'بينكم هدنة';if(alDoc&&alDoc.terms.includes('peace')&&alDoc.mem.some(m=>m.uid===tg.uid))return'بينكم تحالف عدم اعتداء، اطلع منه أولاً';
- const a={};let any=0;for(const k of['mush','ram','haj','fur']){const n=Math.max(0,Math.min(p.sol[k]||0,Math.floor((army||{})[k]||0)));if(n>0){a[k]=n;p.sol[k]-=n;any+=n}}if(!any)return'اختر الجنود اللي ترسلهم';
- if(prot(p)){p.protEnd=0;log(p,'انتهت حمايتك لأنك هاجمت')}const id='a'+nid(),t=dist(p,tg);tx.set('attacks/'+id,{id,season:G.season.num,from:p.uid,to:tg.uid,fromName:p.name,toName:tg.name,army:a,dep:G.now,at:G.now+t,state:'go'});log(p,'أرسلت جيشاً على '+tg.name+' يصل بعد '+T(t));return''}
+function mkAttack(tx,p,tg,army,alDoc,lead){if(lead&&(p.away>G.now||p.cap))return'شيخك مو بالمخيم، ما يقدر يقود الغزو';if(prot(tg))return tg.name+' تحت حماية اللاعب الجديد';if(p.truce[tg.name]>G.now)return'بينكم هدنة';if(alDoc&&alDoc.terms.includes('peace')&&alDoc.mem.some(m=>m.uid===tg.uid))return'بينكم تحالف عدم اعتداء، اطلع منه أولاً';
+ const a={};let any=0;for(const k of['mush','ram','haj','fur']){const n=Math.max(0,Math.min(p.sol[k]||0,Math.floor(typeof army==='number'?(p.sol[k]||0)*army:(army||{})[k]||0)));if(n>0){a[k]=n;p.sol[k]-=n;any+=n}}if(!any)return'اختر الجنود اللي ترسلهم';
+ if(prot(p)){p.protEnd=0;log(p,'انتهت حمايتك لأنك هاجمت')}const id='a'+nid(),t=dist(p,tg);tx.set('attacks/'+id,{id,season:G.season.num,from:p.uid,to:tg.uid,fromName:p.name,toName:tg.name,army:a,dep:G.now,at:G.now+t,state:'go',...(lead?{lead:1}:{})});if(lead)p.away=G.now+2*t;log(p,'أرسلت جيشاً على '+tg.name+(lead?' والشيخ يقوده':'')+' يصل بعد '+T(t));return''}
 async function doSend(tg){if(!tg)return;if(G.now>=SEASON)return;const me=G.me;let msg='';
  const alp=me.alId?['alliances/'+me.alId]:[];
- await wtxn([me.uid,tg.uid],alp,(docs,ex,tx)=>{const p=docs[me.uid],t=docs[tg.uid];if(!t){msg='اللاعب مو موجود';return false}msg=mkAttack(tx,p,t,armyOf(G.me),alp.length?ex[alp[0]]:null);if(msg)return false});if(!msg)selArmy=null;
+ await wtxn([me.uid,tg.uid],alp,(docs,ex,tx)=>{const p=docs[me.uid],t=docs[tg.uid];if(!t){msg='اللاعب مو موجود';return false}msg=mkAttack(tx,p,t,armyOf(G.me),alp.length?ex[alp[0]]:null,selLead);if(msg)return false});if(!msg){selArmy=null;selLead=false}
  if(msg){log(G.me,msg);await save();refresh()}else flyRoute(me.uid,tg.uid)}
-function battleDocs(a,d,army,allies,docs,ctx){const A=attPower(army)*(1+rankBonus(a))*a.eff+a.aidBonus;a.aidBonus=0;const Dv=defense(d,allies),D0={...d.sol},fg={ts:Date.now(),w:0,au:a.uid,du:d.uid,an:a.name,dn:d.name,ac:a.color,dc:d.color,army:{...army},df:D0,na:sum(army),nd:sum(D0),tw:d.b.tower,la:0,ld:0,c:0,g:0};
+function battleDocs(a,d,army,allies,docs,ctx){const lead=!!(ctx&&ctx.lead),A=attPower(army)*(1+rankBonus(a)+(lead?a.shB||0:0))*a.eff+a.aidBonus;a.aidBonus=0;const Dv=defense(d,allies),D0={...d.sol},fg={ts:Date.now(),w:0,au:a.uid,du:d.uid,an:a.name,dn:d.name,ac:a.color,dc:d.color,army:{...army},df:D0,na:sum(army),nd:sum(D0),tw:d.b.tower,la:0,ld:0,c:0,g:0};
  if(A>Dv){const lost=Math.min(.9,Dv/A*.3),back={};for(const k in army)back[k]=Math.ceil(army[k]*(1-lost));
   const rn=raidCount(a,d.uid),fac=rn>=2?0:rn===1?.5:1,nC=Math.floor(d.camels.length*(d.released?.2:.1)*fac),strong=A>Dv*(1.2+.1*d.b.fpen),pool=d.camels.filter(c=>strong||!c.fp);
   if(strong)pool.sort((x,y)=>(y.fp?1:0)-(x.fp?1:0)||Math.random()-.5);else pool.sort(()=>Math.random()-.5);
   const ls=pool.slice(0,nC);d.camels=d.camels.filter(c=>!ls.includes(c));ls.forEach(c=>{c.fp=false;c.hold=true;c.auto=false;c.ent=false});
   addRaid(a,d.uid);fg.rn=rn;const g=Math.floor(d.gold*.1*(1-.05*(d.b.store-1))*fac);d.gold-=g;for(const k in d.sol)if(k!=='tal')d.sol[k]=Math.floor(d.sol[k]*.7);
-  a.xp+=Math.ceil(Dv/100)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army),f:fg}});fg.w=1;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);fg.c=ls.length;fg.g=g;fg.fr=breakCap(d,docs,a);
+  a.xp+=Math.ceil(Dv/100)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army),f:fg}});if(lead){const c=Dv>=.7*A;if(c)a.shB=Math.min(.2,(a.shB||0)+.02);a.ret[a.ret.length-1].rp.ld={c:c?1:0,b:a.shB||0}}fg.w=1;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);fg.c=ls.length;fg.g=g;fg.fr=breakCap(d,docs,a);
   if(ctx&&ctx.tx&&(g>0||ls.length))newsTx(ctx.tx,'b'+fg.ts,'war','swords','كسر '+a.name+' مخيم '+d.name+' وغنم '+[g?N(g)+' ذهب':'',ls.length?camelsN(ls.length):''].filter(Boolean).join(' و')+(ls.some(vip)?'، منها '+ls.filter(vip).map(c=>'«'+c.name+'» ★').join(' و'):''));
   if(ctx&&ctx.tx&&fg.fr)newsTx(ctx.tx,'b'+fg.ts+'f','free','chain',fg.fr===a.name?'فك '+a.name+' شيخه من أسر '+d.name+' بالقوة، بدون فدية':'كسر '+a.name+' مخيم '+d.name+' وانفك شيخ '+fg.fr+' من الأسر');
   const lsN=ls.length?': '+ls.map(c=>'«'+c.name+'»'+(vip(c)?' ★':'')).join(' و'):'';log(a,'انتصرت على '+d.name+' وغنمت '+N(ls.length)+' من الإبل و'+N(g)+' ذهب'+lsN);log(d,''+a.name+' هجم عليك وانتصر وغنم '+N(ls.length)+' من الإبل و'+N(g)+' ذهب'+lsN)}
  else{const back={},rp={w:0,nm:d.name,sent:sum(army),f:fg};for(const k in army)back[k]=Math.floor(army[k]*.5);a.ret.push({rp,at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:[],gold:0});
   for(const k in d.sol)if(k!=='tal')d.sol[k]=Math.floor(d.sol[k]*(1-A/Dv*.2));a.xp=Math.floor(a.xp*.8);d.xp+=5;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);
   if(ctx&&ctx.tx&&fg.na>=150)newsTx(ctx.tx,'b'+fg.ts+'r','repel','shield',ctx.big?'صدّ '+d.name+' أكبر جيش بالموسم: جيش '+a.name+' بـ'+N(fg.na)+' جندي وانكسر':'صدّ '+d.name+' هجوم '+a.name+' الكبير بـ'+N(fg.na)+' جندي');
-  if(!a.cap&&Math.random()<.25){const o=a.shn;a.shn=pick(SHN.filter(x=>x!==o));rp.dead=o;log(a,'مات الشيخ '+o+' بالمعركة وتولى الشيخ '+a.shn)}
+  if(lead){a.shB=Math.max(-.1,(a.shB||0)-.04);if(!a.cap&&cpL(d).length<capMax(d)){const bd=sDist(a,d);a.cap={by:d.uid,nm:d.name,at:G.now,arr:G.now,end:G.now+CAP_H,bd,r:200,g:0};a.away=a.cap.end+bd;d.cp=cpL(d).concat({u:a.uid,nm:a.name,arr:G.now,end:a.cap.end,g:0});rp.ld={c:0,b:a.shB,cap:1};log(d,'انأسر شيخ '+a.name+' وهو يقود الغزو، ومربوط جنب خيمتك');if(ctx.tx)newsTx(ctx.tx,'b'+fg.ts+'c','cap','chain','انكسر غزو '+a.name+' على '+d.name+'، وانأسر شيخه وهو يقوده')}else{a.away=G.now+dist(a,d);rp.ld={c:0,b:a.shB,cap:0}}}else if(!a.cap&&Math.random()<.25){const o=a.shn;a.shn=pick(SHN.filter(x=>x!==o));rp.dead=o;log(a,'مات الشيخ '+o+' بالمعركة وتولى الشيخ '+a.shn)}
   log(a,'فشل هجومك على '+d.name);log(d,'صددت هجوم '+a.name)}
  d.fights=(d.fights||[]).filter(f=>Date.now()-f.ts<6e5).slice(-2).concat(fg)}
-async function resolveAttack(id){const a0=G.att.find(x=>x.id===id);if(!a0)return;const D0=G.byUid[a0.to.uid],al=D0&&alOf(D0);const extra=(al?al.mem.map(m=>m.uid):[]).concat(D0&&D0.cp?[D0.cp.u]:[]);
+async function resolveAttack(id){const a0=G.att.find(x=>x.id===id);if(!a0)return;const D0=G.byUid[a0.to.uid],al=D0&&alOf(D0);const extra=(al?al.mem.map(m=>m.uid):[]).concat(D0?cpL(D0).map(c=>c.u):[]);
  await wtxn([a0.from.uid,a0.to.uid,...extra],['attacks/'+id,newsMetaPath()].concat(al?['alliances/'+al.id]:[]),(docs,ex,tx)=>{const a=ex['attacks/'+id];if(!a||a.state!=='go'||!inSeason(a)||gnow()<a.at)return false;a.state='done';tx.set('attacks/'+id,a);
   const A=docs[a.from],D=docs[a.to];if(!A)return;if(!D||D.season!==A.season){A.ret.push({at:G.now,army:a.army,camels:[],gold:0});return}
   const na=sum(a.army),meta=ex[newsMetaPath()]||{max:0},big=na>(meta.max||0);if(big)tx.set(newsMetaPath(),{season:G.season.num,max:na});
-  const ald=al?ex['alliances/'+al.id]:null,allies=ald&&ald.terms.includes('aid')?ald.mem.filter(m=>m.uid!==D.uid).map(m=>docs[m.uid]).filter(Boolean):[];battleDocs(A,D,a.army,allies,docs,{tx,big})})}
+  const ald=al?ex['alliances/'+al.id]:null,allies=ald&&ald.terms.includes('aid')?ald.mem.filter(m=>m.uid!==D.uid).map(m=>docs[m.uid]).filter(Boolean):[];battleDocs(A,D,a.army,allies,docs,{tx,big,lead:!!a.lead})})}
 /* ---- الزيارة والتحالف ---- */
 const cleanNote=s=>String(s||'').replace(/[<>"'`&\\]/g,'').replace(/\s+/g,' ').trim().slice(0,140);
 const WAIT_H=6; // أقصى انتظار للشيخ عند المضيف
@@ -168,7 +168,7 @@ async function startVisit(tgUid,purpose,opt){const note=cleanNote(ui.note);const
  if(purpose==='sabeel'){const f=me.camels.find(c=>c.id===+opt.fem),m=tg.camels.find(c=>c.id===+opt.stud);if(!m)return'اختر الفحل';if(!f||f.sex!=='f'||f.preg||G.now<f.cd||stage(me,f)<3)return'اختر ناقة جاهزة';opt.fem=f.id;opt.stud=m.id}
  await wtxn([me.uid],[],(docs,ex,tx)=>{const p=docs[me.uid];if(who==='shuwair'?(p.swAway>G.now||p.b.tent<3||!SW_PURP.includes(purpose)):(p.away>G.now)){err=who==='shuwair'?'شويرك مو متاح':'شيخك مسافر';return false}if(purpose==='sabeel'){const f=p.camels.find(c=>c.id===+opt.fem);if(!f||f.preg||G.now<f.cd){err='الناقة مو جاهزة';return false}f.cd=G.now+2*sDist(p,tg)+7}
   if(purpose==='gift'){if(p.sheep<3){err='ما عندك ٣ غنم';return false}if(giveOver(p,tg,0,3)){err='وصلت حد العطا اليوم لـ'+tg.name;return false}addGave(p,tg.uid,0,3);p.sheep-=3;opt.paid=1}
-  const t0=sDist(p,tg),t=who==='shuwair'?swDur(p,t0):t0,id='v'+nid(),cm=purpose==='sabeel'?p.camels.find(c=>c.id===+opt.fem):null;deliver(p);const tr={id,to:tg.uid,s:p.season,dep:G.now,at:G.now+t,dur:t,back:0,cargo:purpose==='gift'?'sheep':cm?'camel':'',cam:cm?cm.id:0,pu:purpose,who};if(who==='shuwair'){p.swAway=G.now+2*t+WAIT_H;p.strip=tr;p.sw=p.sw||{xp:0,rej:0}}else{p.away=G.now+2*t+WAIT_H;p.trip=tr}tx.set('visits/'+id,{id,season:G.season.num,from:p.uid,to:tg.uid,fromName:p.name,toName:tg.name,purpose,opt,note,at:G.now+t,state:'go'});log(p,(who==='shuwair'?'سار شويرك':'سار شيخك '+sheikhOf(p).name)+' إلى '+tg.name+' ('+PURP[purpose]+') ويصل بعد '+T(t));dailyTask(p,'visit')});return err}
+  const t0=sDist(p,tg),t=who==='shuwair'?swDur(p,t0):t0,id='v'+nid(),cm=purpose==='sabeel'?p.camels.find(c=>c.id===+opt.fem):null;deliver(p);{const old=who==='shuwair'?p.strip:p.trip;if(old&&old.esc){addSol(p,old.esc);old.esc=null}}const tr={id,to:tg.uid,s:p.season,dep:G.now,at:G.now+t,dur:t,back:0,cargo:purpose==='gift'?'sheep':cm?'camel':'',cam:cm?cm.id:0,pu:purpose,who};if(opt.esc>0){const n=takeRiders(p,opt.esc);if(sum(n))tr.esc=n}if(who==='shuwair'){p.swAway=G.now+2*t+WAIT_H;p.strip=tr;p.sw=p.sw||{xp:0,rej:0}}else{p.away=G.now+2*t+WAIT_H;p.trip=tr}tx.set('visits/'+id,{id,season:G.season.num,from:p.uid,to:tg.uid,fromName:p.name,toName:tg.name,purpose,opt,note,at:G.now+t,state:'go'});log(p,(who==='shuwair'?'سار شويرك':'سار شيخك '+sheikhOf(p).name)+' إلى '+tg.name+' ('+PURP[purpose]+')'+(tr.esc?' ومعه حماية '+N(sum(tr.esc)):'')+' ويصل بعد '+T(t));dailyTask(p,'visit')});return err}
 async function decideVisit(vid,h){const v0=G.vis.find(x=>x.id===vid);if(!v0)return;
  /* رد قبل ما يوصل الشيخ: نحفظ الرد، ويوصل ثم يرجع على طول بالعطا أو بالاعتذار */
  if(!h.auto&&gnow()<v0.at){await wtxn([v0.to.uid],['visits/'+vid],(docs,ex,tx)=>{const v=ex['visits/'+vid],to=docs[v0.to.uid];if(!v||v.state!=='go'||!inSeason(v)||!to)return false;if(v.pre)addGave(to,v.from,v.pre.camel?-1:0,-(v.pre.sheep||0));if(h.refuse){v.pre={no:1};if(h.rep)v.rep=h.rep;tx.set('visits/'+vid,v);return}if(giveOver(to,v0.from,h.camel?1:0,h.sheep||0))return false;addGave(to,v.from,h.camel?1:0,h.sheep||0);v.pre={sheep:h.sheep||0,camel:h.camel||0};if(h.rep)v.rep=h.rep;tx.set('visits/'+vid,v)});return}
@@ -254,6 +254,7 @@ function pK(){const me=G.me;let h='';const open=G.auc.filter(a=>a.state==='open'
 const busy={};
 async function resolveDue(){if(!G.me)return;if(G.now>=SEASON){const sv=G.now;G.now=SEASON;try{await maybeMaz()}finally{G.now=sv}return}
  for(const a of G.att){if(G.now>=a.at&&!busy[a.id]){busy[a.id]=1;try{await resolveAttack(a.id)}catch(e){console.warn(e)}finally{delete busy[a.id]}}}
+ for(const q of G.players){const r=q.rs,kk='rs'+q.uid;if(r&&r.ph==='go'&&G.now>=r.at&&(q===G.me||r.cap===G.uid||r.v===G.uid)&&!busy[kk]){busy[kk]=1;try{await resolveRescue(q.uid)}catch(e){console.warn(e)}finally{delete busy[kk]}}}
  for(const a of G.sc||[]){if(G.now>=a.at&&!busy[a.id]){busy[a.id]=1;try{await resolveScout(a.id)}catch(e){console.warn(e)}finally{delete busy[a.id]}}}
  for(const v of G.vis){if(busy[v.id])continue;if(v.state==='wait'&&(v.purpose==='gift'||v.pre||G.now>=v.wait)){busy[v.id]=1;try{await decideVisit(v.id,v.pre?{...v.pre,refuse:!!v.pre.no,auto:2}:{sheep:0,auto:1,refuse:!!v.opt.mj})}catch(e){console.warn(e)}finally{delete busy[v.id]}}}
  for(const a of G.auc){if(a.state==='open'&&G.now>=a.end&&!busy[a.id]){busy[a.id]=1;try{await settleAuction(a.id)}catch(e){console.warn(e)}finally{delete busy[a.id]}}}
@@ -332,17 +333,17 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='la')await leaveAl();
  else if(a==='bid')await bidAuction(v);
  else if(a==='maznow'){await resolveDue();refresh()}
- else if(a==='vs'){const tg=G.players.find(p=>p.name===ui.tgt),terms=['peace','aid','trade'].filter(t=>ui['t'+t[0]]),t3=G.players.find(p=>p.name===ui.t3);if(tg&&ui.purp==='gift'&&me.sheep>=3&&!(me.away>G.now)&&giveOver(me,tg,0,3)){askOver(tg,'٣ خرفان');return}const r=await startVisit(tg&&tg.uid,ui.purp,{terms,stud:ui.stud,fem:ui.fem,target:t3&&t3.uid,who:ui.who});if(r){log(G.me,r);await save()}else{ui.note='';const id=(ui.who==='shuwair'?G.me.strip:G.me.trip)&&((ui.who==='shuwair'?G.me.strip:G.me.trip).id);flyRoute(G.uid,tg.uid);if(id){selP={uid:G.uid,trip:1,who:ui.who};sheet='obj';showSheet()}}}
+ else if(a==='vs'){const tg=G.players.find(p=>p.name===ui.tgt),terms=['peace','aid','trade'].filter(t=>ui['t'+t[0]]),t3=G.players.find(p=>p.name===ui.t3);if(tg&&ui.purp==='gift'&&me.sheep>=3&&!(me.away>G.now)&&giveOver(me,tg,0,3)){askOver(tg,'٣ خرفان');return}const r=await startVisit(tg&&tg.uid,ui.purp,{terms,stud:ui.stud,fem:ui.fem,target:t3&&t3.uid,who:ui.who,esc:Math.max(0,Math.floor(+ui.esc||0))});if(!r)ui.esc=0;if(r){log(G.me,r);await save()}else{ui.note='';const id=(ui.who==='shuwair'?G.me.strip:G.me.trip)&&((ui.who==='shuwair'?G.me.strip:G.me.trip).id);flyRoute(G.uid,tg.uid);if(id){selP={uid:G.uid,trip:1,who:ui.who};sheet='obj';showSheet()}}}
  else if(a==='hd'){const s=+b.dataset.s,cm=b.dataset.c?+ui.hcam:0;ui.hcam='';const rep=cleanNote(ui.rep);const gv=G.vis.find(x=>x.id===b.dataset.id);if(s>=0&&gv&&gv.purpose!=='gift'){const pr=gv.pre,l=giveLeft(me,gv.from),c=cm?1:0;if(c>l.c+(pr&&pr.camel?1:0)||s>l.s+(pr&&pr.sheep||0)){askOver(gv.from,cm?'راس من الإبل':sheepN(s));return}}ui.rep='';await decideVisit(b.dataset.id,s<0?{refuse:true,rep}:{sheep:s,camel:cm,rep})}
  else if(a==='vback'){await recallVisit(v)}
  else if(a==='vopen')openVisit(v);
  else if(a==='gc'){ui.gc=v;capErr='';setTimeout(()=>{const s=document.querySelector('#sheet .in');if(s)s.scrollTop=1e5},60)}else if(a==='gcx')ui.gc='';else if(a==='ran')ui.ran=+v;
- else if(a==='grab'){capErr=await grab(v,b.dataset.k2);if(!capErr){ui.gc='';openPt(G.uid)}}
- else if(a==='ptv')openPt(G.uid);
- else if(a==='pay')capErr=await payRansom(+v);
- else if(a==='letgo')await letGo();
- else if(a==='setr')await setRans(+v);
- else if(a==='capv')openCap(v);
+ else if(a==='grab'){capErr=await grab(v,b.dataset.k2,b.dataset.w);if(!capErr){ui.gc='';openPt(G.uid)}}else if(a==='res'){capErr=await sendRescue(v,ui.rn2||riders(G.me))}else if(a==='lead')selLead=!selLead;
+ else if(a==='ptv')openPt(v||G.uid);
+ else if(a==='pay')capErr=await payRansom(+v,b.dataset.w);
+ else if(a==='letgo')await letGo(b.dataset.u,b.dataset.w);
+ else if(a==='setr')await setRans(+v,b.dataset.u,b.dataset.w);
+ else if(a==='capv')openCap(v,b.dataset.w);
  else if(a==='mjopen')openMJ();
  else if(a==='mjln')openLine();
  else if(a==='mjs')ui.mjs=+v;
@@ -465,7 +466,7 @@ function repText(r){const me=G.me.name,lost=r.sent-r.back,L=[];
  if(r.w){L.push('أبشر يا '+me+'، كسرت القوم! \u0001muscle\u0001');L.push(r.c||r.g?'رجع جيشك من '+r.nm+' ومعه '+[r.c?camelsN(r.c)+(r.sp?' (منها '+N(r.sp)+' فردية ★)':''):'',r.g?N(r.g)+' ذهب':''].filter(Boolean).join(' و')+'.':'رجع جيشك من '+r.nm+'، وما لقينا عنده شي ننهبه.')}
  else{L.push('كسروك القوم يا '+me+'. \u0001sad\u0001');L.push(r.nm+' صد هجومك ورجعنا بدون غنيمة.')}
  if(r.w&&r.f&&r.f.rn)L.push(r.f.rn>=2?'نهبته مرتين قبلها بنفس اليوم، فما لك غنيمة.':'نهبته قبلها بنفس اليوم، فالغنيمة النص.');
- L.push(lost>0?'أرسلت '+N(r.sent)+' جندي، رجع '+N(r.back)+' وراح '+N(lost)+'.':'رجعوا كلهم سالمين، '+N(r.back)+' جندي.');if(r.dead)L.push('والشيخ '+r.dead+' مات بالمعركة، وأنا توليت مكانه.');if(!r.w)L.push('اكشف دفاعه بالطلائع قبل ما ترجع له.');return L.join('\n')}
+ L.push(lost>0?'أرسلت '+N(r.sent)+' جندي، رجع '+N(r.back)+' وراح '+N(lost)+'.':'رجعوا كلهم سالمين، '+N(r.back)+' جندي.');if(r.dead)L.push('والشيخ '+r.dead+' مات بالمعركة، وأنا توليت مكانه.');if(r.ld)L.push(r.w?(r.ld.c?'الشيخ قاد الغزو وانحسب له الانتصار، وصارت نسبته '+sgnP(r.ld.b)+'.':'الشيخ قاد الغزو، بس الانتصار ما انحسب له: دفاعهم أقل من ٧٠٪ من هجومك. نسبته '+sgnP(r.ld.b)+'.'):(r.ld.cap?'والشيخ انأسر عند '+r.nm+'، ':'والشيخ فلت ورجع، ')+'ونقصت نسبته إلى '+sgnP(r.ld.b)+'.');if(!r.w)L.push('اكشف دفاعه بالطلائع قبل ما ترجع له.');return L.join('\n')}
 function checkReps(){const me=G.me;if(!me||shMode||!$('sheikh').hidden||!me.reps||!me.reps.length||!me.tourDone)return;const r=me.reps[0];closeSheet();shMode='rep';shSay(repText(r));$('shopts').innerHTML=(r.w?'<button data-h="ardah">🥁 إيه، نلعب عرضة</button>':'')+(r.f?'<button data-h="fight">'+IC('swords')+' أحداث المعركة</button>':'');if(r.w)$('shm').appendChild(document.createTextNode('\n\nتبي نلعب عرضة؟'));$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(r.w)SFX.star();else fxVib([200])}
 $('shnext').onclick=()=>{if(shMode==='rep0'||shMode==='maz'){$('sheikh').hidden=true;shMode='';$('shopts').innerHTML='';return}if(shMode==='rep'){$('sheikh').hidden=true;shMode='';act(p=>{if(!p.reps||!p.reps.length)return false;p.reps.shift()}).then(checkReps);return}if(shMode==='away'){closeAway();return}if(shMode!=='steps')return;stepI++;if(stepI>=stepsList.length)finishSteps(false);else showStep()};
 $('shskip').onclick=()=>{if(shMode==='steps')finishSteps(true);else{stopSpot();$('sheikh').hidden=true;shMode=''}};
@@ -496,7 +497,7 @@ requestAnimationFrame(frame);
 const ATK=['fur','mush','haj','ram'];
 function armyOf(me){const a={};for(const k of ATK){const h=me.sol[k]||0,v=selArmy&&selArmy[k]!=null?selArmy[k]:(k==='fur'||k==='mush'?h:0);a[k]=Math.max(0,Math.min(h,Math.floor(+v||0)))}return a}
 const armyTot=a=>'الجيش: '+N(sum(a))+' جندي · قوة الهجوم: '+N(attPower(a));
-function armyPick(me){const a=armyOf(me);return ATK.map(k=>'<div class="row"><span style="min-width:4.2em">'+SN[k]+'</span><span class="mut" style="min-width:4.5em">عندك '+N(me.sol[k]||0)+'</span><button data-act="as" data-v="'+k+'" data-d="-1" aria-label="أنقص">−</button><input type="number" inputmode="numeric" min="0" max="'+(me.sol[k]||0)+'" data-as="'+k+'" value="'+a[k]+'" style="width:4.2em;text-align:center"><button data-act="as" data-v="'+k+'" data-d="1" aria-label="زِد">+</button><button data-act="as" data-v="'+k+'" data-d="all">الكل</button></div>').join('')+'<div class="mut" id="atot">'+armyTot(a)+'</div>'}
+function armyPick(me){const a=armyOf(me);return ATK.map(k=>'<div class="row"><span style="min-width:4.2em">'+SN[k]+'</span><span class="mut" style="min-width:4.5em">عندك '+N(me.sol[k]||0)+'</span><button data-act="as" data-v="'+k+'" data-d="-1" aria-label="أنقص">−</button><input type="number" inputmode="numeric" min="0" max="'+(me.sol[k]||0)+'" data-as="'+k+'" value="'+a[k]+'" style="width:4.2em;text-align:center"><button data-act="as" data-v="'+k+'" data-d="1" aria-label="زِد">+</button><button data-act="as" data-v="'+k+'" data-d="all">الكل</button></div>').join('')+'<div class="mut" id="atot">'+armyTot(a)+'</div>'+leadRow(me)}
 function trainMax(p,t){let n=Math.floor(p.gold/SD[t].g);if(t==='fur')n=Math.min(n,furCap(p)-p.sol.fur-qty(p,'fur'));if(t==='haj')n=Math.min(n,p.camels.length-p.sol.haj-qty(p,'haj'));return Math.max(0,n)}
 function trainRow(me,t){const mx=G.now>=SEASON?0:trainMax(me,t),v=Math.min(mx,Math.max(1,+((ui.tn||{})[t])||1));return'<div class="row"><input type="number" inputmode="numeric" min="1" max="'+mx+'" data-tn="'+t+'" value="'+(mx?v:0)+'" style="width:5em;text-align:center"><button class="pri" data-act="trn" data-v="'+t+'" '+(mx?'':'disabled')+'>درّب</button><span class="mut">تقدر تجنّد '+N(mx)+' · الواحد '+N(SD[t].m)+' دقيقة</span></div>'}
 addEventListener('input',e=>{const d=e.target.dataset||{};if(!G.me)return;
@@ -523,3 +524,9 @@ async function resolveScout(id){const a0=(G.sc||[]).find(x=>x.id===id);if(!a0)re
   A.ret.push({at:G.now+(a.at-a.dep),dep:G.now,fr:D.uid,army:{tal:back},camels:[],gold:0,sc:rep});
   log(A,'وصلت طلائعك مخيم '+D.name+(lost?' ومات منهم '+N(lost):'')+'، والباقين راجعين بالأخبار')})}
 const _tcS=tCard;tCard=function(t){return t==='tal'?_tcS(t)+bCard('stent'):_tcS(t)};
+
+/* ===== الشيخ يقود الغزو: نسبة تزيد ٢٪ مع كل انتصار يستاهل، وتنقص ٤٪ مع الكسرة. من −١٠٪ إلى +٢٠٪ ===== */
+let selLead=false;
+const sgnP=v=>((v||0)>0?'+':'')+D1((v||0)*100)+'٪';
+function leadRow(me){const ok=!(me.away>G.now)&&!me.cap;if(!ok)selLead=false;return'<div class="row"><button data-act="lead" aria-pressed="'+!!selLead+'" '+(ok?'':'disabled')+'>'+IC('sheikh')+' الشيخ يقود الغزو</button><span class="mut">نسبته '+sgnP(me.shB)+(ok?'':' · الشيخ مو بالمخيم')+'</span></div>'+(selLead?'<div class="mut">إذا انتصرت ودفاعهم ٧٠٪ أو أكثر من هجومك زادت ٢٪. وإذا انكسرت نقصت ٤٪ وانأسر الشيخ. وما تقدر ترسله زيارة لين يرجع الجيش.</div>':'')}
+function escRow(me){const m=riders(me);return'<div class="row"><span>'+IC('shield')+' حماية</span><input type="number" inputmode="numeric" min="0" max="'+m+'" data-esc="1" value="'+Math.min(m,Math.max(0,+ui.esc||0))+'" style="width:4.2em;text-align:center"><span class="mut">فارس أو هجّان يمشون معه (عندك '+N(m)+')</span></div>'}

@@ -7,7 +7,7 @@ const farOf=(x,y)=>{const h=home(G.uid);return h?Math.hypot(x-h.x,y-h.y):1e9},in
 let FGS={},fgT=0,fgP=null;
 function fogUpd(){const me=G.me,pl=places(),now=performance.now();if(fgP===G.players&&now-fgT<400)return;fgP=G.players;fgT=now;FGS={};const sn=me.sn=me.sn||{},al=new Set(alliesOf(me).map(a=>a.uid)),ds=[];
  const learn=u=>{if(u&&u!==me.uid&&!sn[u]&&G.byUid[u])sn[u]=1};
- G.visAll.forEach(v=>{if(inSeason(v))learn(v.from===me.uid?v.to:v.from)});(me.fights||[]).forEach(f=>learn(f.au));if(me.raidedBy)learn(me.raidedBy.by);if(me.cap)learn(me.cap.by);if(me.cp)learn(me.cp.u);if(me.trip&&me.trip.hd)learn(me.trip.hd.by);
+ G.visAll.forEach(v=>{if(inSeason(v))learn(v.from===me.uid?v.to:v.from)});(me.fights||[]).forEach(f=>learn(f.au));if(me.raidedBy)learn(me.raidedBy.by);if(me.cap)learn(me.cap.by);cpL(me).forEach(c=>learn(c.u));if(me.swcap)learn(me.swcap.by);if(me.trip&&me.trip.hd)learn(me.trip.hd.by);if(me.strip&&me.strip.hd)learn(me.strip.hd.by);if(me.rs)learn(me.rs.cap);
  for(const p of G.players){if(p===me){FGS[p.uid]=2;continue}const h=pl[p.uid],d=h?farOf(h.x,h.y):1e9;ds.push([d,p.uid]);const v=al.has(p.uid)||d<=viewR(me.b.tower);if(v)learn(p.uid);FGS[p.uid]=v?2:sn[p.uid]?1:0}
  ds.sort((a,b)=>a[0]-b[0]).slice(0,2).forEach(q=>{if(!FGS[q[1]])FGS[q[1]]=1})} // أقرب جارين تعرفهم دايم
 const fogOf=p=>{fogUpd();return FGS[p.uid]||0},knowP=p=>fogOf(p)>0;
