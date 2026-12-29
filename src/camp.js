@@ -17,7 +17,7 @@ const mix=(h,a,d)=>{const n=parseInt(h.slice(1),16),f=s=>Math.round(((n>>s)&255)
 function sprite(key,w,h,ox,oy,fn){let s=SPR.get(key);if(!s){const K=3,cn=document.createElement('canvas');cn.width=Math.ceil(w*K);cn.height=Math.ceil(h*K);const o=g;g=cn.getContext('2d');g.scale(K,K);g.translate(ox,oy);fn();g=o;s={cn,w,h,ox,oy};SPR.set(key,s)}return s}
 const put=(s,x,y,k=1,flip)=>{g.save();g.translate(x,y);g.scale(flip?-k:k,k);g.drawImage(s.cn,-s.ox,-s.oy,s.w,s.h);g.restore()};
 function flag(x,y,t,col,h=26){Ln('#4a2f18',1.6,[x,y],[x,y-h]);const w=i=>Math.sin(t*4+i*.9)*1.6;P(col,[[x,y-h],[x+6,y-h+w(1),x+14,y-h+w(2)],[x+14,y-h+8+w(2)],[x+6,y-h+9+w(1),x,y-h+9]])}
-/* ---- بيارق الفوز بالمزاين: صف قدام خيمة الشيخ، بيرق لكل راس فايز (أحسن مركز له) ---- */
+/* ---- بيارق الفوز بالمزاين: صف قدام خيمة الشيخ، بيرق لكل متن فايز (أحسن مركز له) ---- */
 const BIRQ=['#0b7a43','#1c56b0','#b02020'],BIRQ_N=['١','٢','٣'];
 function flagWins(p){return (p.camels||[]).filter(c=>c.sash).sort((a,b)=>a.sash.r-b.sash.r||(b.sash.s||b.q)-(a.sash.s||a.q)).slice(0,8)}
 function flagSpots(p){const w=flagWins(p),n=w.length;if(!n)return[];const sp=n>1?Math.min(34,240/(n-1)):0,x0=203-sp*(n-1)/2;return w.map((c,i)=>({cid:c.id,r:c.sash.r,x:x0+sp*i,y:118}))}
@@ -142,7 +142,7 @@ function buildings(me){const l=campLay(me),b=me.b;const tw=118+b.tent*7;return{l
  tent:{x:203,y:136,w:tw,h:62,chip:[203,64-b.tent*1.6]},mine:{x:64,y:118,w:104,h:74,chip:[64,32]},tower:{x:352,y:150,w:34,h:64+b.tower*3,chip:[346,56-b.tower*3]},
  past:{x:72,y:272,w:118,h:56,chip:[72,212]},store:{x:334,y:220,w:72,h:46,chip:[334,176]},spen:{x:l.spen.x+l.spen.w/2,y:l.spen.y+l.spen.h,w:l.spen.w,h:l.spen.h,chip:[l.spen.x+l.spen.w/2,l.spen.y+l.spen.h+11]},fpen:b.fpen||me.qs.some(q=>q.b==='fpen')?{x:l.fpen.x+l.fpen.w/2,y:l.fpen.y+l.fpen.h,w:l.fpen.w,h:l.fpen.h,chip:[l.fpen.x+l.fpen.w/2,l.fpen.y+l.fpen.h+11]}:null,
  pen:{x:200,y:l.pen.y+l.pen.h,w:372,h:l.pen.h,chip:[200,l.pen.y-6]}}}
-/* مكان كل ناقة: خانة لكل رأس، والانتقال بينها مشي */
+/* مكان كل ناقة: خانة لكل متن، والانتقال بينها مشي */
 function slots(list,bx,ar=1.28){const n=Math.max(list.length,1),cols=Math.max(1,Math.ceil(Math.sqrt(n*bx.w/bx.h/ar))),rows=Math.ceil(n/cols),cw=bx.w/cols,ch=bx.h/rows,k=Math.min(1,cw/47,ch/30);
  return list.map((c,i)=>{const r=Math.floor(i/cols),j=i%cols;return{c,k,cw,x:bx.x+cw*(j+.5)+(hash(c.id,1)-.5)*cw*.3,y:bx.y+ch*(r+.82)+(hash(c.id,2)-.5)*ch*.22}})}
 function camelsOf(me,l,t,dt){let POS=POSM.get(me.uid);if(!POS)POSM.set(me.uid,POS=new Map());const away=tripInfo(me),gone=away&&me.trip.cam;const sorted=me.camels.filter(k=>k.id!==gone).map(k=>[hash(k.id,9),k]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]),fp=me.b.fpen?sorted.filter(k=>k.fp):[],rest=me.b.fpen?sorted.filter(k=>!k.fp):sorted,pn=l.pen;let all=[];
