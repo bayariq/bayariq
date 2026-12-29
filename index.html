@@ -668,7 +668,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='ad_annx'&&isAdmin()){await adminSeason(s=>({...s,announce:''}));ui.ann=''}
  else if(a==='ad_prot'&&isAdmin()){const pl=adPl(v);if(pl)adConfirm('هل تريد فعلاً تمدّد حماية «'+pl.name+'» ٢٤ ساعة؟',()=>adDo(v,p=>{p.protEnd=Math.max(p.protEnd,G.now)+24;log(p,'مُدّدت حمايتك ٢٤ ساعة')}))}
  else if(a==='ad_gold'&&isAdmin()){const pl=adPl(v);if(pl)adConfirm('هل تريد فعلاً تعطي «'+pl.name+'» ١٠٠٠ ذهب؟',()=>adDo(v,p=>{p.gold+=1000;log(p,'وصلتك مكافأة ١٠٠٠ ذهب')}))}
- else if(a==='ad_camel'&&isAdmin()){const pl=adPl(v);if(pl)adConfirm('هل تريد فعلاً تعطي «'+pl.name+'» ٥ إبل؟',()=>adDo(v,p=>{for(let i=0;i<5;i++)p.camels.push(mkCamel(p,3));log(p,'وصلتك مكافأة ٥ إبل')}))}
+ else if(a==='ad_camel'&&isAdmin()){const pl=adPl(v);if(pl)adConfirm('هل تريد فعلاً تعطي «'+pl.name+'» ٥ إبل؟',()=>adDo(v,p=>{for(let i=0;i<5;i++){const k=mkCamel(p,3);if(PAL[p.color])k.color=p.color;p.camels.push(k)}log(p,'وصلتك مكافأة ٥ إبل')}))}
  else if(a==='ad_ban'&&isAdmin()){const pl=adPl(v);if(pl)adConfirm(blocked(pl)?'هل تريد فعلاً تفك الإيقاف عن «'+pl.name+'»؟':'هل تريد فعلاً توقف «'+pl.name+'»؟',()=>adminPlayer(v,p=>{const b=blocked(p);p.banned=!b;if(b){p.stop=null;p.wr=null}}))}
  else if(a==='ad_up'&&isAdmin()){ui.adup=ui.adup===v?'':v;ui.adub='';ui.adul=''}
  else if(a==='ad_upx')ui.adup='';
@@ -1865,7 +1865,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن الراس اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='d80f1ad5dc',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='3dd8ec17ab',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1902,7 +1902,7 @@ function updGo(){try{localStorage.setItem('updTry',JSON.stringify({v:verNew,t:Da
 function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
  el.innerHTML='<span>'+IC('sparkle')+' نزل تحديث للعبة'+(updTried(verNew)?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=updGo}
-async function checkVer(force,boot){if(BUILD==='d80f1ad5dc')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force,boot){if(BUILD==='3dd8ec17ab')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true;if(boot&&!updTried(v)){updGo();return}}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true,true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);

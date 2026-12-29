@@ -379,7 +379,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='ad_annx'&&isAdmin()){await adminSeason(s=>({...s,announce:''}));ui.ann=''}
  else if(a==='ad_prot'&&isAdmin()){const pl=adPl(v);if(pl)adConfirm('هل تريد فعلاً تمدّد حماية «'+pl.name+'» ٢٤ ساعة؟',()=>adDo(v,p=>{p.protEnd=Math.max(p.protEnd,G.now)+24;log(p,'مُدّدت حمايتك ٢٤ ساعة')}))}
  else if(a==='ad_gold'&&isAdmin()){const pl=adPl(v);if(pl)adConfirm('هل تريد فعلاً تعطي «'+pl.name+'» ١٠٠٠ ذهب؟',()=>adDo(v,p=>{p.gold+=1000;log(p,'وصلتك مكافأة ١٠٠٠ ذهب')}))}
- else if(a==='ad_camel'&&isAdmin()){const pl=adPl(v);if(pl)adConfirm('هل تريد فعلاً تعطي «'+pl.name+'» ٥ إبل؟',()=>adDo(v,p=>{for(let i=0;i<5;i++)p.camels.push(mkCamel(p,3));log(p,'وصلتك مكافأة ٥ إبل')}))}
+ else if(a==='ad_camel'&&isAdmin()){const pl=adPl(v);if(pl)adConfirm('هل تريد فعلاً تعطي «'+pl.name+'» ٥ إبل؟',()=>adDo(v,p=>{for(let i=0;i<5;i++){const k=mkCamel(p,3);if(PAL[p.color])k.color=p.color;p.camels.push(k)}log(p,'وصلتك مكافأة ٥ إبل')}))}
  else if(a==='ad_ban'&&isAdmin()){const pl=adPl(v);if(pl)adConfirm(blocked(pl)?'هل تريد فعلاً تفك الإيقاف عن «'+pl.name+'»؟':'هل تريد فعلاً توقف «'+pl.name+'»؟',()=>adminPlayer(v,p=>{const b=blocked(p);p.banned=!b;if(b){p.stop=null;p.wr=null}}))}
  else if(a==='ad_up'&&isAdmin()){ui.adup=ui.adup===v?'':v;ui.adub='';ui.adul=''}
  else if(a==='ad_upx')ui.adup='';
