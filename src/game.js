@@ -54,7 +54,7 @@ const isAuto=(p,k)=>k.sex==='m'?!k.hold:!!(k.auto||(!k.hold&&p.herdAuto));
 /* الفحل: كل ضربة تنقص جماله ١، ويرجع ١ كل يوم راحة */
 function bullUse(m){if(m.qb==null)m.qb=m.q;m.q=Math.max(30,m.q-1);m.rq=0}
 function tickP(p,dt){if(p.mv&&G.now>=p.mv.at){p.x=p.mv.x;p.y=p.mv.y;p.mv=null;log(p,'وصل مخيمك إلى مكانه الجديد')}const L=p.b.past,c=cap(p),pr=prodDay(L)*evProdMul()/24*dt;p.water=Math.min(c,p.water+pr);p.rodes=Math.min(c,p.rodes+pr);
- p.gold+=goldDay(p)/24*dt*(1+.05*tradeN(p));mzPay(p);
+ p.gold+=goldDay(p)/24*dt*(1+.05*tradeN(p));mzPay(p);bqPay(p);
  const cons=(p.camels.length*(p.released?.5:1)+p.sheep*.2)/24*dt;p.water-=cons;p.rodes-=cons;
  if(p.water<0||p.rodes<0){p.water=Math.max(0,p.water);p.rodes=Math.max(0,p.rodes);p.short+=dt}else p.short=0;
  if(p.short>=24){p.dAcc+=dt;if(p.dAcc>=6&&p.camels.length){p.dAcc=0;const z=p.camels.splice(Math.floor(rnd(p.camels.length)),1)[0];deathNews(p,z,'hunger');log(p,''+(z.sex==='m'?'مات':'ماتت')+' '+z.name+' من الجوع، رقّ المرعى')}}else p.dAcc=0;
@@ -214,6 +214,10 @@ function mazCompute(k){const shoots=[],awards=[],by={},en={};for(const [stg,gn] 
    for(const c of ent){(en[p.uid]=en[p.uid]||[]).push({c,st:stage(p,c)});let s=0;for(let j=0;j<5;j++)s+=Math.max(0,Math.min(100,c.q+(vip(c)?5:0)+rnd(12)-6));rows.push({p,c,s:Math.round(s/5*10)/10})}}
   rows.sort((a,b)=>b.s-a.s);const n=shN(gn,sx);shoots.push({n,rows:rows.slice(0,3).map(r=>({o:r.p.name,c:r.c.name,s:r.s}))});
   rows.slice(0,3).forEach((w,i)=>{const r=i+1;awards.push({uid:w.p.uid,cid:w.c.id,r,n,k,s:w.s,gold:i===0&&k<6?0:MAZ_P[i],dg:i===0&&k<6?1:0,win:i?0:1,msg:(i?'':'')+'«'+w.c.name+'» خذ'+(sx==='m'?'':'ت')+' المركز '+MAZ_R[i]+' في شوط '+n+(i===0&&k<6?' (+'+N(MZ_DAY)+' ذهب كل يوم لين المزاين الجاية، ووشاح)':MAZ_P[i]?' (+'+N(MAZ_P[i])+' ذهب ووشاح)':' (وشاح)')});(by[w.p.uid]=by[w.p.uid]||{w:[],l:[]}).w.push({c:w.c.name,i:w.c.id,n,r})})}
+ /* شوط البندق: أجمل ١٠ نياق عند كل لاعب من أي عمر، والنتيجة معدل جمال العشر. اللي عنده أقل من ١٠ ما يدخل */
+ {const rows=[];for(const p of G.players){const cs=p.camels.filter(c=>c.sex==='f').sort((a,b)=>b.q-a.q).slice(0,BQ_N);if(cs.length<BQ_N)continue;let t=0;for(const c of cs){let s=0;for(let j=0;j<5;j++)s+=Math.max(0,Math.min(100,c.q+(vip(c)?5:0)+rnd(12)-6));t+=s/5}rows.push({p,c:cs[0],s:Math.round(t/BQ_N*10)/10})}
+  rows.sort((a,b)=>b.s-a.s);const n=BQ_SH;shoots.push({n,rows:rows.slice(0,3).map(r=>({o:r.p.name,c:N(BQ_N)+' نياق',s:r.s}))});
+  rows.slice(0,3).forEach((w,i)=>{const r=i+1,dg=r===1&&k<6,gold=r===1?(dg?0:BQ_P[0]):r===2?BQ_P[1]:0;awards.push({uid:w.p.uid,cid:w.c.id,r,n,k,s:w.s,gold,bq:1,pg:dg?1:0,win:r===1?1:0,msg:'نياقك خذت المركز '+MAZ_R[i]+' في '+n+(dg?' (+'+N(BQ_P[0])+' ذهب كل يوم لين المزاين الجاية)':gold?' (+'+N(gold)+' ذهب)':' (وشاح على «'+w.c.name+'»)')});(by[w.p.uid]=by[w.p.uid]||{w:[],l:[]}).w.push({c:'نياقك',i:-1,n,r,bq:1})})}
  /* اللي ما خذوا مركز: الفرديات والفحول المنتجة، وإذا ما فاز بشي نذكر أجمل وحدة دخلت */
  for(const u in en){const b=by[u]=by[u]||{w:[],l:[]},no=en[u].filter(x=>!b.w.some(w=>w.i===x.c.id)).sort((a,z)=>(vip(z.c)?1:0)-(vip(a.c)?1:0)||z.c.q-a.c.q),v=no.filter(x=>vip(x.c));b.w.sort((a,z)=>a.r-z.r);b.l=(v.length?v.slice(0,3):b.w.length?[]:no.slice(0,1)).map(x=>({c:x.c.name,x:x.c.sex==='m'?'m':x.st<3?'b':'f'}))}
  return{shoots,awards,by}}
@@ -229,7 +233,7 @@ async function maybeMaz(){if(mazBusy||!G.me)return;const done=G.maz.length;let l
  const upto=(finDone||lastDone)?lastK:lastK-1,sk=[];for(let k=done+1;k<=upto;k++)sk.push(k);
  if(sk.length)await wtxn([],sk.map(k=>'maz/s'+sn+'_'+k),(docs,ex,tx)=>{if(G.season.num!==sn)return false;for(const k of sk){const key='maz/s'+sn+'_'+k;if(!ex[key])tx.set(key,{season:sn,k,day:k*5,shoots:[],by:{},skip:1})}});
  if(!finDone&&!lastDone){const k=lastK,r=mazCompute(k),key='maz/s'+sn+'_'+k,okey='maz/s'+sn+'_3';
-  await wtxn(r.awards.map(a=>a.uid),[key,okey],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;if(k===6&&ex[okey]&&(ex[okey].day||0)>=30)return false;tx.set(key,{season:sn,k,day:k*5,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;giveSash(p,a);if(a.dg)mzGive(p,a,k);log(p,a.msg);if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_'+k+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}})}
+  await wtxn(r.awards.map(a=>a.uid),[key,okey],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;if(k===6&&ex[okey]&&(ex[okey].day||0)>=30)return false;tx.set(key,{season:sn,k,day:k*5,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;if(!a.bq||a.r===3)giveSash(p,a);if(a.dg)mzGive(p,a,k);if(a.pg)p.bqd={nx:120*k+24,un:120*k+120};log(p,a.msg);if(a.r===1&&a.bq)newsTx(tx,'m'+sn+'_'+k+'_bq','maz','medal','نياق '+p.name+' خذت المركز الأول في '+BQ_SH);else if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_'+k+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}})}
  mazErr=''}catch(e){console.warn(e);mazErr=(e&&e.code)||String(e&&e.message||e)}finally{mazBusy=false}}
 /* ---- مزاد الفرديات المميزة (كل ٣ أيام، ٢٤ ساعة، يتمدد ساعة لو زايد أحد بآخر ساعة) ---- */
 const AK={stud:'فحل منتج',special:'ناقة فردية مميزة'};
@@ -462,7 +466,7 @@ const HELPS={
  camels:[{t:'الإبل: هذا قطيعك. تتكاثر بالضراب لحالها، والحمل ٤٨ ساعة.',tg:'#panel .card',pre:()=>{setV('camp');openTab('c')}},{t:'«شبك الفرديات» يحمي الفردية والفحل المنتج، «يدوي» يستثنيها من الضراب التلقائي، «مزاين» تدخلها المزاين.',tg:'#panel table'}],
  visit:[{t:'«سير على فلان» تزور لاعب: تحالف، هدنة، ضراب فحل منتج، أخبار، أو عطا. والتحالف حتى ٣ لاعبين.',tg:'#panel .card',pre:()=>{setV('camp');openTab('s')}}],
  market:[{t:'السوق: تشتري إبل بالذهب أو تبيع بيع سريع. وكل ٣ أيام مزاد فرديات مميزة، زايد قبل لا يخلص.',tg:'#panel .card',pre:()=>{setV('camp');openTab('k')}}],
- maz:[{t:'المزاين: كل ٥ أيام، ٨ أشواط. الأول ١٠٠ ذهب كل يوم لين المزاين الجاية، والثاني ٣٠، والثلاثة الأوائل لهم وشاح. وهنا تشوف الأشواط ومين يدخل من إبلك.',tg:'#panel .card',pre:()=>{setV('camp');openTab('m')}}]};
+ maz:[{t:'المزاين: كل ٥ أيام، ٨ أشواط وشوط البندق. الأول ١٠٠ ذهب كل يوم لين المزاين الجاية، والثاني ٣٠، والثلاثة الأوائل لهم وشاح. وهنا تشوف الأشواط ومين يدخل من إبلك.',tg:'#panel .card',pre:()=>{setV('camp');openTab('m')}}]};
 let shMode='',stepsList=[],stepI=0,stepEnd=null,spotSel=null,spotOn=false;
 const fillT=t=>t.replace('{name}',G.me.name).replace('{shn}',G.me.shn).replace('{type}',sheikhOf(G.me).type);
 function shSay(t){$('sheikh').classList.remove('up');$('shn').textContent='الشيخ '+G.me.shn;const m=$('shm');m.textContent='';String(t).split(/\u0001(\w+)\u0001/).forEach((x,i)=>{if(i%2){const sp=document.createElement('span');sp.innerHTML=IC(x);m.appendChild(sp)}else if(x)m.appendChild(document.createTextNode(x))});$('sheikh').hidden=false} // \u0001اسم\u0001 = أيقونة، والباقي نص
