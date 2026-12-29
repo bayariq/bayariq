@@ -191,7 +191,7 @@ function campScene(t,me,dt,own){const bl=buildings(me),l=bl.l,fc=FLAGC[me.color]
   B('#7a5530',l.pen.x+l.pen.w-64,l.pen.y+3,54,11,3);B('#2f86a8',l.pen.x+l.pen.w-61,l.pen.y+4.6,48,6,2);Ln('rgba(225,246,255,.8)',1,[l.pen.x+l.pen.w-52+Math.sin(t)*3,l.pen.y+7],[l.pen.x+l.pen.w-38+Math.sin(t)*3,l.pen.y+7]);
   E('#b48a35',l.pen.x+30,l.pen.y+12,20,6);E('#dcbc5c',l.pen.x+30,l.pen.y+8,16,6.5);for(let i=0;i<9;i++)Ln('#f0d98a',.9,[l.pen.x+18+i*3,l.pen.y+9],[l.pen.x+16+i*3.4,l.pen.y+3+(i%3)])});
  add(pb,()=>{pf.front();if(q('pen'))works(200,pb+2,150,40,t)});
- camelsOf(me,l,t,dt).forEach(s=>add(s.y,()=>{if(own&&s.c.id===selC){g.lineWidth=2;g.strokeStyle='#fff';g.fillStyle='rgba(255,211,106,.5)';g.beginPath();g.ellipse(s.x,s.y,24*s.k,8*s.k,0,0,TAU);g.fill();g.stroke()}put(camelSp(s.c,s.st,s.pose,s.fr,me.wsm),s.x,s.y,s.k,s.d<0);if(own)HIT.push({id:s.c.id,x:s.x,y:s.y-22*s.k,r:Math.max(11,23*s.k)})}));
+ camelsOf(me,l,t,dt).forEach(s=>add(s.y,()=>{if(own&&s.c.id===selC){g.lineWidth=2;g.strokeStyle='#fff';g.fillStyle='rgba(255,211,106,.5)';g.beginPath();g.ellipse(s.x,s.y,24*s.k,8*s.k,0,0,TAU);g.fill();g.stroke()}put(camelSp(s.c,s.st,s.pose,s.fr,me.wsm),s.x,s.y,s.k,s.d<0);if(dgOn(s.c)){const cy=s.y-(s.pose==='sit'?44:66)*s.k,r=Math.max(4,6*s.k);E('#7a4d05',s.x,cy+1,r,r);E('#f3c63f',s.x,cy,r,r);E('#ffe9a3',s.x-r*.3,cy-r*.3,r*.35,r*.35)}if(own)HIT.push({id:s.c.id,x:s.x,y:s.y-22*s.k,r:Math.max(11,23*s.k)})}));
  sheikhWalk(t,me,add);
  if(me.thalul&&!tripInfo(me)&&!(me.away>G.now))add(176,()=>put(thalulSp(-1,0),292,176,.82,true));
  items.sort((a,b)=>a.y-b.y).forEach(o=>o.f());return l.H}
