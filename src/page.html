@@ -160,7 +160,7 @@ function pS(){const me=G.me,a=advice(me),pend=G.vis.filter(v=>v.to===me&&v.state
  const away=me.away>G.now;
  const swAway=me.swAway>G.now,sendAway=ui.who==='shuwair'?swAway||me.b.tent<3||!SW_PURP.includes(ui.purp):away;
  h+='<div class="card"><h3><span>سير على فلان</span><span class="mut">'+(away?'الشيخ '+awayTxt():'الشيخ متاح')+(me.b.tent>=3?' · شوير '+(swAway?'مسافر '+T(me.swAway-G.now):'متاح'):'')+'</span></h3>'+whoRow(me)+'<div class="row"><select data-k="tgt">'+selopt(others.map(p=>[p.name,p.name+' ('+T(sDist(me,p))+') · عرف '+N(me.rel[p.name]||0)]),ui.tgt,'اختر اللاعب')+'</select><select data-k="purp">'+selopt(Object.keys(PURP).map(k=>[k,PURP[k]]),ui.purp,'المقصد')+'</select></div>'+
- visitOpts(tg)+
+ visitOpts(tg)+escRow(me)+
  '<button class="pri" data-act="vs" '+(sendAway||!tg?'disabled':'')+'>سير</button><div class="mut">الضيف يُكرَم من مضيفه، والمقصد يحتاج موافقته. الإكرام الأكبر يرفع القبول.</div></div>';
  h+='<div class="card"><h3><span>التحالف</span><span class="mut">حتى ٣ لاعبين</span></h3>'+(alOf(me)?'<div>'+alOf(me).mem.map(x=>x.name).join('، ')+'</div><div class="mut">'+alOf(me).terms.map(t=>TERM[t]).join('، ')+'</div><button data-act="la">انسحب من التحالف</button>':'<div class="mut">ما عندك تحالف.</div>')+'</div>';
  const hs=Object.keys(me.truce).filter(n=>me.truce[n]>G.now);if(hs.length)h+='<div class="card"><h3>هدنات</h3>'+hs.map(n=>'<div class="mut">'+n+' حتى بعد '+T(me.truce[n]-G.now)+'</div>').join('')+'</div>';return h}
