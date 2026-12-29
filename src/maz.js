@@ -12,7 +12,7 @@ const sashTag=k=>k.sash?'<br><span class="stag s'+k.sash.r+'">'+IC('sash')+' '+s
 function giveSash(p,a){const c=p.camels.find(k=>k.id===a.cid);if(!c)return;if(!c.sash||a.r<c.sash.r||(a.r===c.sash.r&&(a.s||0)>(c.sash.s||0)))c.sash={r:a.r,n:a.n,k:a.k,s:a.s}}
 
 /* بطاقة البيرق: تطلع إذا ضغطت على بيرق فوز عند خيمة الشيخ، عندك أو عند غيرك */
-function flagCard(f){const p=G.byUid[f.uid];if(!p)return'';const c=(p.camels||[]).find(k=>k.id===f.cid);if(!c||!c.sash)return'';const s=c.sash,kind=c.sex==='m'?(c.pd?'الفحل المنتج':'الفحل'):(c.sp?'الفردية':'الناقة');
+function flagCard(f){if(f.shd)return shdCard(f);const p=G.byUid[f.uid];if(!p)return'';const c=(p.camels||[]).find(k=>k.id===f.cid);if(!c||!c.sash)return'';const s=c.sash,kind=c.sex==='m'?(c.pd?'الفحل المنتج':'الفحل'):(c.sp?'الفردية':'الناقة');
  return'<div class="card goldc"><h3><span>'+IC('maz')+' بيرق المركز '+MAZ_R[s.r-1]+'</span><span class="mut">'+(p.uid===G.uid?'بيرقك':'عند '+esc(p.name))+'</span></h3><div>'+kind+': <b>'+esc(c.name)+'</b></div><div class="mut">الجمال: '+(s.s?D1(s.s):N(c.q))+'٪ · شوط '+esc(s.n)+(s.k?' · المزاين رقم '+N(s.k):'')+'</div></div>'}
 /* الوقت بتوقيت السعودية */
 const WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];

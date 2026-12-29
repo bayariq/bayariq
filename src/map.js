@@ -142,7 +142,7 @@ function drawCamps(t,dt){FLAGHIT=[];const z=cam.z,pl=places(),[a,b]=wld(0,0),[c,
  for(const p of vis){const h=pl[p.uid],own=p.uid===G.uid;
   if(z>=.1){const mv=ptr.size||fly||vel,live=own?z>=(mv?.72:.42):z>=.6; // وقت الحركة نستخدم صورة جاهزة عشان ما تتقطع
    if(!live){const s=snap(p,t,mv?99:own?.5:3+hash(p.uid.length,1));if(s)g.drawImage(s.cn,h.x-OX,h.y-OY-20,850,s.H+20)}else{g.save();g.translate(h.x-OX,h.y-OY);drawCamp(p,t,dt,own);g.restore()}}
-  for(const sp of flagSpots(p))FLAGHIT.push({uid:p.uid,cid:sp.cid,x:h.x-OX+sp.x,y:h.y-OY+sp.y});
+  for(const sp of flagSpots(p))FLAGHIT.push({uid:p.uid,cid:sp.cid,x:h.x-OX+sp.x,y:h.y-OY+sp.y});if(p.shd){const sp=shdSpot(p);FLAGHIT.push({uid:p.uid,shd:1,x:h.x-OX+sp.x,y:h.y-OY+sp.y,r:42})}
   const ic=Math.max(0,Math.min(1,(.17-z)/.06));if(ic>0){g.globalAlpha=ic;const k=(own?52:42)/(z*104);if(own){E('rgba(255,211,106,.55)',h.x,h.y,64*k,26*k)}put(campIcon(FLAGC[p.color]),h.x,h.y,k);const[ix,iy]=scr(h.x,h.y);ICO.push({k:p.uid,b:[ix-24,iy-32,48,36]});g.globalAlpha=1}
   if(z<.62||!own){const far=ic>.5,ly=far?h.y+(own?52:42)/(z*104)*12:h.y-OY-26/z;label((own?'مخيمك':p.name)+(prot(p)&&!own?' ':''),far?h.x:h.x-OX+203,ly,own?13:12,own?'#b8392e':alliesOf(G.me).some(q=>q.uid===p.uid)?'#8a6a12':'rgba(42,28,16,.88)','#fff',own?0:4,p.uid,far?68:-30)}}}
 /* ---- الإطار ---- */
@@ -178,7 +178,7 @@ const zoomAt=(sx,sy,z)=>{z=clampZ(z);const[x,y]=wld(sx,sy);cam.z=z;cam.x=x-(sx-V
 function tapAt(sx,sy){const me=G.me;if(!me)return;const[x,y]=wld(sx,sy),z=cam.z,now=performance.now(),dbl=now-lastTap<320;lastTap=now;
  const sel=(o,fx,fy,fz)=>{closeSheet();Object.assign(ui,{ren:0,gconf:''});sheet='obj';if(o.b)selB=o.b;if(o.t)selT=o.t;if(o.c)selC=o.c;if(o.f)selF=o.f;if(o.p){selP=o.p;if(!o.p.trip){const p=G.byUid[o.p.uid];ui.tgt=p?p.name:''}}refresh();showSheet();if(fx!==undefined)flyTo(fx,fy,fz||cam.z,420)};
  const tr=TRIPS.filter(q=>Math.hypot(q.x-x,q.y-y)<Math.max(q.r,22/z)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(tr){sel({p:tr.ft?{trip:1,ft:tr.ft}:tr.tr?{trip:1,tr:1}:tr.pt?{trip:1,pt:tr.pt}:tr.m?{trip:1,m:tr.m.id}:{uid:tr.p.uid,trip:1,who:tr.who}},tr.x,tr.y);return}
- if(z>=.3){let bf=null;for(const q of FLAGHIT){const d=Math.hypot(q.x-x,q.y-y);if(d<Math.max(18,20/z)&&(!bf||d<bf.d))bf={d,uid:q.uid,cid:q.cid,x:q.x,y:q.y}}if(bf){sel({f:{uid:bf.uid,cid:bf.cid}},bf.x,bf.y,Math.max(z,.8));return}}
+ if(z>=.3){let bf=null;for(const q of FLAGHIT){const d=Math.hypot(q.x-x,q.y-y);if(d<Math.max(q.r||18,20/z)&&(!bf||d<bf.d))bf={d,uid:q.uid,cid:q.cid,shd:q.shd,x:q.x,y:q.y}}if(bf){sel({f:bf.shd?{uid:bf.uid,shd:1}:{uid:bf.uid,cid:bf.cid}},bf.x,bf.y,Math.max(z,.8));return}}
  const pl=places();let hit=null;for(const p of G.players){const fs=fogOf(p);if(!fs)continue;const h=pl[p.uid],gk=fs===1?greyK()*z:0,far=z<.14||fs===1,d=far?Math.hypot(h.x-x,h.y-(gk?25*gk:20)/z-y)*z:0;if(far?d<Math.max(34,48*gk):x>h.x-OX-20&&x<h.x-OX+AX+400&&y>h.y-OY-50&&y<h.y-OY+campH(p)+10){if(!hit||far&&d<hit.d)hit={p,h,d}}}
  if(hit){const{p,h}=hit;if(p.uid!==G.uid){sel({p:{uid:p.uid}},h.x-OX+(z<.3?400:200),h.y-OY+(z<.3?260:180),z<.3?.44:z);return}
   if(z<.36){closeSheet();flyCamp(x>h.x-OX+AX&&z>.14?'army':'camp');refresh();return}

@@ -181,7 +181,7 @@ function campScene(t,me,dt,own){const bl=buildings(me),l=bl.l,fc=FLAGC[me.color]
  const fspots=flagSpots(me);if(fspots.length)add(152,()=>fspots.forEach(sp=>drawBirq(sp.x,152,t,BIRQ[sp.r-1],BIRQ_N[sp.r-1])));
  add(160,()=>{fire(203,164,t);dallah(189,167,.95);dallah(217,168,.8);});
  add(118,()=>{mineArt(64,118,me.b.mine,t);if(q('mine'))works(64,122,96,66,t)});
- add(150,()=>{watch(352,150,me.b.tower,t,fc);if(q('tower'))works(352,152,36,60+me.b.tower*3,t)});
+ add(150,()=>{watch(352,150,me.b.tower,t,fc);if(q('tower'))works(352,152,36,60+me.b.tower*3,t)});if(me.shd&&me.season===G.season.num)add(151,()=>drawShd(me,t));
  add(252,()=>{pasture(72,272,me.b.past,t);if(q('past'))works(72,290,92,44,t)});
  add(220,()=>{storeT(330,220,me.b.store,t);if(q('store'))works(330,222,70,40,t)});
  const sf=fence(l.spen.x,l.spen.y,l.spen.w,l.spen.h,'#8a6238',false,me.b.spen>=7?2:me.b.spen>=4?1:0);add(l.spen.y,sf.back);add(l.spen.y+l.spen.h,()=>{sf.front();if(q('spen'))works(l.spen.x+l.spen.w/2,l.spen.y+l.spen.h+2,96,40,t)});
