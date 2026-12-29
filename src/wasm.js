@@ -49,3 +49,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='wcan')await act(p=>{if(!p.wpend)return false;log(p,'ألغيت طلبك على وسم '+p.wpend.name);p.wpend=null});
  else if(a==='wyes'||a==='wno')wErr=await wasmAnswer(v,a==='wyes')}catch(er){wErr='ما ضبط، جرّب مرة ثانية'}
  refresh()});
+/* رسم الوسم على الناقة نفسها في المخيم: على الرقبة أو الفخذ أو الخد. لون الوسم أغمق من لون الناقة، وعلى الإبل الغامقة أفتح */
+const WCV={};function wShapes(m){if(WCV[m])return WCV[m];const out=[];String(WSVG[m]||'').replace(/<(path|circle)([^>]*)\/>/g,(z,t,a)=>{const at=k=>{const r=a.match(new RegExp(k+'="([^"]*)"'));return r?r[1]:''};out.push(t==='path'?{d:new Path2D(at('d'))}:{c:[+at('cx'),+at('cy'),+at('r')],f:at('fill')==='currentColor'})});return WCV[m]=out}
+function wBrand(w,up,gz,hx,hy,ang,b){if(!wOk(w)||typeof Path2D==='undefined')return;const n=parseInt(String(b).slice(1),16),lum=((n>>16&255)*.3+(n>>8&255)*.59+(n&255)*.11)/255,col=lum<.35?mix(b,.6,'#f4e2bc'):mix(b,.62,'#1a0d06'),r=wR(w);
+ const mark=(i,x,y,s)=>{g.save();g.translate(x,y);g.scale(s/24,s/24);if(r[i]){g.translate(12,12);g.rotate(r[i]*Math.PI/2);g.translate(-12,-12)}g.strokeStyle=g.fillStyle=col;g.lineWidth=3.4;g.lineCap=g.lineJoin='round';
+  for(const p of wShapes(w.m[i])){if(p.d)g.stroke(p.d);else{g.beginPath();g.arc(p.c[0],p.c[1],p.c[2],0,Math.PI*2);p.f?g.fill():g.stroke()}}g.restore()};
+ const k=w.m.length;g.save();
+ if(w.pos==='fk'){const s=5.4,st=s*.95;for(let i=0;i<k;i++)mark(i,-11.5-s/2+(k-1-i-(k-1)/2)*st,up+1.5-s/2,s)}
+ else if(w.pos==='rq'){const s=3.6,st=s*1.05,cx=gz?16.5:20.6,cy=gz?up+2.5:up-7;for(let i=0;i<k;i++)mark(i,cx-s/2,cy-s/2+(i-(k-1)/2)*st,s)}
+ else{const s=2.3,st=s*.95;g.translate(hx,hy);g.rotate(ang);for(let i=0;i<k;i++)mark(i,.6-s/2+(k-1-i-(k-1)/2)*st,.4-s/2,s)}
+ g.restore()}
