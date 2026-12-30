@@ -1880,7 +1880,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن المتن اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='533923068b',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='cad7f62819',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1917,7 +1917,7 @@ function updGo(){try{localStorage.setItem('updTry',JSON.stringify({v:verNew,t:Da
 function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
  el.innerHTML='<span>'+IC('sparkle')+' نزل تحديث للعبة'+(updTried(verNew)?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=updGo}
-async function checkVer(force,boot){if(BUILD==='533923068b')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force,boot){if(BUILD==='cad7f62819')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true;if(boot&&!updTried(v)){updGo();return}}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true,true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
@@ -1959,7 +1959,8 @@ function mazSay(){const me=G.me,m=G.maz[G.maz.length-1];if(!me||!m||!m.by||(me.m
  $('shopts').innerHTML='<button data-h="mz_res">'+IC('maz')+' شوف النتائج</button>';$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(win){fxStars();SFX.star();fxVib([120,60,120,60,240])}seen();return true}
 $('shopts').addEventListener('click',e=>{const x=e.target.closest('button[data-h="mz_res"]');if(!x)return;e.stopImmediatePropagation();$('sheikh').hidden=true;shMode='';$('shopts').innerHTML='';openTab('m');refresh()},true);
 /* ---- السلالة ---- */
-function allHerd(){const o=[];for(const p of G.players){const t=p.trip||{};for(const l of[p.camels,t.bl,t.bc?[t.bc]:0,...(p.ret||[]).map(r=>r.camels)])for(const c of l||[])o.push({p,c})}return o}
+/* إبل حساب الأداري ما تطلع في اللوحة، وإذا عطاها أحد تطلع عنده */
+function allHerd(){const o=[];for(const p of G.players){if(mazOut(p))continue;const t=p.trip||{};for(const l of[p.camels,t.bl,t.bc?[t.bc]:0,...(p.ret||[]).map(r=>r.camels)])for(const c of l||[])o.push({p,c})}return o}
 function lineage(){const all=allHerd(),by=new Map(all.map(x=>[x.c.id,x])),nm=r=>{if(!r)return'';const x=by.get(r.i);return esc(x?x.c.name:r.n)+(x?' (عند '+esc(x.p.name)+')':r.o?' (فحل '+esc(r.o)+')':'')},par=c=>c.mo||c.fa?{mo:nm(c.mo),fa:nm(c.fa)}:null;
  const studs=all.filter(x=>x.c.pd).sort((a,b)=>b.c.q-a.c.q).map(({p,c})=>{const ids=new Set(),ks=[];for(const x of all)if(x.c.sp&&x.c.fa&&x.c.fa.i===c.id){ids.add(x.c.id);ks.push(nm({i:x.c.id,n:x.c.name}))}for(const k of c.kd||[])if(!ids.has(k.i))ks.push(nm(k));return{p,c,ks,par:par(c)}});
  return{studs,fem:all.filter(x=>x.c.sp).sort((a,b)=>b.c.q-a.c.q).map(({p,c})=>({p,c,par:par(c)}))}}

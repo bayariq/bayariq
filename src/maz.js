@@ -33,7 +33,8 @@ function mazSay(){const me=G.me,m=G.maz[G.maz.length-1];if(!me||!m||!m.by||(me.m
  $('shopts').innerHTML='<button data-h="mz_res">'+IC('maz')+' شوف النتائج</button>';$('shnext').hidden=false;$('shnext').textContent='تمام';$('shskip').hidden=true;if(win){fxStars();SFX.star();fxVib([120,60,120,60,240])}seen();return true}
 $('shopts').addEventListener('click',e=>{const x=e.target.closest('button[data-h="mz_res"]');if(!x)return;e.stopImmediatePropagation();$('sheikh').hidden=true;shMode='';$('shopts').innerHTML='';openTab('m');refresh()},true);
 /* ---- السلالة ---- */
-function allHerd(){const o=[];for(const p of G.players){const t=p.trip||{};for(const l of[p.camels,t.bl,t.bc?[t.bc]:0,...(p.ret||[]).map(r=>r.camels)])for(const c of l||[])o.push({p,c})}return o}
+/* إبل حساب الأداري ما تطلع في اللوحة، وإذا عطاها أحد تطلع عنده */
+function allHerd(){const o=[];for(const p of G.players){if(mazOut(p))continue;const t=p.trip||{};for(const l of[p.camels,t.bl,t.bc?[t.bc]:0,...(p.ret||[]).map(r=>r.camels)])for(const c of l||[])o.push({p,c})}return o}
 function lineage(){const all=allHerd(),by=new Map(all.map(x=>[x.c.id,x])),nm=r=>{if(!r)return'';const x=by.get(r.i);return esc(x?x.c.name:r.n)+(x?' (عند '+esc(x.p.name)+')':r.o?' (فحل '+esc(r.o)+')':'')},par=c=>c.mo||c.fa?{mo:nm(c.mo),fa:nm(c.fa)}:null;
  const studs=all.filter(x=>x.c.pd).sort((a,b)=>b.c.q-a.c.q).map(({p,c})=>{const ids=new Set(),ks=[];for(const x of all)if(x.c.sp&&x.c.fa&&x.c.fa.i===c.id){ids.add(x.c.id);ks.push(nm({i:x.c.id,n:x.c.name}))}for(const k of c.kd||[])if(!ids.has(k.i))ks.push(nm(k));return{p,c,ks,par:par(c)}});
  return{studs,fem:all.filter(x=>x.c.sp).sort((a,b)=>b.c.q-a.c.q).map(({p,c})=>({p,c,par:par(c)}))}}
