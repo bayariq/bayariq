@@ -1,9 +1,9 @@
 
 /* ===== الليل والنهار: لون فوق الخريطة حسب ساعة اللعبة، والنار تضوي في الليل (الأسماء تنرسم فوقه فتبقى واضحة) ===== */
 /* ألوان ضرب (multiply): أبيض = نهار بدون تغيير */
-const SKY=[[0,104,118,178],[4.6,104,118,178],[5.4,170,150,205],[6.3,245,205,220],[7.2,255,255,255],[16.6,255,255,255],[17.4,255,214,160],[18.3,232,158,150],[19.2,104,118,178],[24,104,118,178]];
+const SKY=[[0,62,74,138],[4.6,62,74,138],[5.4,170,150,205],[6.3,245,205,220],[7.2,255,255,255],[16.6,255,255,255],[17.4,255,214,160],[18.3,232,158,150],[19.2,62,74,138],[24,62,74,138]];
 function skyAt(h){for(let i=1;i<SKY.length;i++){const B=SKY[i];if(h<=B[0]){const A=SKY[i-1],k=(h-A[0])/(B[0]-A[0]||1),m=j=>A[j]+(B[j]-A[j])*k;return[m(1),m(2),m(3)]}}return SKY[0].slice(1)}
-const nightK=h=>{const s=skyAt(h);return Math.max(0,Math.min(1,(225-s[1])/(225-118)))};
+const nightK=h=>{const s=skyAt(h);return Math.max(0,Math.min(1,(225-s[1])/(225-74)))};
 let GLOW=[];
 function drawSky(){const h=hourNow(),s=skyAt(h);if(s[0]>254&&s[1]>254&&s[2]>254){GLOW=[];return}const[a,b]=wld(0,0),[c,d]=wld(VWp,VHp);
  g.save();g.globalCompositeOperation='multiply';g.fillStyle='rgb('+(s[0]|0)+','+(s[1]|0)+','+(s[2]|0)+')';g.fillRect(a-10,b-10,c-a+20,d-b+20);
