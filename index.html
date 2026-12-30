@@ -1328,7 +1328,7 @@ function drawCamps(t,dt){FLAGHIT=[];const z=cam.z,pl=places(),[a,b]=wld(0,0),[c,
  for(const p of vis){const h=pl[p.uid],own=p.uid===G.uid;
   if(z>=.1){const mv=ptr.size||fly||vel,live=own?z>=(mv?.72:.42):z>=.6; // وقت الحركة نستخدم صورة جاهزة عشان ما تتقطع
    if(!live){const s=snap(p,t,mv?99:own?.5:3+hash(p.uid.length,1));if(s)g.drawImage(s.cn,h.x-OX,h.y-OY-20,850,s.H+20)}else{g.save();g.translate(h.x-OX,h.y-OY);drawCamp(p,t,dt,own);g.restore()}}
-  for(const sp of flagSpots(p))FLAGHIT.push({uid:p.uid,cid:sp.cid,x:h.x-OX+sp.x,y:h.y-OY+sp.y});if(p.shd){const sp=shdSpot(p);FLAGHIT.push({uid:p.uid,shd:1,x:h.x-OX+sp.x,y:h.y-OY+sp.y,r:42})}
+  for(const sp of flagSpots(p))FLAGHIT.push({uid:p.uid,cid:sp.cid,x:h.x-OX+sp.x,y:h.y-OY+sp.y});{const X=h.x-OX,Y=h.y-OY;GLOW.push({x:X+203,y:Y+160,r:95,k:1});for(const sp of flagSpots(p))GLOW.push({x:X+sp.x,y:Y+sp.y,r:34,k:.6});if(p.shd){const sp=shdSpot(p);GLOW.push({x:X+sp.x,y:Y+sp.y,r:60,k:.45})}}if(p.shd){const sp=shdSpot(p);FLAGHIT.push({uid:p.uid,shd:1,x:h.x-OX+sp.x,y:h.y-OY+sp.y,r:42})}
   const ic=Math.max(0,Math.min(1,(.17-z)/.06));if(ic>0){g.globalAlpha=ic;const k=(own?52:42)/(z*104);if(own){E('rgba(255,211,106,.55)',h.x,h.y,64*k,26*k)}put(campIcon(FLAGC[p.color]),h.x,h.y,k);const[ix,iy]=scr(h.x,h.y);ICO.push({k:p.uid,b:[ix-24,iy-32,48,36]});g.globalAlpha=1}
   if(z<.62||!own){const far=ic>.5,ly=far?h.y+(own?52:42)/(z*104)*12:h.y-OY-26/z;label((own?'مخيمك':p.name)+(prot(p)&&!own?' ':''),far?h.x:h.x-OX+203,ly,own?13:12,own?'#b8392e':alliesOf(G.me).some(q=>q.uid===p.uid)?'#8a6a12':'rgba(42,28,16,.88)','#fff',own?0:4,p.uid,far?68:-30)}}}
 /* ---- الإطار ---- */
@@ -1344,7 +1344,7 @@ function frame(ms){requestAnimationFrame(frame);if(!G.me||document.hidden)return
  cam.x=Math.max(-6*U,Math.min(106*U,cam.x));cam.y=Math.max(-6*U,Math.min(106*U,cam.y));const a=performance.now();render(t,dt);cost1=cost1*.9+(performance.now()-a)*.1;gap=cost1>24?.12:cost1>13?.066:.03}
 function render(t,dt){const cv=$('cv'),S=cv.S,z=cam.z;g=cv.getContext('2d');g.setTransform(S*z,0,0,S*z,S*(VWp/2-cam.x*z),S*(VHp/2-cam.y*z));
  drawGround();drawScatter(t);const[mx,my]=scr(MK.x,MK.y),mr=420*z;if(mx>-mr&&mx<VWp+mr&&my>-mr&&my<VHp+mr){if(z>.1)drawMarket(t,true);else{put(sprite('mkt',120,92,60,74,()=>{shadow(0,2,50,8);roof(0,0,88,56,5,'#8f2a22',[['#efe6d2',4,.16],['#211a17',4,.3]]);for(let i=0;i<5;i++)Ln('#7a5530',2.4,[-46+i*23,-24],[-46+i*23,2])}),MK.x,MK.y,46/(z*104));ICO.push({k:'mk',b:[mx-24,my-32,48,36]});label('السوق',MK.x,MK.y+8/z,12,'#9c4a22','#fff',2,'mk',62)}}
- drawCamps(t,dt);drawHarem(t);TRIPS=[];drawMajlis(t);drawBattles(t);drawTripLines(false);drawMarches(t,1);drawFog(t);drawGrey();drawTripLines(true);drawTrips(t);drawCaptives(t);drawParties(t);drawMarches(t);drawTrader(t);flushLabels();placeChips()}
+ drawCamps(t,dt);drawHarem(t);TRIPS=[];drawMajlis(t);drawBattles(t);drawTripLines(false);drawMarches(t,1);drawFog(t);drawGrey();drawTripLines(true);drawTrips(t);drawCaptives(t);drawParties(t);drawMarches(t);drawTrader(t);drawSky();flushLabels();placeChips()}
 function placeChips(){const box=$('chips'),z=cam.z,h=home(G.uid),on=!!(z>=.6&&h);if(box.hidden===on)box.hidden=!on;if(!on)return;const k=Math.max(.82,Math.min(1.25,z/.95));CHIPS.forEach((c,i)=>{const el=box.children[i];if(!el)return;const[x,y]=scr(h.x-OX+c[1],h.y-OY+c[2]),off=x<-90||x>VWp+90||y<-40||y>VHp+40;el.style.visibility=off?'hidden':'';if(!off)el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-50%) scale('+k.toFixed(3)+')'})}
 /* ---- الأصابع ---- */
 const ptr=new Map();let tap=null,lastTap=0,hist=[];
@@ -1875,7 +1875,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن المتن اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='435d72f71b',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='f9d5c5e86d',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1912,7 +1912,7 @@ function updGo(){try{localStorage.setItem('updTry',JSON.stringify({v:verNew,t:Da
 function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
  el.innerHTML='<span>'+IC('sparkle')+' نزل تحديث للعبة'+(updTried(verNew)?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=updGo}
-async function checkVer(force,boot){if(BUILD==='435d72f71b')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force,boot){if(BUILD==='f9d5c5e86d')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true;if(boot&&!updTried(v)){updGo();return}}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true,true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
@@ -2132,5 +2132,17 @@ const shdSpot=p=>({x:352-SHD_W/2,y:shdTop(p)-SHD_POLE-SHD_H/2+8});
 function shdCard(f){const p=G.byUid[f.uid];if(!p||!p.shd)return'';return'<div class="card goldc"><h3><span>'+IC('maz')+' علم راعي الشداد ١</span><span class="mut">'+(p.uid===G.uid?'عندك':'عند '+esc(p.name))+'</span></h3><div><b>المركز الأول</b></div><div class="mut">العلم يرفرف فوق برج '+(p.uid===G.uid?'مخيمك':'مخيم '+esc(p.name))+(p.shd.d?' من اليوم '+N(p.shd.d):'')+'.</div></div>'}
 async function giveShd(uid){const to=G.byUid[uid];if(!to)return;const olds=G.players.filter(p=>p.shd&&p.uid!==uid).map(p=>p.uid),sn=G.season.num;
  await wtxn([uid,...olds],[],(docs,ex,tx)=>{const n=docs[uid];if(!n)return false;for(const u of olds){const o=docs[u];if(o&&o.shd){delete o.shd;log(o,'انتقل علم راعي الشداد من مخيمك إلى '+n.name)}}n.shd={at:G.now,d:Math.floor(G.now/24)+1};log(n,'صار علم راعي الشداد عندك، يرفرف فوق برجك');newsTx(tx,'shd'+sn+'_'+Math.floor(G.now*60),'maz','medal','انتقل علم راعي الشداد إلى '+n.name)},true)}
+
+/* ===== الليل والنهار: لون فوق الخريطة حسب ساعة اللعبة، والنار تضوي في الليل (الأسماء تنرسم فوقه فتبقى واضحة) ===== */
+/* ألوان ضرب (multiply): أبيض = نهار بدون تغيير */
+const SKY=[[0,104,118,178],[4.6,104,118,178],[5.4,170,150,205],[6.3,245,205,220],[7.2,255,255,255],[16.6,255,255,255],[17.4,255,214,160],[18.3,232,158,150],[19.2,104,118,178],[24,104,118,178]];
+function skyAt(h){for(let i=1;i<SKY.length;i++){const B=SKY[i];if(h<=B[0]){const A=SKY[i-1],k=(h-A[0])/(B[0]-A[0]||1),m=j=>A[j]+(B[j]-A[j])*k;return[m(1),m(2),m(3)]}}return SKY[0].slice(1)}
+const nightK=h=>{const s=skyAt(h);return Math.max(0,Math.min(1,(225-s[1])/(225-118)))};
+let GLOW=[];
+function drawSky(){const h=hourNow(),s=skyAt(h);if(s[0]>254&&s[1]>254&&s[2]>254){GLOW=[];return}const[a,b]=wld(0,0),[c,d]=wld(VWp,VHp);
+ g.save();g.globalCompositeOperation='multiply';g.fillStyle='rgb('+(s[0]|0)+','+(s[1]|0)+','+(s[2]|0)+')';g.fillRect(a-10,b-10,c-a+20,d-b+20);
+ const n=nightK(h);if(n>.02&&cam.z>=.1){g.globalCompositeOperation='lighter';const tt=performance.now()/1000;
+  for(const q of GLOW){const r=q.r*(1+Math.sin(tt*7+q.x)*.04),gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);gr.addColorStop(0,'rgba(255,170,70,'+(.42*n*q.k).toFixed(3)+')');gr.addColorStop(.45,'rgba(255,120,40,'+(.16*n*q.k).toFixed(3)+')');gr.addColorStop(1,'rgba(255,110,30,0)');g.fillStyle=gr;g.fillRect(q.x-r,q.y-r,2*r,2*r)}}
+ g.restore();GLOW=[]}
 
 </script>
