@@ -262,7 +262,7 @@ function pK(){const me=G.me;let h='';const open=G.auc.filter(a=>a.state==='open'
 const busy={};
 async function resolveDue(){if(!G.me)return;if(G.now>=SEASON){const sv=G.now;G.now=SEASON;try{await maybeMaz()}finally{G.now=sv}return}
  for(const a of G.att){if(G.now>=a.at&&!busy[a.id]){busy[a.id]=1;try{await resolveAttack(a.id)}catch(e){console.warn(e)}finally{delete busy[a.id]}}}
- for(const q of G.players){const r=q.rs,kk='rs'+q.uid;if(r&&r.ph==='go'&&G.now>=r.at&&(q===G.me||r.cap===G.uid||r.v===G.uid)&&!busy[kk]){busy[kk]=1;try{await resolveRescue(q.uid)}catch(e){console.warn(e)}finally{delete busy[kk]}}}
+ for(const q of G.players){const r=q.rs,kk='rs'+q.uid;if(r&&r.ph==='go'&&G.now>=r.at&&(q===G.me||r.cap===G.uid||r.v===G.uid||r.lid&&G.me.pt&&G.me.pt.lid===r.lid)&&!busy[kk]){busy[kk]=1;try{await resolveRescue(q.uid)}catch(e){console.warn(e)}finally{delete busy[kk]}}}
  for(const a of G.sc||[]){if(G.now>=a.at&&!busy[a.id]){busy[a.id]=1;try{await resolveScout(a.id)}catch(e){console.warn(e)}finally{delete busy[a.id]}}}
  for(const v of G.vis){if(busy[v.id])continue;if(v.state==='wait'&&(v.purpose==='gift'||v.pre||G.now>=v.wait)){busy[v.id]=1;try{await decideVisit(v.id,v.pre?{...v.pre,refuse:!!v.pre.no,auto:2}:{sheep:0,auto:1,refuse:!!v.opt.mj})}catch(e){console.warn(e)}finally{delete busy[v.id]}}}
  for(const a of G.auc){if(a.state==='open'&&G.now>=a.end&&!busy[a.id]){busy[a.id]=1;try{await settleAuction(a.id)}catch(e){console.warn(e)}finally{delete busy[a.id]}}}
@@ -360,7 +360,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button[dat
  else if(a==='vback'){await recallVisit(v)}
  else if(a==='vopen')openVisit(v);
  else if(a==='gc'){ui.gc=v;capErr='';setTimeout(()=>{const s=document.querySelector('#sheet .in');if(s)s.scrollTop=1e5},60)}else if(a==='gcx')ui.gc='';else if(a==='ran')ui.ran=+v;
- else if(a==='grab'){capErr=await grab(v,b.dataset.k2,b.dataset.w);if(!capErr){ui.gc='';openPt(G.uid)}}else if(a==='res'){capErr=await sendRescue(v,ui.rn2||riders(G.me))}else if(a==='lead')selLead=!selLead;
+ else if(a==='grab'){capErr=await grab(v,b.dataset.k2,b.dataset.w);if(!capErr){ui.gc='';openPt(G.uid)}}else if(a==='res'){capErr=await sendRescue(v,ui.rn2||riders(G.me))}else if(a==='rf'){capErr=await sendRf(ui.rn2||riders(G.me))}else if(a==='lead')selLead=!selLead;
  else if(a==='ptv')openPt(v||G.uid);
  else if(a==='pay')capErr=await payRansom(+v,b.dataset.w);
  else if(a==='letgo')await letGo(b.dataset.u,b.dataset.w);
