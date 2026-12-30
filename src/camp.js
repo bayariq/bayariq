@@ -223,8 +223,13 @@ function yard(tp,n,bx,doors,fc,t,add){const ride=tp==='haj'||tp==='fur',out=Math
  for(let i=rd;i<out;i++){const T0=15+hash(i,31)*9,f=((t+hash(i,32)*40)/T0)%1,dr=doors[(i+Math.floor((t+hash(i,32)*40)/T0))%doors.length],sx=bx.x+12+hash(i+Math.floor((t+hash(i,32)*40)/T0)*7,33)*(bx.w-24),sy=bx.y+82+hash(i,34)*(bx.h-84);
   if(f<.24)continue;let u=f<.42?(f-.24)/.18:f<.82?1:1-(f-.82)/.18;const mv=f<.42||f>=.82,x=dr[0]+(sx-dr[0])*u,y=dr[1]+1+(sy-dr[1])*u,d=(sx-dr[0])*(f<.42?1:-1)<0;
   add(y,()=>{g.globalAlpha=Math.min(1,u*5);put(manSp('a'+tp+fc,{...SO[tp],belt:SO[tp].belt||fc,f:mv?Math.floor(t*5+i)%2:0}),x,y,(.72+.28*Math.min(1,u*3))*1.1,mv&&d);g.globalAlpha=1})}}
+/* في الليل: قدام كل خيمة نار صغيرة، والجنود جالسين حولها */
+function tentFires(tp,doors,fc,t,add,sit){const live=g.canvas&&g.canvas.id==='cv';for(let i=0;i<doors.length;i++){const x=doors[i][0]+5,y=doors[i][1]+30;
+ add(y,()=>{g.save();g.translate(x,y);g.scale(.7,.7);fire(0,0,t+i);g.restore()});
+ if(live){const m=g.getTransform(),q=m.transformPoint(new DOMPoint(x,y-3));GLOWS.push({x:q.x,y:q.y,r:46*m.a,k:.8})}
+ if(sit)[[-1,-.25],[1,-.25],[0,1]].forEach((a,j)=>{const px=x+a[0]*17,py=y+a[1]*10+2;add(py,()=>put(soldierSp(tp,fc,0,true),px,py+Math.sin(t*2+i+j)*.3,1,a[0]>0))})}}
 function armyScene(t,me,own){const L=armyLay(me),fc=FLAGC[me.color],items=[],add=(y,f)=>items.push({y,f});
- const din=own&&L.v;for(const tp in ABOX){const bx=ABOX[tp],n=own?tentsOf(me,tp):1,doors=tentRow(tp,n,bx,t,add);if(own&&!din)yard(tp,me.sol[tp],bx,doors,fc,t,add)} // عدد جيش غيرك ما ينشاف، لازم تكشفه بالطلائع
+ const din=own&&L.v,nk=nightK(hourNow());for(const tp in ABOX){const bx=ABOX[tp],n=own?tentsOf(me,tp):1,doors=tentRow(tp,n,bx,t,add);if(own&&!din&&nk<=.3)yard(tp,me.sol[tp],bx,doors,fc,t,add);if(nk>.3)tentFires(tp,doors,fc,t,add,!din&&(!own||me.sol[tp]>0))} // عدد جيش غيرك ما ينشاف، لازم تكشفه بالطلائع
  if(me.qs.some(q=>q.b==='barr')){add(124,()=>works(101,126,120,52,t));add(125,()=>works(299,126,120,52,t))}
  add(204,()=>fire(200,206,t));add(40,()=>{flag(14,50,t,fc,40);flag(386,50,t,fc,40)});
  if(din){const kinds=[];for(const k of Object.keys(SD))for(let i=0;i<me.sol[k];i++)kinds.push(k);const fed=!(me.eatDebt>.01);for(let i=0;i<L.v;i++){const r=Math.floor(i/3),m=Math.min(3,L.v-r*3);plate(200+(i%3-(m-1)/2)*128,548+r*112,48,Math.min(10,L.S-i*10),fed,t,i,kinds.slice(i*10,i*10+10),fc,add)}}

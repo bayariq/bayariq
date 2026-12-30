@@ -1162,8 +1162,13 @@ function yard(tp,n,bx,doors,fc,t,add){const ride=tp==='haj'||tp==='fur',out=Math
  for(let i=rd;i<out;i++){const T0=15+hash(i,31)*9,f=((t+hash(i,32)*40)/T0)%1,dr=doors[(i+Math.floor((t+hash(i,32)*40)/T0))%doors.length],sx=bx.x+12+hash(i+Math.floor((t+hash(i,32)*40)/T0)*7,33)*(bx.w-24),sy=bx.y+82+hash(i,34)*(bx.h-84);
   if(f<.24)continue;let u=f<.42?(f-.24)/.18:f<.82?1:1-(f-.82)/.18;const mv=f<.42||f>=.82,x=dr[0]+(sx-dr[0])*u,y=dr[1]+1+(sy-dr[1])*u,d=(sx-dr[0])*(f<.42?1:-1)<0;
   add(y,()=>{g.globalAlpha=Math.min(1,u*5);put(manSp('a'+tp+fc,{...SO[tp],belt:SO[tp].belt||fc,f:mv?Math.floor(t*5+i)%2:0}),x,y,(.72+.28*Math.min(1,u*3))*1.1,mv&&d);g.globalAlpha=1})}}
+/* في الليل: قدام كل خيمة نار صغيرة، والجنود جالسين حولها */
+function tentFires(tp,doors,fc,t,add,sit){const live=g.canvas&&g.canvas.id==='cv';for(let i=0;i<doors.length;i++){const x=doors[i][0]+5,y=doors[i][1]+30;
+ add(y,()=>{g.save();g.translate(x,y);g.scale(.7,.7);fire(0,0,t+i);g.restore()});
+ if(live){const m=g.getTransform(),q=m.transformPoint(new DOMPoint(x,y-3));GLOWS.push({x:q.x,y:q.y,r:46*m.a,k:.8})}
+ if(sit)[[-1,-.25],[1,-.25],[0,1]].forEach((a,j)=>{const px=x+a[0]*17,py=y+a[1]*10+2;add(py,()=>put(soldierSp(tp,fc,0,true),px,py+Math.sin(t*2+i+j)*.3,1,a[0]>0))})}}
 function armyScene(t,me,own){const L=armyLay(me),fc=FLAGC[me.color],items=[],add=(y,f)=>items.push({y,f});
- const din=own&&L.v;for(const tp in ABOX){const bx=ABOX[tp],n=own?tentsOf(me,tp):1,doors=tentRow(tp,n,bx,t,add);if(own&&!din)yard(tp,me.sol[tp],bx,doors,fc,t,add)} // عدد جيش غيرك ما ينشاف، لازم تكشفه بالطلائع
+ const din=own&&L.v,nk=nightK(hourNow());for(const tp in ABOX){const bx=ABOX[tp],n=own?tentsOf(me,tp):1,doors=tentRow(tp,n,bx,t,add);if(own&&!din&&nk<=.3)yard(tp,me.sol[tp],bx,doors,fc,t,add);if(nk>.3)tentFires(tp,doors,fc,t,add,!din&&(!own||me.sol[tp]>0))} // عدد جيش غيرك ما ينشاف، لازم تكشفه بالطلائع
  if(me.qs.some(q=>q.b==='barr')){add(124,()=>works(101,126,120,52,t));add(125,()=>works(299,126,120,52,t))}
  add(204,()=>fire(200,206,t));add(40,()=>{flag(14,50,t,fc,40);flag(386,50,t,fc,40)});
  if(din){const kinds=[];for(const k of Object.keys(SD))for(let i=0;i<me.sol[k];i++)kinds.push(k);const fed=!(me.eatDebt>.01);for(let i=0;i<L.v;i++){const r=Math.floor(i/3),m=Math.min(3,L.v-r*3);plate(200+(i%3-(m-1)/2)*128,548+r*112,48,Math.min(10,L.S-i*10),fed,t,i,kinds.slice(i*10,i*10+10),fc,add)}}
@@ -1875,7 +1880,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن المتن اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='d37135797f',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='533923068b',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1912,7 +1917,7 @@ function updGo(){try{localStorage.setItem('updTry',JSON.stringify({v:verNew,t:Da
 function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
  el.innerHTML='<span>'+IC('sparkle')+' نزل تحديث للعبة'+(updTried(verNew)?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=updGo}
-async function checkVer(force,boot){if(BUILD==='d37135797f')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force,boot){if(BUILD==='533923068b')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true;if(boot&&!updTried(v)){updGo();return}}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true,true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
@@ -2138,11 +2143,12 @@ async function giveShd(uid){const to=G.byUid[uid];if(!to)return;const olds=G.pla
 const SKY=[[0,62,74,138],[4.6,62,74,138],[5.4,170,150,205],[6.3,245,205,220],[7.2,255,255,255],[16.6,255,255,255],[17.4,255,214,160],[18.3,232,158,150],[19.2,62,74,138],[24,62,74,138]];
 function skyAt(h){for(let i=1;i<SKY.length;i++){const B=SKY[i];if(h<=B[0]){const A=SKY[i-1],k=(h-A[0])/(B[0]-A[0]||1),m=j=>A[j]+(B[j]-A[j])*k;return[m(1),m(2),m(3)]}}return SKY[0].slice(1)}
 const nightK=h=>{const s=skyAt(h);return Math.max(0,Math.min(1,(225-s[1])/(225-74)))};
-let GLOW=[];
-function drawSky(){const h=hourNow(),s=skyAt(h);if(s[0]>254&&s[1]>254&&s[2]>254){GLOW=[];return}const[a,b]=wld(0,0),[c,d]=wld(VWp,VHp);
+let GLOW=[],GLOWS=[];
+function drawSky(){const h=hourNow(),s=skyAt(h);if(s[0]>254&&s[1]>254&&s[2]>254){GLOW=[];GLOWS=[];return}const[a,b]=wld(0,0),[c,d]=wld(VWp,VHp);
  g.save();g.globalCompositeOperation='multiply';g.fillStyle='rgb('+(s[0]|0)+','+(s[1]|0)+','+(s[2]|0)+')';g.fillRect(a-10,b-10,c-a+20,d-b+20);
  const n=nightK(h);if(n>.02&&cam.z>=.1){g.globalCompositeOperation='lighter';const tt=performance.now()/1000;
-  for(const q of GLOW){const r=q.r*(1+Math.sin(tt*7+q.x)*.04),gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);gr.addColorStop(0,'rgba(255,170,70,'+(.42*n*q.k).toFixed(3)+')');gr.addColorStop(.45,'rgba(255,120,40,'+(.16*n*q.k).toFixed(3)+')');gr.addColorStop(1,'rgba(255,110,30,0)');g.fillStyle=gr;g.fillRect(q.x-r,q.y-r,2*r,2*r)}}
- g.restore();GLOW=[]}
+  for(const q of GLOW){const r=q.r*(1+Math.sin(tt*7+q.x)*.04),gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);gr.addColorStop(0,'rgba(255,170,70,'+(.42*n*q.k).toFixed(3)+')');gr.addColorStop(.45,'rgba(255,120,40,'+(.16*n*q.k).toFixed(3)+')');gr.addColorStop(1,'rgba(255,110,30,0)');g.fillStyle=gr;g.fillRect(q.x-r,q.y-r,2*r,2*r)}
+  g.setTransform(1,0,0,1,0,0);for(const q of GLOWS){const r=q.r,gr=g.createRadialGradient(q.x,q.y,0,q.x,q.y,r);gr.addColorStop(0,'rgba(255,170,70,'+(.42*n*q.k).toFixed(3)+')');gr.addColorStop(.45,'rgba(255,120,40,'+(.16*n*q.k).toFixed(3)+')');gr.addColorStop(1,'rgba(255,110,30,0)');g.fillStyle=gr;g.fillRect(q.x-r,q.y-r,2*r,2*r)}}
+ g.restore();GLOW=[];GLOWS=[]}
 
 </script>
