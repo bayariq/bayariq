@@ -222,7 +222,7 @@ function mazCompute1(n){const d=mzDef(n),t0=mzT(n),day=mzDayOf(t0),last=n===mzLa
  for(const u in en){const b=by[u]=by[u]||{w:[],l:[]},no=en[u].filter(x=>!b.w.some(w=>w.i===x.c.id)).sort((a,z)=>(vip(z.c)?1:0)-(vip(a.c)?1:0)||z.c.q-a.c.q),v=no.filter(x=>vip(x.c));b.w.sort((a,z)=>a.r-z.r);b.l=(v.length?v.slice(0,3):b.w.length?[]:no.slice(0,1)).map(x=>({c:x.c.name,x:x.c.sex==='m'?'m':x.st<3?'b':'f'}))}
  return{shoots,awards,by,day,last}}
 let mazBusy=false,mazErr='';
-/* كل شوط وقته الساعة ٩ المغرب. أول جهاز يشوفه انتهى يحسمه، ووثيقته تمنع التكرار. لو فات أكثر من ٧ أشواط بدون حسم، القديمة تنحفظ فاضية */
+/* كل شوط وقته الساعة ٩ الليل. أول جهاز يشوفه انتهى يحسمه، ووثيقته تمنع التكرار. لو فات أكثر من ٧ أشواط بدون حسم، القديمة تنحفظ فاضية */
 async function maybeMaz(){if(mazBusy||!G.me)return;const due=mzDue();if(!due.length)return;mazBusy=true;try{const sn=G.season.num,old=due.slice(0,-MZ_N),now=due.slice(-MZ_N);
  if(old.length)await wtxn([],old.map(n=>'maz/s'+sn+'_d'+n),(docs,ex,tx)=>{if(G.season.num!==sn)return false;for(const n of old){const key='maz/s'+sn+'_d'+n;if(!ex[key])tx.set(key,{season:sn,n,k:100+n,day:mzDayOf(mzT(n)),shoots:[],by:{},skip:1})}});
  for(const n of now){const r=mazCompute1(n),key='maz/s'+sn+'_d'+n;
