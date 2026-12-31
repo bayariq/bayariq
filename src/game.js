@@ -16,7 +16,7 @@ const swDur=(p,t)=>t*.7*(1-.05*swLvl(p));
 const acceptMod=(p,who)=>who==='shuwair'?-.10+.03*swLvl(p):.15;
 const acceptPr=(rel,hon,from,who)=>Math.max(.05,Math.min(.95,.25+rel/12+hon/8+acceptMod(from,who)));
 const TERM={peace:'عدم اعتداء',aid:'نجدة',trade:'تجارة'};
-const GRP=[[[0,1],'مفاريد'],[[2,3],'دق'],[[4],'جذاع'],[[5],'جل']];
+const GRP=[[[0,1],'مفاريد'],[[2,3,4],'دق'],[[5],'جل']];
 const ui={who:'sheikh',tgt:'',purp:'ally',t3:'',tp:1,ta:0,tt:0,fsel:'',msel:'',ssel:'',hcam:'',note:'',rep:'',stud:'',fem:'',ann:'',delc:'',newc:0};
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 const sheepCap=p=>20+20*(p.b.spen-1),fpCap=p=>p.b.fpen?1+2*p.b.fpen:0;
@@ -211,31 +211,22 @@ function renCard(){if(!ui.ren)return'';const k=G.me.camels.find(c=>c.id===ui.ren
  return'<div class="card"><h3><span>غيّر الاسم</span><span class="mut">'+(k.sp?'★ فردية':k.pd?'فحل منتج':'')+'</span></h3><div class="row"><input type="text" id="rn" data-k="rn" value="'+cleanName(ui.rn)+'" maxlength="20" placeholder="الاسم الجديد" style="flex:1;min-width:0"><button class="pri" data-act="rens">احفظ</button><button data-act="renx">إلغاء</button></div></div>'}
 function pC(){return renCard()+pC0()}
 /* ---- المزاين ---- */
-function mazCompute(k){const shoots=[],awards=[],by={},en={};for(const [stg,gn] of GRP)for(const sx of['m','f']){const rows=[];
-  for(const p of G.players){const ent=mazEnt(p,stg,sx);
-   for(const c of ent){(en[p.uid]=en[p.uid]||[]).push({c,st:stage(p,c)});let s=0;for(let j=0;j<5;j++)s+=Math.max(0,Math.min(100,c.q+(vip(c)?5:0)+rnd(12)-6));rows.push({p,c,s:Math.round(s/5*10)/10})}}
-  rows.sort((a,b)=>b.s-a.s);const n=shN(gn,sx);shoots.push({n,rows:rows.slice(0,3).map(r=>({o:r.p.name,c:r.c.name,s:r.s}))});
-  rows.slice(0,3).forEach((w,i)=>{const r=i+1;awards.push({uid:w.p.uid,cid:w.c.id,r,n,k,s:w.s,gold:i===0&&k<6?0:MAZ_P[i],dg:i===0&&k<6?1:0,win:i?0:1,msg:(i?'':'')+'«'+w.c.name+'» خذ'+(sx==='m'?'':'ت')+' المركز '+MAZ_R[i]+' في شوط '+n+(i===0&&k<6?' (+'+N(MZ_DAY)+' ذهب كل يوم لين المزاين الجاية، ووشاح)':MAZ_P[i]?' (+'+N(MAZ_P[i])+' ذهب ووشاح)':' (وشاح)')});(by[w.p.uid]=by[w.p.uid]||{w:[],l:[]}).w.push({c:w.c.name,i:w.c.id,n,r})})}
- /* شوط البندق: أجمل ١٠ نياق عند كل لاعب من أي عمر، والنتيجة معدل جمال العشر. اللي عنده أقل من ١٠ ما يدخل */
- {const rows=[];for(const p of G.players){if(mazOut(p))continue;const cs=p.camels.filter(c=>c.sex==='f').sort((a,b)=>b.q-a.q).slice(0,BQ_N);if(cs.length<BQ_N)continue;let t=0;for(const c of cs){let s=0;for(let j=0;j<5;j++)s+=Math.max(0,Math.min(100,c.q+(vip(c)?5:0)+rnd(12)-6));t+=s/5}rows.push({p,c:cs[0],s:Math.round(t/BQ_N*10)/10})}
-  rows.sort((a,b)=>b.s-a.s);const n=BQ_SH;shoots.push({n,rows:rows.slice(0,3).map(r=>({o:r.p.name,c:N(BQ_N)+' نياق',s:r.s}))});
-  rows.slice(0,3).forEach((w,i)=>{const r=i+1,dg=r===1&&k<6,gold=r===1?(dg?0:BQ_P[0]):r===2?BQ_P[1]:0;awards.push({uid:w.p.uid,cid:w.c.id,r,n,k,s:w.s,gold,bq:1,pg:dg?1:0,win:r===1?1:0,msg:'نياقك خذت المركز '+MAZ_R[i]+' في '+n+(dg?' (+'+N(BQ_P[0])+' ذهب كل يوم لين المزاين الجاية)':gold?' (+'+N(gold)+' ذهب)':' (وشاح على «'+w.c.name+'»)')});(by[w.p.uid]=by[w.p.uid]||{w:[],l:[]}).w.push({c:'نياقك',i:-1,n,r,bq:1})})}
- /* اللي ما خذوا مركز: الفرديات والفحول المنتجة، وإذا ما فاز بشي نذكر أجمل وحدة دخلت */
+/* حساب شوط واحد: n رقم الشوط في الموسم */
+function mazCompute1(n){const d=mzDef(n),t0=mzT(n),day=mzDayOf(t0),last=n===mzLastN(),shoots=[],awards=[],by={},en={};
+ if(d==='bq'){const rows=[];for(const p of G.players){if(mazOut(p))continue;const cs=p.camels.filter(c=>c.sex==='f').sort((a,b)=>b.q-a.q).slice(0,BQ_N);if(cs.length<BQ_N)continue;let t=0;for(const c of cs){let s=0;for(let j=0;j<5;j++)s+=Math.max(0,Math.min(100,c.q+(vip(c)?5:0)+rnd(12)-6));t+=s/5}rows.push({p,c:cs[0],s:Math.round(t/BQ_N*10)/10})}
+  rows.sort((a,b)=>b.s-a.s);const nm=BQ_SH;shoots.push({n:nm,rows:rows.slice(0,3).map(r=>({o:r.p.name,c:N(BQ_N)+' نياق',s:r.s}))});
+  rows.slice(0,3).forEach((w,i)=>{const r=i+1,dg=r===1&&!last,gold=r===1?(dg?0:BQ_P[0]):r===2?BQ_P[1]:0;awards.push({uid:w.p.uid,cid:w.c.id,r,n:nm,d:day,t0,s:w.s,gold,bq:1,pg:dg?1:0,win:r===1?1:0,msg:'نياقك خذت المركز '+MAZ_R[i]+' في '+nm+(dg?' (+'+N(BQ_P[0])+' ذهب كل يوم لين يرجع شوط البندق)':gold?' (+'+N(gold)+' ذهب)':' (وشاح على «'+w.c.name+'»)')});(by[w.p.uid]=by[w.p.uid]||{w:[],l:[]}).w.push({c:'نياقك',i:-1,n:nm,r,bq:1})})}
+ else{const [stg,gn,sx]=d,rows=[];for(const p of G.players){const ent=mazEnt(p,stg,sx);for(const c of ent){(en[p.uid]=en[p.uid]||[]).push({c,st:stage(p,c)});let s=0;for(let j=0;j<5;j++)s+=Math.max(0,Math.min(100,c.q+(vip(c)?5:0)+rnd(12)-6));rows.push({p,c,s:Math.round(s/5*10)/10})}}
+  rows.sort((a,b)=>b.s-a.s);const nm=shN(gn,sx);shoots.push({n:nm,rows:rows.slice(0,3).map(r=>({o:r.p.name,c:r.c.name,s:r.s}))});
+  rows.slice(0,3).forEach((w,i)=>{const r=i+1,dg=i===0&&!last;awards.push({uid:w.p.uid,cid:w.c.id,r,n:nm,d:day,t0,s:w.s,gold:dg?0:MAZ_P[i],dg:dg?1:0,win:i?0:1,msg:'«'+w.c.name+'» خذ'+(sx==='m'?'':'ت')+' المركز '+MAZ_R[i]+' في شوط '+nm+(dg?' (+'+N(MZ_DAY)+' ذهب كل يوم لين يرجع الشوط، ووشاح)':MAZ_P[i]?' (+'+N(MAZ_P[i])+' ذهب ووشاح)':' (وشاح)')});(by[w.p.uid]=by[w.p.uid]||{w:[],l:[]}).w.push({c:w.c.name,i:w.c.id,n:nm,r})})}
  for(const u in en){const b=by[u]=by[u]||{w:[],l:[]},no=en[u].filter(x=>!b.w.some(w=>w.i===x.c.id)).sort((a,z)=>(vip(z.c)?1:0)-(vip(a.c)?1:0)||z.c.q-a.c.q),v=no.filter(x=>vip(x.c));b.w.sort((a,z)=>a.r-z.r);b.l=(v.length?v.slice(0,3):b.w.length?[]:no.slice(0,1)).map(x=>({c:x.c.name,x:x.c.sex==='m'?'m':x.st<3?'b':'f'}))}
- return{shoots,awards,by}}
+ return{shoots,awards,by,day,last}}
 let mazBusy=false,mazErr='';
-async function maybeMaz(){if(mazBusy||!G.me)return;const done=G.maz.length;let lastK=done;while(lastK<6&&G.now>=120*(lastK+1))lastK++;if(lastK<=done)return;mazBusy=true;try{const sn=G.season.num;
- /* هل مزاين الأخير (يوم ٣٠) انجازت جوائزه من قبل؟ بالمجدول القديم وثيقته k=3 وday=30. لو انجاز، كل المستحق الباقي يُتخطى بصمت ولا تتكرر الجوائز */
- let finDone=G.maz.some(m=>(m.day||0)>=30);
- if(!finDone&&done<3){const od=await DB.get('maz/s'+sn+'_3').catch(()=>null);if(od&&od.season===sn&&(od.day||0)>=30)finDone=true}
- /* ولو وثيقة آخر مستحق موجودة بالقاعدة أصلاً (انحسم من جهاز ثانٍ وعرضنا المحلي متأخر) لا نعيد حسابه ولا جوائزه */
- let lastDone=false;
- if(!finDone){const ld=await DB.get('maz/s'+sn+'_'+lastK).catch(()=>null);if(ld&&ld.season===sn)lastDone=true}
- /* اللحاق المتأخر: أكثر من مزاين مستحق بدورة حسم وحدة (تغيير جدول أو غياب طويل) — الوسيطة تُتخطى بدون جوائز: لا ذهب ولا انتصارات ولا أوشحة ولا أخبار، وثيقة فاضية تقدّم العداد بس. والأخير وحده ينحسم بجوائزه */
- const upto=(finDone||lastDone)?lastK:lastK-1,sk=[];for(let k=done+1;k<=upto;k++)sk.push(k);
- if(sk.length)await wtxn([],sk.map(k=>'maz/s'+sn+'_'+k),(docs,ex,tx)=>{if(G.season.num!==sn)return false;for(const k of sk){const key='maz/s'+sn+'_'+k;if(!ex[key])tx.set(key,{season:sn,k,day:k*5,shoots:[],by:{},skip:1})}});
- if(!finDone&&!lastDone){const k=lastK,r=mazCompute(k),key='maz/s'+sn+'_'+k,okey='maz/s'+sn+'_3';
-  await wtxn(r.awards.map(a=>a.uid),[key,okey],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;if(k===6&&ex[okey]&&(ex[okey].day||0)>=30)return false;tx.set(key,{season:sn,k,day:k*5,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;if(!a.bq||a.r===3)giveSash(p,a);if(a.dg)mzGive(p,a,k);if(a.pg)p.bqd={nx:120*k+24,un:120*k+120};log(p,a.msg);if(a.r===1&&a.bq)newsTx(tx,'m'+sn+'_'+k+'_bq','maz','medal','نياق '+p.name+' خذت المركز الأول في '+BQ_SH);else if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_'+k+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}})}
+/* كل شوط وقته الساعة ٩ المغرب. أول جهاز يشوفه انتهى يحسمه، ووثيقته تمنع التكرار. لو فات أكثر من ٧ أشواط بدون حسم، القديمة تنحفظ فاضية */
+async function maybeMaz(){if(mazBusy||!G.me)return;const due=mzDue();if(!due.length)return;mazBusy=true;try{const sn=G.season.num,old=due.slice(0,-MZ_N),now=due.slice(-MZ_N);
+ if(old.length)await wtxn([],old.map(n=>'maz/s'+sn+'_d'+n),(docs,ex,tx)=>{if(G.season.num!==sn)return false;for(const n of old){const key='maz/s'+sn+'_d'+n;if(!ex[key])tx.set(key,{season:sn,n,k:100+n,day:mzDayOf(mzT(n)),shoots:[],by:{},skip:1})}});
+ for(const n of now){const r=mazCompute1(n),key='maz/s'+sn+'_d'+n;
+  await wtxn(r.awards.map(a=>a.uid),[key],(docs,ex,tx)=>{if(ex[key]||G.season.num!==sn)return false;tx.set(key,{season:sn,n,k:100+n,day:r.day,last:r.last?1:0,shoots:r.shoots,by:r.by});for(const a of r.awards){const p=docs[a.uid];if(!p)continue;p.gold+=a.gold;p.wins+=a.win;if(!a.bq||a.r===3)giveSash(p,a);if(a.dg)mzGive(p,a);if(a.pg)p.bqd={nx:a.t0+24,un:a.t0+24*MZ_N};log(p,a.msg);if(a.r===1&&a.bq)newsTx(tx,'m'+sn+'_d'+n+'_bq','maz','medal','نياق '+p.name+' خذت المركز الأول في '+BQ_SH);else if(a.r===1){const cm=p.camels.find(c=>c.id===a.cid);newsTx(tx,'m'+sn+'_d'+n+'_'+a.cid,'maz','medal','خذ'+(cm&&cm.sex==='m'?'':'ت')+' «'+(cm?cm.name:'')+'» ل'+p.name+' المركز الأول في شوط '+a.n)}}})}
  mazErr=''}catch(e){console.warn(e);mazErr=(e&&e.code)||String(e&&e.message||e)}finally{mazBusy=false}}
 /* ---- مزاد الفرديات المميزة (كل ٣ أيام، ٢٤ ساعة، يتمدد ساعة لو زايد أحد بآخر ساعة) ---- */
 const AK={stud:'فحل منتج',special:'ناقة فردية مميزة'};

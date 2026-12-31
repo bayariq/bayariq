@@ -34,9 +34,9 @@ function dailyTask(p,k){if(!p||p.season!==G.season.num)return false;const dy=dai
 function guestDaily(p){const dy=dailyOf(p);if(!evIs('guest')||dy.guest||p.sheep<2)return false;dy.guest=1;p.sheep-=2;p.gold+=45;p.xp+=5;log(p,'أكرمت الضيف العابر، وترك لك ٤٥ ذهب وخبرة');return true}
 function nextGoal(p){if(p.b.tent<3){const c=cost(p.b.tent+1,'tent').g;return{t:'ارفع الخيمة لمستوى ٣ ويفتح لك شوير',left:Math.max(0,c-p.gold),unit:'ذهب'}}
  const ups=Object.keys(BN).filter(b=>p.b[b]<10&&p.b[b]+1<=Math.max(p.b.tent,b==='tent'?10:0)&&!p.qs.some(q=>q.b===b)).map(b=>({b,c:cost(p.b[b]+1,b).g})).sort((a,b)=>a.c-b.c);
- const mazAt=[120,240,360,480,600,720].find(x=>x>G.now);
+ const mzn=mzNextN(),mazAt=mzn!=null?mzT(mzn):0;
  if(ups.length&&p.gold>=ups[0].c)return{t:'تقدر ترقّي '+BN[ups[0].b]+' الحين بـ '+N(ups[0].c)+' ذهب',left:0,unit:''};
- if(mazAt&&mazAt-G.now<=48)return{t:'المزاين الجاي بعد '+T(mazAt-G.now)+'، جهّز أجمل إبلك',left:0,unit:''};
+ if(mazAt&&mazAt-G.now<=12)return{t:mzName(mzDef(mzn))+' بعد '+T(mazAt-G.now)+'، جهّز أجمل إبلك',left:0,unit:''};
  if(ups.length)return{t:'رقّ '+BN[ups[0].b]+' بـ '+N(ups[0].c)+' ذهب',left:ups[0].c-p.gold,unit:'ذهب'};
  return{t:'حافظ على صدارة الترتيب لين نهاية الموسم',left:0,unit:''}}
 function dailyCard(){const me=G.me;if(!me||G.now>=SEASON)return'';const dy=dailyOf(me),ev=dailyEvent(),d=dayIdx(),claimed=dy.last===d,st=claimed?dy.streak:streakNext(me),slot=((st-1)%7)+1,r=STREAK_R[slot-1],done=DAILY_TASKS.filter(t=>dy.tasks[t[0]]).length,goal=nextGoal(me);
