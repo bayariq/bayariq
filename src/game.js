@@ -145,11 +145,11 @@ async function doSend(tg){if(!tg)return;if(G.now>=SEASON)return;const me=G.me;le
  const alp=me.alId?['alliances/'+me.alId]:[];
  await wtxn([me.uid,tg.uid],alp,(docs,ex,tx)=>{const p=docs[me.uid],t=docs[tg.uid];if(!t){msg='اللاعب مو موجود';return false}msg=mkAttack(tx,p,t,armyOf(G.me),alp.length?ex[alp[0]]:null,selLead);if(msg)return false});if(!msg){selArmy=null;selLead=false}
  if(msg){log(G.me,msg);await save();refresh()}else flyRoute(me.uid,tg.uid)}
-function battleDocs(a,d,army,allies,docs,ctx){const lead=!!(ctx&&ctx.lead),A=attPower(army)*(1+rankBonus(a)+(lead?a.shB||0:0))*a.eff+a.aidBonus;a.aidBonus=0;const Dv=defense(d,allies),D0={...d.sol},fg={ts:Date.now(),w:0,au:a.uid,du:d.uid,an:a.name,dn:d.name,ac:a.color,dc:d.color,army:{...army},df:D0,na:sum(army),nd:sum(D0),tw:d.b.tower,la:0,ld:0,c:0,g:0};
+function battleDocs(a,d,army,allies,docs,ctx){const lead=!!(ctx&&ctx.lead),A=attPower(army)*(1+rankBonus(a)+(lead?a.shB||0:0))*a.eff+a.aidBonus;a.aidBonus=0;const Dv=defense(d,allies),D0={...d.sol},fg={ts:Date.now(),w:0,au:a.uid,du:d.uid,an:a.name,dn:d.name,ac:a.color,dc:d.color,army:{...army},df:D0,na:sum(army),nd:sum(D0),tw:d.b.tower,la:0,ld:0,c:0,g:0,hid:A<.2*Dv?1:0};
  if(A>Dv){const lost=Math.min(.9,Dv/A*.3),back={};for(const k in army)back[k]=Math.ceil(army[k]*(1-lost));
-  const rn=raidCount(a,d.uid),fac=1,nC=Math.floor(d.camels.length*(d.released?.2:.1)*fac),strong=A>Dv*(1.2+.1*d.b.fpen),pool=d.camels.filter(c=>strong||!c.fp);
+  const oc=((ctx&&ctx.offs)||[]).map(o=>Object.assign(o.camel,{_of:o})),rn=raidCount(a,d.uid),fac=1,nC=Math.floor((d.camels.length+oc.length)*(d.released?.2:.1)*fac),strong=A>Dv*(1.2+.1*d.b.fpen),pool=d.camels.concat(oc).filter(c=>strong||!c.fp);
   if(strong)pool.sort((x,y)=>(y.fp?1:0)-(x.fp?1:0)||Math.random()-.5);else pool.sort(()=>Math.random()-.5);
-  const ls=pool.slice(0,nC);d.camels=d.camels.filter(c=>!ls.includes(c));ls.forEach(c=>{c.fp=false;c.hold=true;c.auto=false;c.ent=false});
+  const ls=pool.slice(0,nC);d.camels=d.camels.filter(c=>!ls.includes(c));for(const c of oc){const o=c._of;delete c._of;if(ls.includes(c)&&ctx.tx){o.state='raid';o.by=a.uid;o.camel={...c};ctx.tx.set('offers/'+o.id,o);log(d,'«'+c.name+'» انتهبت من السوق وهي معروضة')}}ls.forEach(c=>{c.fp=false;c.hold=true;c.auto=false;c.ent=false});
   addRaid(a,d.uid);fg.rn=rn;const g=Math.floor(d.gold*.1*(1-.05*(d.b.store-1))*fac);d.gold-=g;for(const k in d.sol)if(k!=='tal')d.sol[k]=Math.floor(d.sol[k]*.7);
   a.xp+=Math.ceil(Dv/100)+5;a.wins++;d.raidedBy={by:a.uid,name:a.name,g,at:G.now};a.ret.push({at:G.now+dist(a,d),dep:G.now,fr:d.uid,army:back,camels:ls,gold:g,rp:{w:1,nm:d.name,sent:sum(army),f:fg}});if(lead){const c=Dv>=.7*A;if(c)a.shB=Math.min(.2,(a.shB||0)+.02);a.ret[a.ret.length-1].rp.ld={c:c?1:0,b:a.shB||0}}fg.w=1;fg.la=sum(army)-sum(back);fg.ld=sum(D0)-sum(d.sol);fg.c=ls.length;fg.g=g;fg.fr=breakCap(d,docs,a);
   if(ctx&&ctx.tx&&(g>0||ls.length))newsTx(ctx.tx,'b'+fg.ts,'war','swords','كسر '+a.name+' مخيم '+d.name+' وغنم '+[g?N(g)+' ذهب':'',ls.length?camelsN(ls.length):''].filter(Boolean).join(' و')+(ls.some(vip)?'، منها '+ls.filter(vip).map(c=>'«'+c.name+'» ★').join(' و'):''));
@@ -162,10 +162,11 @@ function battleDocs(a,d,army,allies,docs,ctx){const lead=!!(ctx&&ctx.lead),A=att
   log(a,'فشل هجومك على '+d.name);log(d,'صددت هجوم '+a.name)}
  d.fights=(d.fights||[]).filter(f=>Date.now()-f.ts<6e5).slice(-2).concat(fg)}
 async function resolveAttack(id){const a0=G.att.find(x=>x.id===id);if(!a0)return;const D0=G.byUid[a0.to.uid],al=D0&&alOf(D0);const extra=(al?al.mem.map(m=>m.uid):[]).concat(D0?cpL(D0).map(c=>c.u):[]);
- await wtxn([a0.from.uid,a0.to.uid,...extra],['attacks/'+id,newsMetaPath()].concat(al?['alliances/'+al.id]:[]),(docs,ex,tx)=>{const a=ex['attacks/'+id];if(!a||a.state!=='go'||!inSeason(a)||gnow()<a.at)return false;a.state='done';tx.set('attacks/'+id,a);
+ const offP=OFFERS.filter(o=>o.uid===a0.to.uid).map(o=>'offers/'+o.id);
+ await wtxn([a0.from.uid,a0.to.uid,...extra],['attacks/'+id,newsMetaPath(),...offP].concat(al?['alliances/'+al.id]:[]),(docs,ex,tx)=>{const a=ex['attacks/'+id];if(!a||a.state!=='go'||!inSeason(a)||gnow()<a.at)return false;a.state='done';tx.set('attacks/'+id,a);
   const A=docs[a.from],D=docs[a.to];if(!A)return;if(!D||D.season!==A.season){A.ret.push({at:G.now,army:a.army,camels:[],gold:0});return}
   const na=sum(a.army),meta=ex[newsMetaPath()]||{max:0},big=na>(meta.max||0);if(big)tx.set(newsMetaPath(),{season:G.season.num,max:na});
-  const ald=al?ex['alliances/'+al.id]:null,allies=ald&&ald.terms.includes('aid')?ald.mem.filter(m=>m.uid!==D.uid).map(m=>docs[m.uid]).filter(Boolean):[];battleDocs(A,D,a.army,allies,docs,{tx,big,lead:!!a.lead})})}
+  const ald=al?ex['alliances/'+al.id]:null,allies=ald&&ald.terms.includes('aid')?ald.mem.filter(m=>m.uid!==D.uid).map(m=>docs[m.uid]).filter(Boolean):[];battleDocs(A,D,a.army,allies,docs,{tx,big,lead:!!a.lead,offs:offP.map(p=>ex[p]).filter(o=>o&&o.state==='open'&&o.uid===D.uid&&o.season===G.season.num&&o.camel)})})}
 /* ---- الزيارة والتحالف ---- */
 const cleanNote=s=>String(s||'').replace(/[<>"'`&\\]/g,'').replace(/\s+/g,' ').trim().slice(0,140);
 const WAIT_H=6; // أقصى انتظار للشيخ عند المضيف
