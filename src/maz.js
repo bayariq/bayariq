@@ -20,7 +20,7 @@ function flagCard(f){if(f.shd)return shdCard(f);const p=G.byUid[f.uid];if(!p)ret
 const WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function realAt(h){const d=new Date(Date.now()+(h-G.now)/G.season.scale*3.6e6+3*3.6e6),H=d.getUTCHours(),M=d.getUTCMinutes();return WD[d.getUTCDay()]+' '+N(H%12||12)+(M?':'+(M<10?'٠':'')+N(M):'')+(H<12?' ص':' م')}
 /* ---- شوط كل يوم: الساعة ٩ المغرب، بالدور ---- */
-const MZ_ROT=[[[0,1],'مفاريد','m'],[[0,1],'مفاريد','f'],[[2,3,4],'دق','m'],[[2,3,4],'دق','f'],[[5],'جل','m'],[[5],'جل','f'],'bq'],MZ_N=MZ_ROT.length,MZ_H=21,MZ_FROM={3:240};
+const MZ_ROT=[[[0,1],'مفاريد','m'],[[0,1],'مفاريد','f'],[[2,3,4],'دق','m'],[[2,3,4],'دق','f'],[[5],'جل','m'],[[5],'جل','f'],'bq'],MZ_N=MZ_ROT.length,MZ_H=21,MZ_FROM={3:250};
 const mzOff=()=>((MZ_H-clockH(0))%24+24)%24,mzT=n=>mzOff()+24*n,mzDayOf=t=>Math.floor(t/24)+1;
 const mzN0=()=>Math.max(0,Math.ceil(((MZ_FROM[G.season.num]||0)-mzOff())/24)),mzLastN=()=>Math.ceil((SEASON-mzOff())/24)-1;
 const mzDef=n=>MZ_ROT[((n-mzN0())%MZ_N+MZ_N)%MZ_N],mzName=d=>d==='bq'?BQ_SH:'شوط '+shN(d[1],d[2]);
