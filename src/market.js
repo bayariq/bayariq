@@ -2,7 +2,7 @@
 /* ===== سوق اللاعبين: كل لاعب يعرض ناقته بسعره ===== */
 let OFFERS=[],offErr='';
 const OFF_MAX=3,offRange=c=>[Math.max(10,Math.round(price(c)*.5)),Math.round(price(c)*3)]; // حد للسعر عشان ما ينقلون الذهب بين بعض ببيع وهمي
-async function offerCamel(id,pr){const me=G.me,k=me.camels.find(c=>c.id===id);if(!k)return'اختر الناقة';const[a,b]=offRange(k);pr=Math.round(pr);if(!(pr>=a&&pr<=b))return'السعر لازم يكون بين '+N(a)+' و'+N(b)+' ذهب';if(OFFERS.filter(o=>o.uid===me.uid).length>=OFF_MAX)return'عندك '+N(OFF_MAX)+' عروض، الغِ واحد منها أول';
+async function offerCamel(id,pr){const me=G.me,k=me.camels.find(c=>c.id===id&&!sbOn(me,c));if(!k)return'اختر الناقة';const[a,b]=offRange(k);pr=Math.round(pr);if(!(pr>=a&&pr<=b))return'السعر لازم يكون بين '+N(a)+' و'+N(b)+' ذهب';if(OFFERS.filter(o=>o.uid===me.uid).length>=OFF_MAX)return'عندك '+N(OFF_MAX)+' عروض، الغِ واحد منها أول';
  let err='';const oid='o'+nid();await wtxn([me.uid],[],(docs,ex,tx)=>{const p=docs[me.uid],i=p.camels.findIndex(c=>c.id===id);if(i<0){err='الناقة مو موجودة';return false}const c=p.camels.splice(i,1)[0];c.fp=false;c.ent=false;c.hold=false;tx.set('offers/'+oid,{id:oid,season:G.season.num,uid:p.uid,name:p.name,camel:c,price:pr,state:'open'});log(p,'عرضت '+c.name+' للبيع بـ '+N(pr)+' ذهب')});return err}
 async function cancelOffer(id){await wtxn([G.uid],['offers/'+id],(docs,ex,tx)=>{const o=ex['offers/'+id],p=docs[G.uid];if(!o||o.state!=='open'||o.uid!==G.uid||o.season!==G.season.num)return false;o.state='back';tx.set('offers/'+id,o);p.camels.push(o.camel);log(p,'رجعت '+o.camel.name+' من السوق')})}
 async function buyOffer(id){const o0=OFFERS.find(o=>o.id===id);if(!o0||o0.uid===G.uid)return'';let err='';

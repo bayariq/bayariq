@@ -7,7 +7,7 @@ const shAges=(stg,sx)=>(sx==='m'?STG:STGF).filter((x,i)=>stg.includes(i)).join('
 /* اللي يدخلون للاعب في الشوط */
 /* حساب الأداري ما يدخل المزاين */
 const mazOut=p=>!!p&&(ADMIN_UID?p.uid===ADMIN_UID:p.name===ADMIN);
-function mazEnt(p,stg,sx){if(mazOut(p))return[];const cs=p.camels.filter(c=>c.sex===sx&&stg.includes(stage(p,c))).sort((a,b)=>b.q-a.q);return p.autoEnter===false?cs.filter(c=>c.ent):cs.filter((c,i)=>i<3||c.ent)}
+function mazEnt(p,stg,sx){if(mazOut(p))return[];const cs=p.camels.filter(c=>c.sex===sx&&!sbOn(p,c)&&stg.includes(stage(p,c))).sort((a,b)=>b.q-a.q);return p.autoEnter===false?cs.filter(c=>c.ent):cs.filter((c,i)=>i<3||c.ent)}
 const sashTxt=k=>k.sash?'المركز '+MAZ_R[k.sash.r-1]+' في '+k.sash.n:'';
 const sashTag=k=>k.sash?'<br><span class="stag s'+k.sash.r+'">'+IC('sash')+' '+sashTxt(k)+'</span>':'';
 /* الوشاح ما ينشال، ويبقى الأعلى إذا فازت أكثر من مرة */
