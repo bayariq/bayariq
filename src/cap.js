@@ -24,8 +24,10 @@ const pctT=P=>N(Math.round(P*100))+'٪';
 const addSol=(p,n)=>{for(const k in n||{})p.sol[k]=(p.sol[k]||0)+(n[k]||0)};
 function takeRiders(p,nn){const n={fur:Math.max(0,Math.min(nn,p.sol.fur||0))};n.haj=Math.max(0,Math.min(nn-n.fur,p.sol.haj||0));p.sol.fur-=n.fur;p.sol.haj-=n.haj;return n}
 /* ليش ما أقدر؟ (فاضي = أقدر). نفس الفحص هنا وفي المعاملة */
+/* كم مرة نهب نفس اللاعب اليوم: ٣ بالكثير، شيخه وشويره مع بعض */
+const ROB_DAY=3,rbN=(me,u)=>{const r=(me.rb||{})[u];return r==null?0:typeof r==='number'?(r===dayNo()?1:0):(r.d===dayNo()?r.n:0)};
 function grabWhy(me,p,kind,who){if(sameDev(me,p))return'من نفس الجوال';if(me.alId&&me.alId===p.alId)return'حليفك';if((me.truce||{})[p.name]>G.now)return'بينكم هدنة';if(prot(p))return'صاحبه لاعب جديد محمي';
- if(me.pt&&G.now<me.pt.end)return'فرسانك طالعين';if(kind==='rob'&&(me.rb||{})[p.uid]===dayNo())return'نهبت '+(who==='shuwair'?'شويره':'شيخه')+' اليوم';
+ if(me.pt&&G.now<me.pt.end)return'فرسانك طالعين';if(kind==='rob'&&rbN(me,p.uid)>=ROB_DAY)return'نهبت '+p.name+' '+N(ROB_DAY)+' مرات اليوم، الحد '+N(ROB_DAY)+' باليوم';
  if(kind==='cap'){if(cpL(me).length>=capMax(me))return'عندك '+N(cpL(me).length)+' أسرى، وهذا حدك (يزيد مع البرج)';if((who==='shuwair'?p.swFree:p.capFree)>G.now)return'توه انفك من الأسر'}if(riders(me)<1)return'تحتاج فارس أو هجّان في مخيمك';return''}
 function grabNow(p,who){const i=tripInfo(p,who),h=tripTo(p,who),sw=who==='shuwair';if(!i||p===G.me)return'راح '+(sw?'الشوير':'الشيخ');if(i.ph==='hold')return'فرسان '+i.nm+' سبقوك له';if(h==='MJ'&&i.ph==='wait')return'في مخيم الشيوخ، والمكان أمان';if(h!==G.uid&&i.ph==='wait')return'في ضيافة '+((G.byUid[h]||{}).name||'غيرك');if(h===G.uid&&i.ph==='wait')return'';const q=tripAt(p,i,who);return q&&inView(q.x,q.y)?'':'بعيد عن مدى برجك'}
 /* يرجع من الأسر لبيته */
@@ -61,7 +63,7 @@ function grabTx(docs,ex,tx,by,uid,vid,kind,r,nn,who){const sw=who==='shuwair',me
  /* الرجعة بالأسير أبطأ، وما تقل عن ساعة */
  const back=kind==='cap'?Math.max(1,ride*1.5):ride,end=te+back;
  me.pt={k:kind,w:sw?1:0,u:uid,nm:p.name,n,dep:G.now,at:te,end,x:px,y:py,s:0,cs:[],tx:goods,res:efT};
- if(kind==='rob'){me.pt.s=tr.bs||0;me.pt.cs=show.map(c=>({...c,fp:false,ent:false,hold:false}));if(cam)p.camels=p.camels.filter(c=>c!==cam);tr.bs=0;tr.bc=null;tr.bl=[];tr.cargo='';tr.mad=1;tr.rob=me.name;const rb={};for(const k in me.rb||{})if(me.rb[k]>=dayNo())rb[k]=me.rb[k];rb[uid]=dayNo();me.rb=rb;return''}
+ if(kind==='rob'){me.pt.s=tr.bs||0;me.pt.cs=show.map(c=>({...c,fp:false,ent:false,hold:false}));if(cam)p.camels=p.camels.filter(c=>c!==cam);tr.bs=0;tr.bc=null;tr.bl=[];tr.cargo='';tr.mad=1;tr.rob=me.name;const rb={};for(const k in me.rb||{})if(rbN(me,k))rb[k]=me.rb[k];rb[uid]={d:dayNo(),n:rbN(me,uid)+1};me.rb=rb;return''}
  const e=end+CAP_H,RR=sw?RANS_W:RANS,cp={by,nm:me.name,at:te,arr:end,end:e,bd:sDist(p,me),r:RR.includes(r)?r:(sw?100:200),g:guest?1:0,w:sw?1:0};if(sw){p.swcap=cp;p.swAway=e+cp.bd}else{p.cap=cp;p.away=e+cp.bd}me.cp=cpL(me).concat({u:uid,nm:p.name,arr:end,end:e,g:guest?1:0,w:sw?1:0});
  newsTx(tx,'c'+vid,'cap','chain','فرسان '+me.name+' أسروا '+nm2+' وربطوه جنب الخيمة، والفدية '+N(cp.r)+' ذهب');
  if(guest){const x=Math.ceil(me.xp*.2);me.xp-=x;me.shame={t:te,nm:p.name,w:sw?1:0};log(me,'منقود! تعرضت لضيفك، ونقصت خبرتك '+N(x))}return''}
