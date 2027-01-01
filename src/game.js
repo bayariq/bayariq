@@ -160,6 +160,7 @@ function battleDocs(a,d,army,allies,docs,ctx){const lead=!!(ctx&&ctx.lead),A=att
   if(ctx&&ctx.tx&&fg.na>=150)newsTx(ctx.tx,'b'+fg.ts+'r','repel','shield',ctx.big?'صدّ '+d.name+' أكبر جيش بالموسم: جيش '+a.name+' بـ'+N(fg.na)+' جندي وانكسر':'صدّ '+d.name+' هجوم '+a.name+' الكبير بـ'+N(fg.na)+' جندي');
   if(lead){a.shB=Math.max(-.1,(a.shB||0)-.04);if(!a.cap&&cpL(d).length<capMax(d)){const bd=sDist(a,d);a.cap={by:d.uid,nm:d.name,at:G.now,arr:G.now,end:G.now+CAP_H,bd,r:200,g:0};a.away=a.cap.end+bd;d.cp=cpL(d).concat({u:a.uid,nm:a.name,arr:G.now,end:a.cap.end,g:0});rp.ld={c:0,b:a.shB,cap:1};log(d,'انأسر شيخ '+a.name+' وهو يقود الغزو، ومربوط جنب خيمتك');if(ctx.tx)newsTx(ctx.tx,'b'+fg.ts+'c','cap','chain','انكسر غزو '+a.name+' على '+d.name+'، وانأسر شيخه وهو يقوده')}else{a.away=G.now+dist(a,d);rp.ld={c:0,b:a.shB,cap:0}}}else if(!a.cap&&Math.random()<.25){const o=a.shn;a.shn=pick(SHN.filter(x=>x!==o));rp.dead=o;log(a,'مات الشيخ '+o+' بالمعركة وتولى الشيخ '+a.shn)}
   log(a,'فشل هجومك على '+d.name);log(d,'صددت هجوم '+a.name)}
+ if(ctx&&ctx.tx)repTx(ctx.tx,{kd:'camp',an:a.name,dn:d.name,A:{...army},D:fg.w?D0:null,w:fg.w,la:fg.la,ld:fg.ld,hid:fg.hid,loot:fg.w?[fg.c?camelsN(fg.c):'',fg.g?N(fg.g)+' ذهب':''].filter(Boolean).join(' و'):''});
  d.fights=(d.fights||[]).filter(f=>Date.now()-f.ts<3.66e6).slice(-4).concat(fg)}
 async function resolveAttack(id){const a0=G.att.find(x=>x.id===id);if(!a0)return;const D0=G.byUid[a0.to.uid],al=D0&&alOf(D0);const extra=(al?al.mem.map(m=>m.uid):[]).concat(D0?cpL(D0).map(c=>c.u):[]);
  const offP=OFFERS.filter(o=>o.uid===a0.to.uid).map(o=>'offers/'+o.id);
@@ -254,7 +255,7 @@ function pK(){const me=G.me;let h='';const open=G.auc.filter(a=>a.state==='open'
  return feedCard(me)+pOffers()+h+pK0()}
 /* ---- حل الأحداث المستحقة ---- */
 const busy={};
-async function resolveDue(){if(!G.me)return;if(G.now>=SEASON){const sv=G.now;G.now=SEASON;try{await maybeMaz()}finally{G.now=sv}return}
+async function resolveDue(){try{await fzDeliver()}catch(e){console.warn(e)}if(!G.me)return;if(G.now>=SEASON){const sv=G.now;G.now=SEASON;try{await maybeMaz()}finally{G.now=sv}return}
  for(const a of G.att){if(G.now>=a.at&&!busy[a.id]){busy[a.id]=1;try{await resolveAttack(a.id)}catch(e){console.warn(e)}finally{delete busy[a.id]}}}
  for(const q of G.players){const r=q.rs,kk='rs'+q.uid;if(r&&r.ph==='go'&&G.now>=r.at&&(q===G.me||r.cap===G.uid||r.v===G.uid||r.lid&&G.me.pt&&G.me.pt.lid===r.lid)&&!busy[kk]){busy[kk]=1;try{await resolveRescue(q.uid)}catch(e){console.warn(e)}finally{delete busy[kk]}}}
  for(const q of G.players)for(const who of['sheikh','shuwair']){const r=sbTrip(q,who),kk='sa'+q.uid+who;if(r&&!r.back&&G.now>=r.at&&(q===G.me||r.to===G.uid)&&!busy[kk]){busy[kk]=1;try{await sbArrive(q.uid,who)}catch(e){console.warn(e)}finally{delete busy[kk]}}}
@@ -531,7 +532,7 @@ addEventListener('input',e=>{const d=e.target.dataset||{};if(!G.me)return;
 function scoutBtn(me,p){const n=me.sol.tal||0,v=Math.max(1,Math.min(n,+ui.scn||n));return'<input type="number" inputmode="numeric" min="1" max="'+n+'" data-scn="1" value="'+(n?v:0)+'" style="width:4em;text-align:center"><button data-act="sc" data-v="'+p.name+'" '+(n&&G.now<SEASON?'':'disabled')+'>'+IC('target')+' أرسل طلائع</button><span class="mut">عندك '+N(n)+'</span>'}
 function knownTxt(k){if(!k)return'';const L=['دفاعه '+N(k.d)+' (قبل '+T(G.now-k.t)+')'];if(k.s){L.push('ذهبه '+N(k.g));L.push(['fur','mush','haj','ram','tal'].map(x=>SN[x]+' '+N(k.s[x]||0)).join('، '));L.push(k.out&&k.out.length?'جيشه طالع: '+k.out.map(o=>'على '+o.to+' بـ'+N(o.n)+' جندي، يرجع '+(o.back>G.now?'بعد '+T(o.back-G.now):'خلاص رجع')).join('؛ '):'ما عنده جيش طالع')}return L.join(' · ')}
 async function sendScout(tg,n){if(!tg||G.now>=SEASON)return;const me=G.me;let msg='';
- await wtxn([me.uid],[],(docs,ex,tx)=>{const p=docs[me.uid];n=Math.min(n,p.sol.tal||0);if(n<1){msg='ما عندك طلائع';return false}p.sol.tal-=n;const id='a'+nid(),t=dist(p,tg);tx.set('attacks/'+id,{id,k:'sc',season:G.season.num,from:p.uid,to:tg.uid,fromName:p.name,toName:tg.name,army:{tal:n},dep:G.now,at:G.now+t,state:'go'});log(p,'أرسلت '+N(n)+' من الطلائع يكشفون '+tg.name+'، يوصلون بعد '+T(t))});
+ await wtxn([me.uid],[],(docs,ex,tx)=>{const p=docs[me.uid];n=Math.min(n,p.sol.tal||0);if(n<1){msg='ما عندك طلائع';return false}p.sol.tal-=n;const id='a'+nid(),t=dist(p,tg)/4;tx.set('attacks/'+id,{id,k:'sc',season:G.season.num,from:p.uid,to:tg.uid,fromName:p.name,toName:tg.name,army:{tal:n},dep:G.now,at:G.now+t,state:'go'});log(p,'أرسلت '+N(n)+' من الطلائع يكشفون '+tg.name+'، يوصلون بعد '+T(t))});
  if(msg){log(G.me,msg);await save()}refresh()}
 const oneShot=(coll,w)=>new Promise(res=>{let u=null,done=false;u=DB.listen(coll,w,l=>{if(done)return;done=true;res(l);setTimeout(()=>{if(typeof u==='function')u()},0)})});
 async function resolveScout(id){const a0=(G.sc||[]).find(x=>x.id===id);if(!a0)return;

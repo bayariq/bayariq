@@ -210,7 +210,7 @@ const rnd=(a=1)=>Math.random()*a,pick=a=>a[Math.floor(Math.random()*a.length)];
 const N=x=>Math.round(x).toLocaleString('ar-EG');
 const D1=x=>(Math.round(x*10)/10).toLocaleString('ar-EG');
 let G;
-const prodDay=L=>20+8*(L-1),mineDay=L=>(50+40*(L-1)+5*L*(L-1))*(L<3?.5+L/2:2),goldDay=p=>100+mineDay(p.b.mine||1),penCap=L=>30+30*(L-1);
+const prodDay=L=>20+8*(L-1),mineDay=L=>(50+40*(L-1)+5*L*(L-1))*(L<3?.5+L/2:2)*3,goldDay=p=>100+mineDay(p.b.mine||1),penCap=L=>30+30*(L-1);
 const dur=n=>Math.pow(36,(n-2)/8)/12; // من ٥ دقائق إلى ٣ ساعات
 const T=h=>{const m=Math.round(Math.max(0,h)*60),u=(n,a,b,c,e)=>n===1?a:n===2?b:N(n)+' '+(n<11?c:e);if(m<60)return u(Math.max(1,m),'دقيقة','دقيقتين','دقايق','دقيقة');const d=Math.floor(m/1440),hh=Math.floor(m%1440/60),mm=m%60,o=[];if(d)o.push(u(d,'يوم','يومين','أيام','يوم'));if(hh)o.push(u(hh,'ساعة','ساعتين','ساعات','ساعة'));if(mm&&!d)o.push(u(mm,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')};
 const furCap=p=>4+2*p.b.barr;
@@ -449,6 +449,7 @@ function battleDocs(a,d,army,allies,docs,ctx){const lead=!!(ctx&&ctx.lead),A=att
   if(ctx&&ctx.tx&&fg.na>=150)newsTx(ctx.tx,'b'+fg.ts+'r','repel','shield',ctx.big?'صدّ '+d.name+' أكبر جيش بالموسم: جيش '+a.name+' بـ'+N(fg.na)+' جندي وانكسر':'صدّ '+d.name+' هجوم '+a.name+' الكبير بـ'+N(fg.na)+' جندي');
   if(lead){a.shB=Math.max(-.1,(a.shB||0)-.04);if(!a.cap&&cpL(d).length<capMax(d)){const bd=sDist(a,d);a.cap={by:d.uid,nm:d.name,at:G.now,arr:G.now,end:G.now+CAP_H,bd,r:200,g:0};a.away=a.cap.end+bd;d.cp=cpL(d).concat({u:a.uid,nm:a.name,arr:G.now,end:a.cap.end,g:0});rp.ld={c:0,b:a.shB,cap:1};log(d,'انأسر شيخ '+a.name+' وهو يقود الغزو، ومربوط جنب خيمتك');if(ctx.tx)newsTx(ctx.tx,'b'+fg.ts+'c','cap','chain','انكسر غزو '+a.name+' على '+d.name+'، وانأسر شيخه وهو يقوده')}else{a.away=G.now+dist(a,d);rp.ld={c:0,b:a.shB,cap:0}}}else if(!a.cap&&Math.random()<.25){const o=a.shn;a.shn=pick(SHN.filter(x=>x!==o));rp.dead=o;log(a,'مات الشيخ '+o+' بالمعركة وتولى الشيخ '+a.shn)}
   log(a,'فشل هجومك على '+d.name);log(d,'صددت هجوم '+a.name)}
+ if(ctx&&ctx.tx)repTx(ctx.tx,{kd:'camp',an:a.name,dn:d.name,A:{...army},D:fg.w?D0:null,w:fg.w,la:fg.la,ld:fg.ld,hid:fg.hid,loot:fg.w?[fg.c?camelsN(fg.c):'',fg.g?N(fg.g)+' ذهب':''].filter(Boolean).join(' و'):''});
  d.fights=(d.fights||[]).filter(f=>Date.now()-f.ts<3.66e6).slice(-4).concat(fg)}
 async function resolveAttack(id){const a0=G.att.find(x=>x.id===id);if(!a0)return;const D0=G.byUid[a0.to.uid],al=D0&&alOf(D0);const extra=(al?al.mem.map(m=>m.uid):[]).concat(D0?cpL(D0).map(c=>c.u):[]);
  const offP=OFFERS.filter(o=>o.uid===a0.to.uid).map(o=>'offers/'+o.id);
@@ -543,7 +544,7 @@ function pK(){const me=G.me;let h='';const open=G.auc.filter(a=>a.state==='open'
  return feedCard(me)+pOffers()+h+pK0()}
 /* ---- حل الأحداث المستحقة ---- */
 const busy={};
-async function resolveDue(){if(!G.me)return;if(G.now>=SEASON){const sv=G.now;G.now=SEASON;try{await maybeMaz()}finally{G.now=sv}return}
+async function resolveDue(){try{await fzDeliver()}catch(e){console.warn(e)}if(!G.me)return;if(G.now>=SEASON){const sv=G.now;G.now=SEASON;try{await maybeMaz()}finally{G.now=sv}return}
  for(const a of G.att){if(G.now>=a.at&&!busy[a.id]){busy[a.id]=1;try{await resolveAttack(a.id)}catch(e){console.warn(e)}finally{delete busy[a.id]}}}
  for(const q of G.players){const r=q.rs,kk='rs'+q.uid;if(r&&r.ph==='go'&&G.now>=r.at&&(q===G.me||r.cap===G.uid||r.v===G.uid||r.lid&&G.me.pt&&G.me.pt.lid===r.lid)&&!busy[kk]){busy[kk]=1;try{await resolveRescue(q.uid)}catch(e){console.warn(e)}finally{delete busy[kk]}}}
  for(const q of G.players)for(const who of['sheikh','shuwair']){const r=sbTrip(q,who),kk='sa'+q.uid+who;if(r&&!r.back&&G.now>=r.at&&(q===G.me||r.to===G.uid)&&!busy[kk]){busy[kk]=1;try{await sbArrive(q.uid,who)}catch(e){console.warn(e)}finally{delete busy[kk]}}}
@@ -820,7 +821,7 @@ addEventListener('input',e=>{const d=e.target.dataset||{};if(!G.me)return;
 function scoutBtn(me,p){const n=me.sol.tal||0,v=Math.max(1,Math.min(n,+ui.scn||n));return'<input type="number" inputmode="numeric" min="1" max="'+n+'" data-scn="1" value="'+(n?v:0)+'" style="width:4em;text-align:center"><button data-act="sc" data-v="'+p.name+'" '+(n&&G.now<SEASON?'':'disabled')+'>'+IC('target')+' أرسل طلائع</button><span class="mut">عندك '+N(n)+'</span>'}
 function knownTxt(k){if(!k)return'';const L=['دفاعه '+N(k.d)+' (قبل '+T(G.now-k.t)+')'];if(k.s){L.push('ذهبه '+N(k.g));L.push(['fur','mush','haj','ram','tal'].map(x=>SN[x]+' '+N(k.s[x]||0)).join('، '));L.push(k.out&&k.out.length?'جيشه طالع: '+k.out.map(o=>'على '+o.to+' بـ'+N(o.n)+' جندي، يرجع '+(o.back>G.now?'بعد '+T(o.back-G.now):'خلاص رجع')).join('؛ '):'ما عنده جيش طالع')}return L.join(' · ')}
 async function sendScout(tg,n){if(!tg||G.now>=SEASON)return;const me=G.me;let msg='';
- await wtxn([me.uid],[],(docs,ex,tx)=>{const p=docs[me.uid];n=Math.min(n,p.sol.tal||0);if(n<1){msg='ما عندك طلائع';return false}p.sol.tal-=n;const id='a'+nid(),t=dist(p,tg);tx.set('attacks/'+id,{id,k:'sc',season:G.season.num,from:p.uid,to:tg.uid,fromName:p.name,toName:tg.name,army:{tal:n},dep:G.now,at:G.now+t,state:'go'});log(p,'أرسلت '+N(n)+' من الطلائع يكشفون '+tg.name+'، يوصلون بعد '+T(t))});
+ await wtxn([me.uid],[],(docs,ex,tx)=>{const p=docs[me.uid];n=Math.min(n,p.sol.tal||0);if(n<1){msg='ما عندك طلائع';return false}p.sol.tal-=n;const id='a'+nid(),t=dist(p,tg)/4;tx.set('attacks/'+id,{id,k:'sc',season:G.season.num,from:p.uid,to:tg.uid,fromName:p.name,toName:tg.name,army:{tal:n},dep:G.now,at:G.now+t,state:'go'});log(p,'أرسلت '+N(n)+' من الطلائع يكشفون '+tg.name+'، يوصلون بعد '+T(t))});
  if(msg){log(G.me,msg);await save()}refresh()}
 const oneShot=(coll,w)=>new Promise(res=>{let u=null,done=false;u=DB.listen(coll,w,l=>{if(done)return;done=true;res(l);setTimeout(()=>{if(typeof u==='function')u()},0)})});
 async function resolveScout(id){const a0=(G.sc||[]).find(x=>x.id===id);if(!a0)return;
@@ -1634,7 +1635,7 @@ function fight(A,B){const pa=attPower(A),pb=attPower(B),P=pa+pb>0?pa/(pa+pb):.5;
 const cutBy=(n,f)=>{const d={};for(const k in n)d[k]=Math.min(n[k]||0,Math.round((n[k]||0)*f));return d},minus=(n,d)=>{const r={};for(const k in n)r[k]=Math.max(0,(n[k]||0)-(d[k]||0));return r};
 /* الخسران يموت نصه، والفايز يموت منه: النص × (قوة الخسران ÷ قوة الفايز) */
 const weak=f=>f.pa<.2*f.pb,pwT=(f,w)=>'، وقوة '+w+' كانت '+N(Math.round(f.pb));
-function fightRes(W,L,pw,pl){const dW=cutBy(W,Math.min(.5,.5*pl/Math.max(1,pw))),dL=cutBy(L,.5);return{W:minus(W,dW),L:minus(L,dL),dW:sum(dW),dL:sum(dL)}}
+function fightRes(W,L,pw,pl){const dW=cutBy(W,Math.min(.5,.5*pl/Math.max(1,pw))),dL=cutBy(L,Math.min(.5,.5*pw/Math.max(1,pl)));return{W:minus(W,dW),L:minus(L,dL),dW:sum(dW),dL:sum(dL)}}
 const pctT=P=>N(Math.round(P*100))+'٪';
 const addSol=(p,n)=>{for(const k in n||{})p.sol[k]=(p.sol[k]||0)+(n[k]||0)};
 function takeRiders(p,nn){const n={fur:Math.max(0,Math.min(nn,p.sol.fur||0))};n.haj=Math.max(0,Math.min(nn-n.fur,p.sol.haj||0));p.sol.fur-=n.fur;p.sol.haj-=n.haj;return n}
@@ -1646,7 +1647,7 @@ function grabNow(p,who){const i=tripInfo(p,who),h=tripTo(p,who),sw=who==='shuwai
 /* يرجع من الأسر لبيته */
 function freeSheikh(p,at,who){const sw=who==='shuwair',c=sw?p.swcap:p.cap;if(!c)return;const tr={...((sw?p.strip:p.trip)||{}),s:p.season,to:c.by,dep:at-c.bd,at,dur:c.bd,back:at,bd:c.bd,bf:1,mad:1,rc:0,rob:'',fr:1,done:0,hd:null,esc:null};if(sw){p.swcap=null;p.swFree=at+24;p.strip=tr;p.swAway=at+c.bd}else{p.cap=null;p.capFree=at+24;p.trip=tr;p.away=at+c.bd}}
 function capTick(p){for(const t of[p.trip,p.strip]){if(!t)continue;const hd=t.hd;if(hd&&!hd.lg&&G.now>=hd.at){hd.lg=1;log(p,hd.tx)}const ef=t.ef;if(ef&&!ef.lg&&G.now>=ef.at){ef.lg=1;log(p,ef.tx)}}
- if(p.pt&&G.now>=p.pt.end){const q=p.pt;p.pt=null;addSol(p,q.n);const nm=whoN(q.w)+' '+q.nm;if(q.f)log(p,'رجعوا فرسانك من '+nm+' بدون شي: '+q.res);else if(q.lost)log(p,'رجعوا فرسانك من '+nm+' بدون شي، الفزعة لحقتهم');else{p.sheep+=q.s||0;p.camels.push(...(q.cs||[]).map(c=>Object.assign(c,{hold:true,auto:false})));log(p,(q.k==='rob'?'رجع فرسانك ومعهم من '+nm+': '+q.tx:'وصل فرسانك بـ'+nm+' وربطوه جنب خيمتك')+(q.res?' · '+q.res:''))}}
+ if(p.pt&&G.now>=p.pt.end&&!(p.pt.gv&&hasLoot(p.pt))){const q=p.pt;p.pt=null;addSol(p,q.n);const nm=whoN(q.w)+' '+q.nm;if(q.f)log(p,'رجعوا فرسانك من '+nm+' بدون شي: '+q.res);else if(q.lost)log(p,'رجعوا فرسانك من '+nm+' بدون شي، الفزعة لحقتهم');else{p.sheep+=q.s||0;p.camels.push(...(q.cs||[]).map(c=>Object.assign(c,{hold:true,auto:false})));log(p,(q.fz?'رجعت فزعتك ومعها غنيمتك: '+q.tx:q.k==='rob'?'رجع فرسانك ومعهم من '+nm+': '+q.tx:'وصل فرسانك بـ'+nm+' وربطوه جنب خيمتك')+(q.res?' · '+q.res:''))}}
  for(const w of['sheikh','shuwair']){const c=cpOf(p,w);if(c&&G.now>=c.end){freeSheikh(p,c.end,w);newsQ(p,'e'+c.by+'_'+c.end+'_'+p.uid+(w==='shuwair'?'w':''),'escape','chain','هرب '+whoN(w)+' '+p.name+' من أسر '+c.nm+' ورجع لمخيمه، ما اندفعت فيه فدية');log(p,'هرب '+(w==='shuwair'?'شويرك':'شيخك')+' من أسر '+c.nm+' وهو راجع لك')}}
  if(p.cp){const L=Array.isArray(p.cp)?p.cp:[p.cp],keep=[];for(const c of L){if(!c)continue;if(G.now>=c.end)log(p,'هرب أسيرك '+whoN(c.w)+' '+c.nm);else keep.push(c)}p.cp=keep.length?keep:null}
  /* الحماية ترجع مع صاحبها */
@@ -1665,10 +1666,10 @@ function grabTx(docs,ex,tx,by,uid,vid,kind,r,nn,who){const sw=who==='shuwair',me
  /* الحماية: معركة حظ تصير وقت ما يوصلون. النتيجة تنحسب الحين وتنكشف وقتها */
  let efT='';
  if(tr.esc&&sum(tr.esc)>0){const E=tr.esc,f=fight(n,E);
-  if(!f.w){const R=fightRes(E,n,f.pb,f.pa);tr.esc=R.W;
+  if(!f.w){const R=fightRes(E,n,f.pb,f.pa);repTx(tx,{kd:'rob',an:me.name,dn:'حماية '+nm2,A:{...n},w:0,la:R.dL,ld:R.dW,hid:weak(f),at:te});tr.esc=R.W;
    tr.ef={nm:me.name,at:te,lg:0,tx:'حماية '+mine+' صدت فرسان '+me.name+': مات منهم '+N(R.dL)+'، ومن الحماية '+N(R.dW)+' (فرصة الحماية '+pctT(1-f.P)+')'};
    me.pt={k:kind,f:1,w:sw?1:0,u:uid,nm:p.name,n:R.L,dep:G.now,at:te,end:te+ride,x:px,y:py,s:0,cs:[],tx:'',res:weak(f)?'حماية '+nm2+' صدتهم، ومات منهم '+N(R.dL):'حماية '+nm2+' صدتهم، مات منهم '+N(R.dL)+' ومن الحماية '+N(R.dW)+' (فرصتك كانت '+pctT(f.P)+pwT(f,'الحماية')+')'};return''}
-  const R=fightRes(n,E,f.pa,f.pb);n=R.W;p.escB={n:R.L,at:te};tr.esc=null;efT='حمايته انكسرت: مات منها '+N(R.dL)+' ومن فرسانك '+N(R.dW)+' (فرصتك '+pctT(f.P)+pwT(f,'الحماية')+')'}
+  const R=fightRes(n,E,f.pa,f.pb);repTx(tx,{kd:'rob',an:me.name,dn:'حماية '+nm2,A:{...n},D:{...E},w:1,la:R.dW,ld:R.dL,at:te});n=R.W;p.escB={n:R.L,at:te};tr.esc=null;efT='حمايته انكسرت: مات منها '+N(R.dL)+' ومن فرسانك '+N(R.dW)+' (فرصتك '+pctT(f.P)+pwT(f,'الحماية')+')'}
  if(v&&v.state==='go'){v.state='done';v.res=kind;v.by=me.name;v.dn=G.now;if(v.pre){if(docs[host])addGave(docs[host],uid,v.pre.camel?-1:0,-(v.pre.sheep||0));delete v.pre}if(v.purpose==='gift')addGave(p,host,0,-3);tx.set('visits/'+vid,v)}
  const cam=tr.cargo==='camel'?p.camels.find(c=>c.id===tr.cam):null;if(ph!=='back'&&tr.cargo==='sheep'){tr.bs=(tr.bs||0)+3;tr.cargo=''}if(ph!=='back'&&cam&&!cam.preg)cam.cd=G.now;
  tr.bf=ph==='wait'?1:Math.max(.02,i.f);tr.bd=ph==='back'?Math.max(.02,i.left):tr.dur*tr.bf;tr.back=te;if(sw)p.swAway=te+tr.bd;else p.away=te+tr.bd;const goods=goodsTxt(p,{bs:tr.bs,bc:tr.bc,bl:tr.bl,cargo:cam?'camel':''},tr),show=[tr.bc,...(tr.bl||[]),cam].filter(Boolean);
@@ -1733,7 +1734,7 @@ function drawParties(t){const z=cam.z,k=Math.max(1.25,(z<.1?14:20)/(z*26)),few=z
 function catchAt(me,u){const K=G.byUid[u],q=K&&K.pt,g0=gateA(me.uid),h=gateA(u);if(!q||!g0||!h||G.now>=q.end)return 0;if(hasLoot(q))return G.now+rideT(me.uid,ptAt(K));
  for(let s=1;s<=80;s++){const t=G.now+(q.end-G.now)*s/80;if(t<q.at)continue;const f=1-Math.min(1,(t-q.at)/(q.end-q.at)),x=h.x+(q.x-h.x)*f,y=h.y+(q.y-h.y)*f;if(Math.max(RIDE_MIN,Math.hypot(x-g0.x,y-g0.y)/RIDE_V)<=t-G.now)return t}return 0}
 /* ---- مطاردة الغنيمة ----
-   الفرسان اللي معهم غنيمة يوقفون مكانهم أول ما أحد يطلّع فرسانه يلحقهم، وصاحبهم يقدر يعززهم مرة.
+   الفرسان اللي معهم غنيمة يوقفون للدفعة القوية (٢٠٪ من قوتهم وأكثر)، ٣٠ دقيقة بالكثير، والضعيفة تلحقهم وهم ماشين. وصاحبهم يقدر يعززهم مرة.
    اللي يوصل أول يتقاتل. إذا فاز لاعب ثاني صارت الغنيمة مع فرسانه ويمشي فيها لمخيمه، ويقدرون يلحقونه بعد.
    الغنيمة تتنقل بين ٤ لاعبين بالكثير، واللي كانت عندهم يقدرون يرجعونها. صاحبها الأصلي وحلفه يفزعون دايم، وإذا فازوا ترجع له على طول. */
 const LOOT_MAX=4;
@@ -1741,49 +1742,59 @@ const fzOwn=(me,v)=>{const al=alOf(me);return v===me.uid||!!(al&&al.mem.some(m=>
 const hasLoot=q=>!!(q&&q.k==='rob'&&!q.f&&!q.lost&&((q.cs&&q.cs.length)||q.s));
 const addN=(a,b)=>{const o={...(a||{})};for(const k in b||{})o[k]=(o[k]||0)+(b[k]||0);return o};
 /* وين الفرقة الحين (من الوثيقة نفسها) */
-function ptAt(p){const q=p.pt,h=gateA(p.uid);if(!q||!h)return null;if(q.st){if(G.now<q.hz)return{x:q.sx,y:q.sy};const f=1-Math.min(1,(G.now-q.hz)/Math.max(.01,q.rem));return{x:h.x+(q.sx-h.x)*f,y:h.y+(q.sy-h.y)*f}}const f=G.now<q.at?(G.now-q.dep)/(q.at-q.dep):1-Math.min(1,(G.now-q.at)/(q.end-q.at));return{x:h.x+(q.x-h.x)*Math.max(0,f),y:h.y+(q.y-h.y)*Math.max(0,f)}}
+function ptAt(p,T){const q=p.pt,h=gateA(p.uid),now=T==null?G.now:T;if(!q||!h)return null;if(q.st){if(now<q.hz)return{x:q.sx,y:q.sy};const f=1-Math.min(1,(now-q.hz)/Math.max(.01,q.rem));return{x:h.x+(q.sx-h.x)*f,y:h.y+(q.sy-h.y)*f}}const f=now<q.at?(now-q.dep)/(q.at-q.dep):1-Math.min(1,(now-q.at)/(q.end-q.at));return{x:h.x+(q.x-h.x)*Math.max(0,f),y:h.y+(q.y-h.y)*Math.max(0,f)}}
 const rideT=(u,a)=>{const g=gateA(u);return g&&a?Math.max(RIDE_MIN,Math.hypot(a.x-g.x,a.y-g.y)/RIDE_V):0};
 const lootChasers=lid=>G.players.filter(p=>p.rs&&p.rs.ph==='go'&&p.rs.lid===lid);
+/* الوقوف: الدفعة اللي قوتها ٢٠٪ أو أكثر من قوة اللي معهم الغنيمة توقفهم، ٣٠ دقيقة بالكثير من أول وقفة. والأضعف تلحقهم وهم ماشين */
+const STOP_MAX=.5,strongCh=(n,q)=>attPower(n)>=.2*attPower(q.n||{});
+function catchLoot(uid,K){const q=K&&K.pt;if(!q)return 0;for(let s=1;s<=120;s++){const t=G.now+(q.end-G.now)*s/120,a=ptAt(K,t);if(a&&rideT(uid,a)<=t-G.now+1e-6)return t}return 0}
+/* يثبّت مكان الفرسان وقت المعركة، عشان يكمل الحساب من هناك */
+function freezeAt(K,ta){const q=K.pt;if(q.st&&ta<=q.hz+1e-6)return;const a=ptAt(K,ta),rem=Math.max(.02,q.end-ta);q.st=ta;q.sx=Math.round(a.x);q.sy=Math.round(a.y);q.rem=rem;q.hz=ta;q.end=ta+rem}
 /* ok: صاحبه أو حلفه يفزعون. tk: أي لاعب ثاني يلحق فرسان الناهب وياخذ الغنيمة لنفسه */
 function canRescue(me,u){const K=G.byUid[u],q=K&&K.pt;if(!q||K===me)return'';if(q.f||q.lost||G.now<q.at||G.now>=q.end)return'';
- if(q.k!=='rob')return fzOwn(me,q.u)?'ok':'';if(!hasLoot(q))return'';if(fzOwn(me,q.u))return'ok';
+ if(q.k!=='rob')return fzOwn(me,q.u)?'ok':'';if(!hasLoot(q))return'';if(fzOwn(me,q.u))return fzOwn(K,q.u)?'':'ok';
  const hs=q.hs||[K.uid];if(hs.length>=LOOT_MAX&&!hs.includes(me.uid))return'';
  if(sameDev(me,K)||me.alId&&me.alId===K.alId||(me.truce||{})[K.name]>G.now||prot(K)||me.pt&&G.now<me.pt.end&&!me.pt.lost&&!me.pt.f)return'';const a=ptPos(K);return a&&inView(a.x,a.y)?'tk':''}
-async function sendRescue(u,nn){const me=G.me;if(!canRescue(me,u))return'فاتت الفزعة';if(me.rs)return'فرسانك طالعين يلحقون';const K0=G.byUid[u],rob=K0.pt.k==='rob',t=rob?G.now+rideT(me.uid,ptAt(K0)):catchAt(me,u);if(!t)return'ما تلحقهم، قربوا من مخيمهم';let err='';
+async function sendRescue(u,nn){const me=G.me;if(!canRescue(me,u))return'فاتت الفزعة';if(me.rs)return'فرسانك طالعين يلحقون';const K0=G.byUid[u],rob=K0.pt.k==='rob',t=rob?catchLoot(me.uid,K0):catchAt(me,u);if(!t)return'ما تلحقهم، قربوا من مخيمهم';let err='';
  await wtxn(rob?[me.uid,u]:[me.uid],[],docs=>{const p=docs[me.uid],K=rob?docs[u]:G.byUid[u],q=K&&K.pt;if(!q||rob&&(!hasLoot(q)||G.now>=q.end)){err='فاتوا ووصلوا';return false}if(p.rs){err='فرسانك طالعين يلحقون';return false}const n=takeRiders(p,Math.max(1,Math.floor(+nn||1)));if(!sum(n)){err='ما عندك فرسان';return false}
-  if(rob){if(!q.st||G.now>=q.hz){const a=ptAt(K);q.rem=Math.max(.02,q.end-G.now);q.st=G.now;q.sx=Math.round(a.x);q.sy=Math.round(a.y);q.hz=t}else q.hz=Math.max(q.hz,t);q.end=q.hz+q.rem;if(!q.lid)q.lid='L'+K.uid+'_'+Math.round(q.dep*3600);if(!q.hs)q.hs=[K.uid];log(K,'فرسان '+p.name+' لاحقين فرسانك اللي معهم الغنيمة، ووقفوا مكانهم. يوصلونهم بعد '+T(t-G.now)+'. تقدر تعززهم من بطاقة فرسانك.')}
-  p.rs={cap:u,v:q.u,w:q.w||0,pd:q.dep,lid:rob?q.lid:'',n,dep:G.now,at:t,back:t+(t-G.now),ph:'go'};log(p,(fzOwn(p,q.u)?'طلعت فزعة '+N(sum(n))+' فارس يلحقون فرسان '+K.name:'طلع '+N(sum(n))+' من فرسانك يلحقون فرسان '+K.name+' ياخذون غنيمتهم')+'، يلحقونهم بعد '+T(t-G.now))});return err}
+  let ta=t;if(rob){const stopped=q.st&&G.now<q.hz,s0=stopped?q.st:G.now,a=stopped?{x:q.sx,y:q.sy}:ptAt(K),t0=G.now+rideT(p.uid,a);let stop=false;
+   if(strongCh(n,q)&&t0<=s0+STOP_MAX+1e-6){stop=true;ta=t0;if(!stopped){q.rem=Math.max(.02,q.end-G.now);q.st=G.now;q.sx=Math.round(a.x);q.sy=Math.round(a.y);q.hz=t0}else q.hz=Math.max(q.hz,t0);q.end=q.hz+q.rem}
+   else{ta=catchLoot(p.uid,K);if(!ta){addSol(p,n);err='ما تلحقهم، قربوا من مخيمهم';return false}}
+   if(!q.lid)q.lid='L'+K.uid+'_'+Math.round(q.dep*3600);if(!q.hs)q.hs=[K.uid];log(K,'فرسان '+p.name+' لاحقين فرسانك اللي معهم الغنيمة'+(stop?'، ووقفوا مكانهم. يوصلونهم بعد '+T(ta-G.now)+'. تقدر تعززهم من بطاقة فرسانك.':'، وفرسانك ما وقفوا لهم. إذا لحقوهم قبل المخيم يتقاتلون.'))}
+  p.rs={cap:u,v:q.u,w:q.w||0,pd:q.dep,lid:rob?q.lid:'',n,dep:G.now,at:ta,back:ta+(ta-G.now),ph:'go'};log(p,(fzOwn(p,q.u)?'طلعت فزعة '+N(sum(n))+' فارس يلحقون فرسان '+K.name:'طلع '+N(sum(n))+' من فرسانك يلحقون فرسان '+K.name+' ياخذون غنيمتهم')+'، يلحقونهم بعد '+T(ta-G.now))});return err}
 async function resolveRescue(ru){const q0=G.byUid[ru]&&G.byUid[ru].rs;if(!q0)return;if(q0.lid)return resolveLoot(q0.lid);return resolveCap(ru)}
 /* كل اللي وصلوا يتقاتلون بالترتيب: اللي يوصل أول يتقاتل أول */
 async function resolveLoot(lid){const ch=lootChasers(lid);if(!ch.length)return;const hs=G.players.filter(p=>p.pt&&p.pt.lid===lid).map(p=>p.uid),uids=[...new Set([...ch.map(p=>p.uid),...hs,ch[0].rs.v])];
  await wtxn(uids,[],(docs,ex,tx)=>{const all=uids.map(u=>docs[u]).filter(Boolean),V=docs[ch[0].rs.v],due=all.filter(p=>p.rs&&p.rs.ph==='go'&&p.rs.lid===lid&&G.now>=p.rs.at).sort((a,b)=>a.rs.at-b.rs.at);if(!due.length)return false;
   const holder=()=>all.find(p=>p.pt&&p.pt.lid===lid&&hasLoot(p.pt));
   for(const R of due){const q=R.rs,ta=q.at;q.ph='back';const K=holder();
-   if(!K||K===R||!K.pt.st||ta>K.pt.hz+1e-6){log(R,'فرسانك ما لحقوا أحد، وراجعين');continue}
-   const pt=K.pt,pos={x:pt.sx,y:pt.sy};let D=pt.n,rfIn=false;if(pt.rf&&pt.rf.at<=ta+1e-6){D=addN(pt.n,pt.rf.n);rfIn=true}
-   const own=fzOwn(R,pt.u),f=fight(q.n,D);let t;
-   if(f.w){const X=fightRes(q.n,D,f.pa,f.pb);q.n=X.W;pt.n=X.L;if(rfIn)pt.rf=null;else if(pt.rf){addSol(K,pt.rf.n);pt.rf=null}pt.lost=1;const lc=pt.cs||[],ls=pt.s||0;pt.cs=[];pt.s=0;pt.hz=ta;pt.end=ta+pt.rem;
-    if(own){if(V){V.sheep+=ls;V.camels.push(...lc.map(c=>Object.assign(c,{hold:true,auto:false})))}t='فزعة '+R.name+' كسرت فرسان '+K.name+' ورجعت الغنيمة لـ'+(V?V.name:'')+': مات من الفزعة '+N(X.dW)+'، ومن فرسان '+K.name+' '+N(X.dL)+' (فرصة الفزعة '+pctT(f.P)+pwT(f,'فرسان '+K.name)+')';newsTx(tx,'s'+R.uid+'_'+Math.round(ta*3600),'free','chain','فزعة '+R.name+' لحقت فرسان '+K.name+' ورجعت الغنيمة لـ'+(V?V.name:''))}
-    else{if(R.pt&&G.now<R.pt.end)addSol(R,R.pt.n);const tr=rideT(R.uid,pos),hs2=[...new Set([...(pt.hs||[K.uid]),R.uid])];
-     R.pt={k:'rob',w:pt.w||0,u:pt.u,nm:pt.nm,n:q.n,dep:ta,at:ta,end:ta+tr,x:Math.round(pos.x),y:Math.round(pos.y),s:ls,cs:lc,tx:goodsTxt(R,{bs:ls,bl:lc},{}),res:'',lid,hs:hs2};R.rs=null;{const pend=all.filter(p=>p.rs&&p.rs.ph==='go'&&p.rs.lid===lid);if(pend.length){const r=R.pt;r.st=ta;r.sx=r.x;r.sy=r.y;r.rem=tr;r.hz=Math.max(...pend.map(p=>p.rs.at));r.end=r.hz+r.rem}}
+   if(!K||K===R||ta>K.pt.end+1e-6){log(R,'فرسانك ما لحقوا أحد، وراجعين');continue}
+   freezeAt(K,ta);const pt=K.pt,pos={x:pt.sx,y:pt.sy};let D=pt.n,rfIn=false;if(pt.rf&&pt.rf.at<=ta+1e-6){D=addN(pt.n,pt.rf.n);rfIn=true}
+   const own=fzOwn(R,pt.u),f=fight(q.n,D);let t;const A0={...q.n},D0={...D},lootT=goodsTxt(R,{bs:pt.s||0,bl:pt.cs||[]},{}),kd=own?'fz':'chase';
+   if(f.w){const X=fightRes(q.n,D,f.pa,f.pb);repTx(tx,{kd,an:R.name,dn:K.name,A:A0,D:D0,w:1,la:X.dW,ld:X.dL,at:ta,loot:lootT});q.n=X.W;pt.n=X.L;if(rfIn)pt.rf=null;else if(pt.rf){addSol(K,pt.rf.n);pt.rf=null}pt.lost=1;const lc=pt.cs||[],ls=pt.s||0;pt.cs=[];pt.s=0;pt.hz=ta;pt.end=ta+pt.rem;
+    const mkPt=gv=>{if(R.pt&&G.now<R.pt.end)addSol(R,R.pt.n);const tr=rideT(R.uid,pos),hs2=[...new Set([...(pt.hs||[K.uid]),R.uid])];R.pt={k:'rob',w:pt.w||0,u:pt.u,nm:pt.nm,n:q.n,dep:ta,at:ta,end:ta+tr,x:Math.round(pos.x),y:Math.round(pos.y),s:ls,cs:lc,tx:goodsTxt(R,{bs:ls,bl:lc},{}),res:'',lid,hs:hs2,gv:gv||0,fz:gv===undefined?0:1};R.rs=null;{const pend=all.filter(p=>p.rs&&p.rs.ph==='go'&&p.rs.lid===lid);if(pend.length){const r=R.pt;r.st=ta;r.sx=r.x;r.sy=r.y;r.rem=tr;r.hz=Math.min(ta+STOP_MAX,Math.max(...pend.map(p=>p.rs.at)));r.end=r.hz+r.rem}}};
+    if(own){mkPt(V&&V!==R?V.uid:0);t='فزعة '+R.name+' كسرت فرسان '+K.name+' وخذت الغنيمة، وراجعة فيها لـ'+(V?V.name:'')+': مات من الفزعة '+N(X.dW)+'، ومن فرسان '+K.name+' '+N(X.dL)+' (فرصة الفزعة '+pctT(f.P)+pwT(f,'فرسان '+K.name)+')';newsTx(tx,'s'+R.uid+'_'+Math.round(ta*3600),'free','chain','فزعة '+R.name+' لحقت فرسان '+K.name+' ورجعت الغنيمة لـ'+(V?V.name:''))}
+    else{mkPt();
      t='فرسان '+R.name+' لحقوا فرسان '+K.name+' وخذوا الغنيمة ('+R.pt.tx+'): مات من فرسان '+R.name+' '+N(X.dW)+'، ومن فرسان '+K.name+' '+N(X.dL)+' (فرصتهم '+pctT(f.P)+pwT(f,'فرسان '+K.name)+')';newsTx(tx,'s'+R.uid+'_'+Math.round(ta*3600),'free','chain','فرسان '+R.name+' لحقوا فرسان '+K.name+' وخذوا الغنيمة')}}
-   else{const X=fightRes(D,q.n,f.pb,f.pa);pt.n=X.W;if(rfIn)pt.rf=null;q.n=X.L;t='فرسان '+K.name+' صدوا '+(own?'فزعة ':'فرسان ')+R.name+': مات من فرسان '+R.name+' '+N(X.dL)+'، ومنهم '+N(X.dW)+' (فرصة '+R.name+' كانت '+pctT(f.P)+pwT(f,'فرسان '+K.name)+')';if(weak(f)){log(R,'فرسان '+K.name+' صدوا فرسانك، ومات منهم '+N(X.dL));log(K,t);if(V&&V!==R&&V!==K)log(V,t);continue}}
+   else{const X=fightRes(D,q.n,f.pb,f.pa);repTx(tx,{kd,an:R.name,dn:K.name,A:A0,w:0,la:X.dL,ld:X.dW,hid:weak(f),at:ta});pt.n=X.W;if(rfIn)pt.rf=null;q.n=X.L;t='فرسان '+K.name+' صدوا '+(own?'فزعة ':'فرسان ')+R.name+': مات من فرسان '+R.name+' '+N(X.dL)+'، ومنهم '+N(X.dW)+' (فرصة '+R.name+' كانت '+pctT(f.P)+pwT(f,'فرسان '+K.name)+')';if(weak(f)){log(R,'فرسان '+K.name+' صدوا فرسانك، ومات منهم '+N(X.dL));log(K,t);if(V&&V!==R&&V!==K)log(V,t);continue}}
    log(R,t);log(K,t);if(V&&V!==R&&V!==K)log(V,t)}
   /* الماسك الجديد يوقف إذا فيه لاحقين ما وصلوا */
-  const H=holder();if(H){const pend=all.filter(p=>p.rs&&p.rs.ph==='go'&&p.rs.lid===lid);const q=H.pt;if(pend.length&&!q.st){q.st=q.dep;q.sx=q.x;q.sy=q.y;q.rem=q.end-q.dep;q.hz=Math.max(...pend.map(p=>p.rs.at));q.end=q.hz+q.rem}}})}
+  const H=holder();if(H){const pend=all.filter(p=>p.rs&&p.rs.ph==='go'&&p.rs.lid===lid);const q=H.pt;if(pend.length&&!q.st){q.st=q.dep;q.sx=q.x;q.sy=q.y;q.rem=q.end-q.dep;q.hz=Math.min(q.dep+STOP_MAX,Math.max(...pend.map(p=>p.rs.at)));q.end=q.hz+q.rem}}})}
+/* فزعة الحليف: إذا وصلت مخيمها بالغنيمة، تنعطى لصاحبها */
+async function fzDeliver(){const q0=G.me&&G.me.pt;if(!q0||!q0.gv||!hasLoot(q0)||G.now<q0.end)return;await wtxn([G.uid,q0.gv],[],docs=>{const p=docs[G.uid],V=docs[q0.gv],q=p&&p.pt;if(!q||!q.gv||!hasLoot(q)||G.now<q.end)return false;p.pt=null;addSol(p,q.n);if(V){V.sheep+=q.s||0;V.camels.push(...(q.cs||[]).map(c=>Object.assign(c,{hold:true,auto:false})));log(V,'وصلتك فزعة '+p.name+' بغنيمتك: '+q.tx)}log(p,'وصلت فزعتك، وعطيت '+(V?V.name:'')+' غنيمته: '+q.tx)})}
 /* التعزيز: صاحب الفرقة الواقفة يرسل فرسان يوصلون قبل اللي لاحقينها. مرة وحدة، وما ينشاف للعدو */
 function rfWhy(me){const q=me.pt;if(!q||!hasLoot(q)||!q.st||G.now>=q.hz)return'-';if(q.rfd)return'أرسلت تعزيز';const pend=lootChasers(q.lid).filter(p=>p.rs.at>G.now);if(!pend.length)return'-';const t=G.now+rideT(me.uid,{x:q.sx,y:q.sy});if(t>Math.min(...pend.map(p=>p.rs.at)))return'ما يمدي التعزيز يوصل قبلهم';if(riders(me)<1)return'ما عندك فرسان ولا هجّانة';return''}
 async function sendRf(nn){const w=rfWhy(G.me);if(w)return w==='-'?'فات التعزيز':w;let err='';await act(p=>{const q=p.pt;if(!q||q.rfd){err='فات التعزيز';return false}const t=G.now+rideT(p.uid,{x:q.sx,y:q.sy}),n=takeRiders(p,Math.max(1,Math.floor(+nn||1)));if(!sum(n)){err='ما عندك فرسان';return false}q.rf={n,at:t};q.rfd=1;log(p,'طلع تعزيز '+N(sum(n))+' لفرسانك، يوصلونهم بعد '+T(t-G.now))});return err}
 async function resolveCap(ru){const q0=G.byUid[ru]&&G.byUid[ru].rs;if(!q0)return;await wtxn([...new Set([ru,q0.cap,q0.v])],[],(docs,ex,tx)=>{const R=docs[ru],K=docs[q0.cap],V=docs[q0.v],q=R&&R.rs;if(!q||q.ph!=='go'||G.now<q.at)return false;q.ph='back';const pt=K&&K.pt;
  if(!pt||pt.dep!==q.pd||pt.f||pt.lost||G.now>pt.end+.05){log(R,'فرسان الفزعة ما لحقوا أحد، وراجعين');return}
- const f=fight(q.n,pt.n),nm2=whoN(q.w)+' '+(V?V.name:'');let t;
- if(f.w){const X=fightRes(q.n,pt.n,f.pa,f.pb);q.n=X.W;pt.n=X.L;pt.lost=1;const cs=pt.cs||[],s=pt.s||0;pt.cs=[];pt.s=0;
+ const f=fight(q.n,pt.n),nm2=whoN(q.w)+' '+(V?V.name:'');let t;const A0={...q.n},D0={...pt.n},kd=V&&(R===V||R.alId&&R.alId===V.alId)?'fz':'chase';
+ if(f.w){const X=fightRes(q.n,pt.n,f.pa,f.pb);repTx(tx,{kd,an:R.name,dn:K.name,A:A0,D:D0,w:1,la:X.dW,ld:X.dL});q.n=X.W;pt.n=X.L;pt.lost=1;const cs=pt.cs||[],s=pt.s||0;pt.cs=[];pt.s=0;
   if(pt.k==='cap'&&V){const w=q.w?'shuwair':'sheikh',c=cpOf(V,w);if(c&&c.by===K.uid)freeSheikh(V,G.now,w);K.cp=cpL(K).filter(c=>!(c.u===V.uid&&!!c.w===!!q.w));if(!K.cp.length)K.cp=null}
   const tk=pt.k==='rob'&&V&&R!==V&&!(R.alId&&R.alId===V.alId),D=tk?R:V;if(pt.k==='rob'&&D){D.sheep+=s;D.camels.push(...cs.map(c=>Object.assign(c,{hold:true,auto:false})))}
   if(tk){t='فرسان '+R.name+' لحقوا فرسان '+K.name+' وخذوا غنيمتهم ('+goodsTxt(R,{bs:s,bl:cs},{})+'): مات من فرسان '+R.name+' '+N(X.dW)+'، ومن فرسان '+K.name+' '+N(X.dL)+' (فرصتهم '+pctT(f.P)+pwT(f,'فرسان '+K.name)+')';newsTx(tx,'s'+ru+'_'+Math.round(G.now*60),'free','chain','فرسان '+R.name+' لحقوا فرسان '+K.name+' وخذوا غنيمتهم')}
   else{t='فزعة '+R.name+' كسرت فرسان '+K.name+(pt.k==='cap'?' وفكت '+nm2:' ورجعت غنيمة '+nm2)+': مات من الفزعة '+N(X.dW)+'، ومن فرسان '+K.name+' '+N(X.dL)+' (فرصة الفزعة '+pctT(f.P)+pwT(f,'فرسان '+K.name)+')';
   newsTx(tx,'s'+ru+'_'+Math.round(G.now*60),'free','chain','فزعة '+R.name+' لحقت فرسان '+K.name+(pt.k==='cap'?' وفكت '+nm2+' من الأسر':' ورجعت غنيمة '+nm2))}}
- else{const X=fightRes(pt.n,q.n,f.pb,f.pa);pt.n=X.W;q.n=X.L;t='فرسان '+K.name+' صدوا '+(V&&(R===V||R.alId&&R.alId===V.alId)?'فزعة ':'فرسان ')+R.name+': مات من الفزعة '+N(X.dL)+'، ومنهم '+N(X.dW)+' (فرصة الفزعة كانت '+pctT(f.P)+pwT(f,'فرسان '+K.name)+')';if(weak(f)){log(R,'فرسان '+K.name+' صدوا فرسانك، ومات منهم '+N(X.dL));if(K!==R)log(K,t);if(V&&V!==R&&V!==K)log(V,t);return}}
+ else{const X=fightRes(pt.n,q.n,f.pb,f.pa);repTx(tx,{kd,an:R.name,dn:K.name,A:A0,w:0,la:X.dL,ld:X.dW,hid:weak(f)});pt.n=X.W;q.n=X.L;t='فرسان '+K.name+' صدوا '+(V&&(R===V||R.alId&&R.alId===V.alId)?'فزعة ':'فرسان ')+R.name+': مات من الفزعة '+N(X.dL)+'، ومنهم '+N(X.dW)+' (فرصة الفزعة كانت '+pctT(f.P)+pwT(f,'فرسان '+K.name)+')';if(weak(f)){log(R,'فرسان '+K.name+' صدوا فرسانك، ومات منهم '+N(X.dL));if(K!==R)log(K,t);if(V&&V!==R&&V!==K)log(V,t);return}}
  log(R,t);if(K!==R)log(K,t);if(V&&V!==R&&V!==K)log(V,t)})}
 const rnRow=me=>{const m=riders(me),v=Math.max(1,Math.min(m,+ui.rn2||m));return'<input type="number" inputmode="numeric" min="1" max="'+m+'" data-rn2="1" value="'+(m?v:0)+'" style="width:4.2em;text-align:center">'};
 function ptCard(u){const p=G.byUid[u],q=p&&p.pt;if(!q||G.now>=q.end)return'<div class="card"><div>وصلوا الفرسان مخيمهم.</div></div>';const go=G.now<q.at,W=whoN(q.w),me=G.me;
@@ -1792,7 +1803,7 @@ function ptCard(u){const p=G.byUid[u],q=p&&p.pt;if(!q||G.now>=q.end)return'<div 
 function openPt(u){const a=ptPos(G.byUid[u]||{});if(!a)return;closeSheet();selP={trip:1,pt:u};sheet='obj';showSheet();flyTo(a.x,a.y,Math.max(.45,Math.min(.8,cam.z)))}
 const awayTxt=()=>{const c=capOf(G.me);return c?'أسير عند '+esc(c.nm):'مسافر '+T(G.me.away-G.now)};
 addEventListener('input',e=>{const d=e.target.dataset||{};if(d.gn)ui.gn=+e.target.value||0;else if(d.rn2)ui.rn2=+e.target.value||0;else if(d.esc!==undefined&&d.esc!==''){const o=Object.assign({},escUi());o[d.esc]=Math.max(0,Math.floor(+e.target.value||0));ui.esc=o}});
-GUIDE.push(['النهب والأسر','إذا مر شيخ أو شوير داخل مدى برجك اضغط عليه: خله يمر، أو انهب اللي معه، أو خذه أسير وحدد فديته (الشيخ من ٥٠ إلى ٥٠٠ ذهب، والشوير نصها). تختار كم فارس أو هجّان يطلعون له، والمار يوقف يدور مكانه لين يوصلونه، وبعدها يرجعون لك بالغنيمة أو به، والرجعة بالأسير أبطأ وما تقل عن ساعة. وفي طريق الرجعة يقدر صاحبه أو حلفه يفزعون: معركة حظ، فرصة كل طرف نسبة قوته، والخسران يموت نصه. وإذا كانوا راجعين بغنيمة، أي لاعب يشوفهم في مدى برجه يقدر يلحقهم: يوقفون مكانهم لين يوصلونهم، وصاحبهم يقدر يعززهم مرة إذا يمدي التعزيز يوصل قبل. اللي يوصل أول يتقاتل، وإذا فاز صارت الغنيمة مع فرسانه وهم راجعين لمخيمه، ويقدرون غيره يلحقونه. والغنيمة تتنقل بين ٤ لاعبين بالكثير، واللي كانت عندهم يقدرون يرجعونها. وإذا فزع لها صاحبها وفاز ترجع له على طول. والفردية اللي معك لمخيم الشيوخ ممكن تنهب في الطريق، وتبقى فردية عند اللي ياخذها. وإذا كان مع المار حماية، لازم فرسانك يكسرونها أول، وما تنشاف لك قبل ما توصلها. تقدر تمسك أسير واحد، ويزيد واحد كل ٣ مستويات برج. صاحبه يدفع الفدية أو يكسرك بهجوم، وإلا هرب بعد ٢٤ ساعة. وما تتعرض لشيخ حليفك أو اللي بينكم هدنة أو لاعب جديد محمي. وربط الضيف منقود: يعرف فيه الكل وتنقص خبرتك.']);
+GUIDE.push(['النهب والأسر','إذا مر شيخ أو شوير داخل مدى برجك اضغط عليه: خله يمر، أو انهب اللي معه، أو خذه أسير وحدد فديته (الشيخ من ٥٠ إلى ٥٠٠ ذهب، والشوير نصها). تختار كم فارس أو هجّان يطلعون له، والمار يوقف يدور مكانه لين يوصلونه، وبعدها يرجعون لك بالغنيمة أو به، والرجعة بالأسير أبطأ وما تقل عن ساعة. وفي طريق الرجعة يقدر صاحبه أو حلفه يفزعون: معركة حظ، فرصة كل طرف نسبة قوته، وكل طرف يموت منه على قد قوة خصمه، ونصه بالكثير. وإذا كانوا راجعين بغنيمة، أي لاعب يشوفهم في مدى برجه يقدر يلحقهم: إذا دفعتك قوتها ٢٠٪ أو أكثر من قوتهم يوقفون مكانهم لين توصلهم (٣٠ دقيقة بالكثير)، وإذا أضعف تلحقهم وهم ماشين، وصاحبهم يقدر يعززهم مرة إذا يمدي التعزيز يوصل قبل. اللي يوصل أول يتقاتل، وإذا فاز صارت الغنيمة مع فرسانه وهم راجعين لمخيمه، ويقدرون غيره يلحقونه. والغنيمة تتنقل بين ٤ لاعبين بالكثير، واللي كانت عندهم يقدرون يرجعونها. وإذا فزع لها صاحبها وفاز ترجع معه ماشية، وممكن تنتهب في الطريق. والفردية اللي معك لمخيم الشيوخ ممكن تنهب في الطريق، وتبقى فردية عند اللي ياخذها. وإذا كان مع المار حماية، لازم فرسانك يكسرونها أول، وما تنشاف لك قبل ما توصلها. تقدر تمسك أسير واحد، ويزيد واحد كل ٣ مستويات برج. صاحبه يدفع الفدية أو يكسرك بهجوم، وإلا هرب بعد ٢٤ ساعة. وما تتعرض لشيخ حليفك أو اللي بينكم هدنة أو لاعب جديد محمي. وربط الضيف منقود: يعرف فيه الكل وتنقص خبرتك.']);
 
 /* ===== مخيم الشيوخ: يجتمعون، يتبادلون العلوم والمنافع، ويوزعون العطا ===== */
 const MJ={x:50*U,y:38*U},MJP={uid:'MJ',name:'مخيم الشيوخ',x:50,y:38},MJ_S=[0,3,5,10],MJ_C=2,MJ_PU=['ally','truce','sabeel'];
@@ -1917,7 +1928,7 @@ GUIDE.push(['العطا والعدل','تقدر تعطي نفس اللاعب ب�
 /* ===== الشيخ يعلّمه أول ما يدخل: كم غاب، وش زاد ونقص، وش صار، ووش الجديد في اللعبة =====
    مع كل حفظ نحفظ لقطة صغيرة (ls) من حال المخيم، ونقارن فيها يوم يرجع */
 const NEWS=[{v:4,t:['كل إبلك صارت تتضارب تلقائي، حتى الفرديات والفحول المنتجة، والفحل ما يحتاج يرتاح، فكل النياق تروح لأجمل فحل عندك.','والمولود ياخذ أغلب جماله من أبوه، فالفحل المنتج ممكن يجيب فردية حتى من ناقة عادية.','الموسم الجديد كل واحد يبدأ بـ٣ فحول و٢٧ ناقة.','وإذا اخترت الفحل بنفسك من تبويب الإبل يمشي اختيارك. وزر «ضراب يدوي» يوقف التلقائي عن المتن اللي تبيه.']},{v:3,t:['الإبل الكبيرة صارت تموت من الكبر، حتى الفردية والفحل المنتج، وما أحد يدري متى.','الحوار ما عاد يصير فحل منتج، لازم يكبر ويجيب فرديتين.']},{v:2,t:['المزاين: تشوف الأشواط والجوايز ومين يدخل من إبلك قبل ما تبدأ، واللي ياخذ مركز يلبس وشاح ما ينشال.','في مخيم الشيوخ لوحة السلالة: كل فحل منتج وش جاب، وكل فردية من أمها وأبوها.','الفردية والفحل المنتج صاروا بالذهبي. الفردية جمالها ٨٠٪ وفوق، والفحل يصير منتج إذا جاب فرديتين.','المولود ياخذ جماله من أمه وأبوه. اختر الفحل الزين من تبويب الإبل.']},{v:1,t:['الشيخ صار يعلمك أول ما تدخل كم غبت ووش صار في غيابك.','الأسماء الطويلة على الخريطة ما عاد تنقص من طرف الشاشة.']}];
-const NEWSV=NEWS[0].v,BUILD='2d5543b5ce',AWAY_MIN=5*6e4;
+const NEWSV=NEWS[0].v,BUILD='c926865601',AWAY_MIN=5*6e4;
 const snapMe=p=>({t:Date.now(),g:Math.round(p.gold),s:Math.floor(p.sheep),c:p.camels.length,m:sum(p.sol),l:(p.log||[]).slice(0,2)});
 const cnt=(n,a,b,c,d)=>n===1?a:n===2?b:n<11?N(n)+' '+c:N(n)+' '+d;
 function goneTxt(ms){const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),q=m%60,o=[];if(d)o.push(cnt(d,'يوم','يومين','أيام','يوم'));if(h)o.push(cnt(h,'ساعة','ساعتين','ساعات','ساعة'));if(q&&!d)o.push(cnt(q,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')||'أقل من دقيقة'}
@@ -1954,7 +1965,7 @@ function updGo(){try{localStorage.setItem('updTry',JSON.stringify({v:verNew,t:Da
 function showUpd(){const el=$('updbar');if(!el)return;if(!awUpd){el.hidden=true;el.innerHTML='';return}
  el.innerHTML='<span>'+IC('sparkle')+' نزل تحديث للعبة'+(updTried(verNew)?' — إذا ما تغيّر شي، سكّر اللعبة وافتحها من جديد':'')+'</span><button type="button" id="updgo">حدّث اللعبة</button>';el.hidden=false;
  $('updgo').onclick=updGo}
-async function checkVer(force,boot){if(BUILD==='2d5543b5ce')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
+async function checkVer(force,boot){if(BUILD==='c926865601')return;const now=Date.now();if(!force&&now-verAt<6e4)return;verAt=now;
  try{const r=await fetch('version.json?t='+now,{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).v;
   if(verDiff(v,BUILD)){verNew=v;awUpd=true;if(boot&&!updTried(v)){updGo();return}}else{verNew='';awUpd=false}showUpd()}catch(e){}}
 checkVer(true,true);setInterval(()=>{if(!document.hidden)checkVer()},3*6e4);
@@ -2092,6 +2103,11 @@ GUIDE.push(['اليوم والمكافآت','كل يوم لعب له حدث وا
 const NEWS_MAX=50;
 const newsItem=(id,k,ic,txt)=>({id,season:G.season.num,t:G.now,ts:Date.now(),k,ic,txt});
 function newsTx(tx,id,k,ic,txt){tx.set('news/'+id,newsItem(id,k,ic,txt))}
+/* تقرير معركة للكل: جيش المهاجم ينكشف، وجيش المدافع ما ينكشف إلا إذا انكسر. وإذا الهجوم أقل من ٢٠٪ ما ينكتب كم مات من المدافع.
+   o={kd,an,dn,A,D,w,la,ld,hid,loot,at}. at: وقت ما تنكشف النتيجة (النهب ينحسب قبل ما يوصلون) */
+const REP_V={camp:'هجم على مخيم',rob:'طلّع فرسانه على',chase:'لحق فرسان',fz:'فزعة لحقت فرسان',sbl:'طلّع فرسانه على ناقة'};
+function repTx(tx,o){if(!tx||!o||!sum(o.A||{}))return;const id='r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);o.at=o.at==null?G.now:o.at;tx.set('news/'+id,{...newsItem(id,'rep','swords',repLine(o)),r:o})}
+function repLine(o){const fz=o.kd==='fz';return(fz?'فزعة '+o.an+' لحقت فرسان '+o.dn:o.an+' '+REP_V[o.kd]+' '+o.dn)+' بـ'+escTxt(o.A)+'، '+(o.w?(fz?'وكسرتهم':'وانتصر'):(fz?'وانكسرت':'وانكسر'))+'. مات '+(fz?'من الفزعة':'منه')+' '+N(o.la||0)+(o.hid&&!o.w?'':'، ومن '+(o.kd==='camp'?o.dn:fz?'فرسان '+o.dn:'اللي قدامه')+' '+N(o.ld||0))+'.'+(o.w&&o.D&&sum(o.D)?' وكان قدام'+(fz?'ها':'ه')+': '+escTxt(o.D)+'.':'')+(o.w&&o.loot?(fz?' ورجّعت: ':' وغنم: ')+o.loot+'.':'')}
 function newsQ(p,id,k,ic,txt){if(!p)return;const q=p.nq=p.nq||[];if(q.some(x=>x.id===id))return;q.push(newsItem(id,k,ic,txt));if(q.length>20)p.nq=q.slice(-20)}
 const NEWS_FLUSHED={};
 async function flushNews(){const me=G.me;if(!me||!me.nq||!me.nq.length)return;const items=me.nq.slice();me.nq=[];needSave=true;for(const it of items){if(NEWS_FLUSHED[it.id])continue;NEWS_FLUSHED[it.id]=1;try{await DB.set('news/'+it.id,it)}catch(e){delete NEWS_FLUSHED[it.id]}}}
@@ -2105,8 +2121,9 @@ function deathNews(p,c,cause){if(!c||!vip(c))return;const champ=!!(c.sash&&c.sas
  else newsQ(p,'d'+c.id,'death','skull','نفق الفحل المنتج «'+c.name+'» ل'+own+(cause==='age'?' من الكبر، مات ميتة الشيوخ':' من الجوع')+'، الله يخلف على أهله')}
 /* ---- العرض: أعلى تبويب السجل، بدون تبويب أو زر جديد ---- */
 let newsSub=false;
-function newsListen(){if(newsSub||!G.uid)return;newsSub=true;DB.listen('news',['season','==',G.season.num],l=>{G.news=l.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,NEWS_MAX);if(typeof sheet!=='undefined'&&sheet==='tab'&&tab==='l')refresh()})}
-function pNews(){newsListen();const l=G.news||[];return'<div class="card"><h3><span>'+IC('mega')+' أخبار البر</span><span class="mut">'+N(l.length)+'</span></h3><div class="mut">أقوى ما صار بالموسم: المعارك والأسر ونفوق الأبطال وأبطال المزاين، يعرفه كل الشيوخ.</div>'+(l.length?'<div class="log" style="max-height:none;margin-top:6px">'+l.map(n=>'<div>'+IC(n.ic||'mega')+' '+esc(n.txt)+' <span class="mut">· اليوم '+N(Math.floor((n.t||0)/24)+1)+'</span></div>').join('')+'</div>':'<div class="mut" style="margin-top:6px">ما صارت ملاحم للحين. أول كسر مخيم أو أسر أو نفوق بطل ينكتب هنا.</div>')+'</div>'}
+function newsListen(){if(newsSub||!G.uid)return;newsSub=true;DB.listen('news',['season','==',G.season.num],l=>{G.news=l.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));if(typeof sheet!=='undefined'&&sheet==='tab'&&tab==='l')refresh()})}
+function pReps(){const l=(G.news||[]).filter(n=>n.k==='rep'&&n.r&&G.now>=(n.r.at||0)).slice(0,40);return'<div class="card"><h3><span>'+IC('swords')+' تقارير المعارك</span><span class="mut">'+N(l.length)+'</span></h3><div class="mut">كل معركة تصير بالموسم: جيش المهاجم، ومين انتصر، وكم مات. جيش المدافع ما ينكشف إلا إذا انكسر.</div>'+(l.length?'<div class="log" style="max-height:none;margin-top:6px">'+l.map(n=>'<div>'+IC('swords')+' '+esc(n.txt)+' <span class="mut">· اليوم '+N(Math.floor((n.t||0)/24)+1)+'</span></div>').join('')+'</div>':'<div class="mut" style="margin-top:6px">ما صارت معارك للحين.</div>')+'</div>'}
+function pNews(){newsListen();const l=(G.news||[]).filter(n=>n.k!=='rep').slice(0,NEWS_MAX);return'<div class="card"><h3><span>'+IC('mega')+' أخبار البر</span><span class="mut">'+N(l.length)+'</span></h3><div class="mut">أقوى ما صار بالموسم: المعارك والأسر ونفوق الأبطال وأبطال المزاين، يعرفه كل الشيوخ.</div>'+(l.length?'<div class="log" style="max-height:none;margin-top:6px">'+l.map(n=>'<div>'+IC(n.ic||'mega')+' '+esc(n.txt)+' <span class="mut">· اليوم '+N(Math.floor((n.t||0)/24)+1)+'</span></div>').join('')+'</div>':'<div class="mut" style="margin-top:6px">ما صارت ملاحم للحين. أول كسر مخيم أو أسر أو نفوق بطل ينكتب هنا.</div>')+'</div>'+pReps()}
 GUIDE.push(['أخبار البر','في أعلى تبويب السجل: سجل عام يراه كل اللاعبين، ينكتب فيه تلقائياً أقوى أحداث الموسم لحظة وقوعها: كسر مخيم بغنيمة، أسر شيخ وفديته وفكه وهروبه، نفوق فردية أو فحل منتج، وأبطال أشواط المزاين، وصد الهجمات الكبيرة.']);
 /* ---- الوسم: يركّبه اللاعب من علامة إلى ثلاث، ويختار مكانه على الناقة. وسم لكل لاعب بالموسم، وإذا كان مأخوذ يطلب موافقة صاحبه (الموافقة لهالموسم بس) ---- */
 const WM={mt:'المطرق',rg:'الرقمة',bb:'الباب',hq:'الحلقة',hl:'الهلال',ir:'العِراض',mq:'المقص',mg:'المغزل',hy:'الحية',th:'الطحيحي',ms:'المشعاب',bk:'الباكورة',msh:'المشط',md:'المضباع',ql:'القلايد',mf:'المفتاح'},WPOS={rq:'الرقبة',fk:'الفخذ',kd:'الخد'},WMAX=3;
@@ -2254,11 +2271,11 @@ function sbPos(V,cv){const a=gateA(cv.h),b=gateA(V.uid);if(!a||!b)return null;co
 function sbTick(p){if(!p.sbr||!p.sbr.length)return;const keep=[];for(const cv of p.sbr){if(cv.hd){if(G.now<cv.hd.at)keep.push(cv);continue}if(G.now<cv.at){keep.push(cv);continue}const f=cv.c;f.hold=true;f.auto=false;f.sbl=0;p.camels.push(f);if(cv.e)addSol(p,cv.e);log(p,'وصلت «'+f.name+'» من فحل '+cv.hn+(cv.ok?' لاقحة':'')+(cv.e?' مع حمايتها':''))}p.sbr=keep.length?keep:null}
 function sbGrabWhy(me,V,cv){if(!cv||cv.hd)return'فاتت';if(V===me)return'ناقتك';if(sameDev(me,V))return'من نفس الجوال';if(me.alId&&me.alId===V.alId)return'حليفك';if((me.truce||{})[V.name]>G.now)return'بينكم هدنة';if(prot(V))return'صاحبها لاعب جديد محمي';if(me.pt&&G.now<me.pt.end)return'فرسانك طالعين';if(G.now>=cv.at)return'وصلت';const a=sbPos(V,cv);if(!a||!inView(a.x,a.y))return'بعيدة عن مدى برجك';if(riders(me)<1)return'ما عندك فرسان ولا هجّانة';return''}
 async function sbGrab(u,id,nn){const V0=G.byUid[u],cv0=V0&&(V0.sbr||[]).find(c=>c.id===id),w=sbGrabWhy(G.me,V0,cv0);if(w)return w;let err='';
- await wtxn([G.uid,u],[],docs=>{const me=docs[G.uid],V=docs[u],cv=V&&(V.sbr||[]).find(c=>c.id===id);const w2=sbGrabWhy(me,V,cv);if(w2&&w2!=='بعيدة عن مدى برجك'){err=w2;return false}const a=sbPos(V,cv),h=gateA(G.uid);if(!a||!h){err='فاتت';return false}
+ await wtxn([G.uid,u],[],(docs,ex,tx)=>{const me=docs[G.uid],V=docs[u],cv=V&&(V.sbr||[]).find(c=>c.id===id);const w2=sbGrabWhy(me,V,cv);if(w2&&w2!=='بعيدة عن مدى برجك'){err=w2;return false}const a=sbPos(V,cv),h=gateA(G.uid);if(!a||!h){err='فاتت';return false}
   const ride=Math.max(RIDE_MIN,Math.hypot(a.x-h.x,a.y-h.y)/RIDE_V),te=G.now+ride,px=Math.round(a.x),py=Math.round(a.y);let n=takeRiders(me,Math.max(1,Math.floor(+nn||1)));if(!sum(n)){err='ما عندك فرسان';return false}
   if(prot(me)){me.protEnd=0;log(me,'انتهت حمايتك لأنك تعرضت لناقة '+V.name)}let efT='';
-  if(cv.e&&sum(cv.e)>0){const E=cv.e,f=fight(n,E);if(!f.w){const R=fightRes(E,n,f.pb,f.pa);cv.e=R.W;me.pt={k:'rob',f:1,w:0,u,nm:V.name,n:R.L,dep:G.now,at:te,end:te+ride,x:px,y:py,s:0,cs:[],tx:'',res:weak(f)?'حماية ناقة '+V.name+' صدتهم، ومات منهم '+N(R.dL):'حماية ناقة '+V.name+' صدتهم، مات منهم '+N(R.dL)+' ومن الحماية '+N(R.dW)+' (فرصتك كانت '+pctT(f.P)+pwT(f,'الحماية')+')'};log(me,'طلع فرسانك لناقة '+V.name+' «'+cv.c.name+'»، وحمايتها صدتهم');log(V,'فرسان '+me.name+' لحقوا ناقتك «'+cv.c.name+'»، وحمايتها صدتهم: مات منهم '+N(R.dL)+' ومن الحماية '+N(R.dW));return}
-   const R=fightRes(n,E,f.pa,f.pb);n=R.W;if(sum(R.L))addSol(V,R.L);cv.e=null;efT='حمايتها انكسرت: مات منها '+N(R.dL)+' ومن فرسانك '+N(R.dW)+' (فرصتك '+pctT(f.P)+pwT(f,'الحماية')+')'}
+  if(cv.e&&sum(cv.e)>0){const E=cv.e,f=fight(n,E);if(!f.w){const R=fightRes(E,n,f.pb,f.pa);repTx(tx,{kd:'sbl',an:me.name,dn:V.name,A:{...n},w:0,la:R.dL,ld:R.dW,hid:weak(f),at:te});cv.e=R.W;me.pt={k:'rob',f:1,w:0,u,nm:V.name,n:R.L,dep:G.now,at:te,end:te+ride,x:px,y:py,s:0,cs:[],tx:'',res:weak(f)?'حماية ناقة '+V.name+' صدتهم، ومات منهم '+N(R.dL):'حماية ناقة '+V.name+' صدتهم، مات منهم '+N(R.dL)+' ومن الحماية '+N(R.dW)+' (فرصتك كانت '+pctT(f.P)+pwT(f,'الحماية')+')'};log(me,'طلع فرسانك لناقة '+V.name+' «'+cv.c.name+'»، وحمايتها صدتهم');log(V,'فرسان '+me.name+' لحقوا ناقتك «'+cv.c.name+'»، وحمايتها صدتهم: مات منهم '+N(R.dL)+' ومن الحماية '+N(R.dW));return}
+   const R=fightRes(n,E,f.pa,f.pb);repTx(tx,{kd:'sbl',an:me.name,dn:V.name,A:{...n},D:{...E},w:1,la:R.dW,ld:R.dL,at:te,loot:'«'+cv.c.name+'»'});n=R.W;if(sum(R.L))addSol(V,R.L);cv.e=null;efT='حمايتها انكسرت: مات منها '+N(R.dL)+' ومن فرسانك '+N(R.dW)+' (فرصتك '+pctT(f.P)+pwT(f,'الحماية')+')'}
   cv.hd={by:G.uid,nm:me.name,at:te};const c={...cv.c,fp:false,ent:false,hold:false,sbl:0};me.pt={k:'rob',w:0,u,nm:V.name,n,dep:G.now,at:te,end:te+ride,x:px,y:py,s:0,cs:[c],tx:c.name,res:efT};
   log(me,'طلع '+N(sum(n))+' من فرسانك لناقة '+V.name+' «'+c.name+'» ينهبونها'+(efT?' · '+efT:''));log(V,'فرسان '+me.name+' نهبوا ناقتك «'+c.name+'» وهي راجعة من فحل '+cv.hn+(efT?' · '+efT:''))});return err}
 

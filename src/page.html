@@ -99,7 +99,7 @@ const rnd=(a=1)=>Math.random()*a,pick=a=>a[Math.floor(Math.random()*a.length)];
 const N=x=>Math.round(x).toLocaleString('ar-EG');
 const D1=x=>(Math.round(x*10)/10).toLocaleString('ar-EG');
 let G;
-const prodDay=L=>20+8*(L-1),mineDay=L=>(50+40*(L-1)+5*L*(L-1))*(L<3?.5+L/2:2),goldDay=p=>100+mineDay(p.b.mine||1),penCap=L=>30+30*(L-1);
+const prodDay=L=>20+8*(L-1),mineDay=L=>(50+40*(L-1)+5*L*(L-1))*(L<3?.5+L/2:2)*3,goldDay=p=>100+mineDay(p.b.mine||1),penCap=L=>30+30*(L-1);
 const dur=n=>Math.pow(36,(n-2)/8)/12; // من ٥ دقائق إلى ٣ ساعات
 const T=h=>{const m=Math.round(Math.max(0,h)*60),u=(n,a,b,c,e)=>n===1?a:n===2?b:N(n)+' '+(n<11?c:e);if(m<60)return u(Math.max(1,m),'دقيقة','دقيقتين','دقايق','دقيقة');const d=Math.floor(m/1440),hh=Math.floor(m%1440/60),mm=m%60,o=[];if(d)o.push(u(d,'يوم','يومين','أيام','يوم'));if(hh)o.push(u(hh,'ساعة','ساعتين','ساعات','ساعة'));if(mm&&!d)o.push(u(mm,'دقيقة','دقيقتين','دقايق','دقيقة'));return o.join(' و')};
 const furCap=p=>4+2*p.b.barr;
