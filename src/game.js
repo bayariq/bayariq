@@ -160,7 +160,7 @@ function battleDocs(a,d,army,allies,docs,ctx){const lead=!!(ctx&&ctx.lead),A=att
   if(ctx&&ctx.tx&&fg.na>=150)newsTx(ctx.tx,'b'+fg.ts+'r','repel','shield',ctx.big?'صدّ '+d.name+' أكبر جيش بالموسم: جيش '+a.name+' بـ'+N(fg.na)+' جندي وانكسر':'صدّ '+d.name+' هجوم '+a.name+' الكبير بـ'+N(fg.na)+' جندي');
   if(lead){a.shB=Math.max(-.1,(a.shB||0)-.04);if(!a.cap&&cpL(d).length<capMax(d)){const bd=sDist(a,d);a.cap={by:d.uid,nm:d.name,at:G.now,arr:G.now,end:G.now+CAP_H,bd,r:200,g:0};a.away=a.cap.end+bd;d.cp=cpL(d).concat({u:a.uid,nm:a.name,arr:G.now,end:a.cap.end,g:0});rp.ld={c:0,b:a.shB,cap:1};log(d,'انأسر شيخ '+a.name+' وهو يقود الغزو، ومربوط جنب خيمتك');if(ctx.tx)newsTx(ctx.tx,'b'+fg.ts+'c','cap','chain','انكسر غزو '+a.name+' على '+d.name+'، وانأسر شيخه وهو يقوده')}else{a.away=G.now+dist(a,d);rp.ld={c:0,b:a.shB,cap:0}}}else if(!a.cap&&Math.random()<.25){const o=a.shn;a.shn=pick(SHN.filter(x=>x!==o));rp.dead=o;log(a,'مات الشيخ '+o+' بالمعركة وتولى الشيخ '+a.shn)}
   log(a,'فشل هجومك على '+d.name);log(d,'صددت هجوم '+a.name)}
- d.fights=(d.fights||[]).filter(f=>Date.now()-f.ts<6e5).slice(-2).concat(fg)}
+ d.fights=(d.fights||[]).filter(f=>Date.now()-f.ts<3.66e6).slice(-4).concat(fg)}
 async function resolveAttack(id){const a0=G.att.find(x=>x.id===id);if(!a0)return;const D0=G.byUid[a0.to.uid],al=D0&&alOf(D0);const extra=(al?al.mem.map(m=>m.uid):[]).concat(D0?cpL(D0).map(c=>c.u):[]);
  const offP=OFFERS.filter(o=>o.uid===a0.to.uid).map(o=>'offers/'+o.id);
  await wtxn([a0.from.uid,a0.to.uid,...extra],['attacks/'+id,newsMetaPath(),...offP].concat(al?['alliances/'+al.id]:[]),(docs,ex,tx)=>{const a=ex['attacks/'+id];if(!a||a.state!=='go'||!inSeason(a)||gnow()<a.at)return false;a.state='done';tx.set('attacks/'+id,a);

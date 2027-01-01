@@ -1,6 +1,6 @@
 
 /* ===== المعركة على الخريطة: غيمة غبار وأحداث، ثم اللي طاحوا يبقون كم دقيقة ويختفون ===== */
-const FIGHT_S=25,FALL_S=300; // ثواني الاشتباك، ثم ٥ دقائق
+const FIGHT_S=25,FALL_S=3575; // ثواني الاشتباك، ثم تبقى على الخريطة لين تكمل ساعة
 const manN=n=>n===1?'جندي':n===2?'جنديين':N(n)+(n<11?' جنود':' جندي');
 const fightAge=f=>(Date.now()-f.ts)/1000;
 function fights(){const l=[];for(const p of G.players)for(const f of p.fights||[]){const a=fightAge(f);if(a>=-5&&a<FIGHT_S+FALL_S)l.push({f,p,a:Math.max(0,a)})}return l}
